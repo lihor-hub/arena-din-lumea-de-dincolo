@@ -1,0 +1,227 @@
+'use strict';
+// All rigs face right. Origin at the feet; transformations wrap the drawn joint.
+const ink = '#241722',
+  gold = '#ffc448',
+  ivory = '#fff1ce';
+const path = (fill, d, extra = '') => `<path fill="${fill}" d="${d}" ${extra}/>`;
+const line = (color, w, d) => path('none', d, `stroke="${color}" stroke-width="${w}"`);
+const oval = (x, y, rx, ry, c) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}"/>`;
+const at = (x, y, art, extra = '') => `<g transform="translate(${x} ${y}) ${extra}">${art}</g>`;
+const joint = (name, art) => `<g class="${name}">${art}</g>`;
+const flat = (art) => `<g stroke="none">${art}</g>`;
+const rig = (art) =>
+  `<g stroke="${ink}" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round">${art}</g>`;
+function weapon(kind) {
+  const handle = path('#93482c', 'M-6 24V-40H6V24Z') + oval(0, 20, 9, 7, gold);
+  if (kind === 'bow')
+    return (
+      line(ivory, 2, 'M-12-79V76') +
+      line(ink, 14, 'M-12-79Q42 1-12 76') +
+      line('#cc7531', 7, 'M-12-79Q42 1-12 76') +
+      line(gold, 4, 'M7-18V17')
+    );
+  if (kind === 'staff')
+    return (
+      path('#9b5526', 'M-5 108-8-74 7-77 5 108Z') +
+      path(gold, 'M0-51Q-39-69-16-100Q-20-68 0-79Q19-68 17-100Q38-73 0-51Z') +
+      oval(0, -95, 12, 16, '#65ffe7') +
+      flat(oval(-3, -102, 4, 5, 'white'))
+    );
+  if (kind === 'mace')
+    return (
+      handle +
+      path('#986041', 'M-6-20V-90H6V-20Z') +
+      path(gold, 'M0-125 9-107 29-112 24-89 34-77 14-64H-14L-34-77-24-89-29-112-9-107Z') +
+      oval(0, -86, 14, 18, '#d33e30')
+    );
+  const tip = kind === 'knife' ? -79 : -127;
+  return (
+    handle +
+    path('#dffaff', `M-12-25V${tip + 27}L0 ${tip} 12 ${tip + 27}V-25Z`) +
+    flat(path('#77a4c4', `M0-24V${tip + 9}L10 ${tip + 29}V-24Z`)) +
+    path(gold, 'M-30-35-9-29 0-37 10-29 30-35 25-19H-25Z') +
+    oval(0, -25, 7, 7, '#c52d2c')
+  );
+}
+function face(skin, horn, old, style) {
+  const hair = old ? '#e4e6d3' : '#54281e';
+  const helmet = horn
+    ? path(old ? '#c16b2f' : '#46618a', 'M-52-7Q-57-61-4-60Q38-58 45-19L-19-3-31 21-55 14Z') +
+      path(gold, 'M-54-16 46-26 49-14-52-4Z') +
+      path(ivory, 'M-41-22Q-77-33-66-72Q-54-46-27-48Z M22-48Q51-53 53-75Q68-45 38-31Z') +
+      (old ? path(gold, 'M-30-39-33-81-11-62 0-90 13-65 31-80 30-42Z') : '')
+    : style === 1
+      ? path('#20725c', 'M-39 37Q-76 9-50-47L-66-70Q27-66 48-18Q-43-34-22 29Z')
+      : style === 2
+        ? path('#623e8f', 'M-56-14-38-79 13-89 0-66 40-24 59-15-40-3Z') + line(gold, 6, 'M-42-21 25-30')
+        : path('#35212a', 'M-53-11Q-68-51-37-64L-40-75Q-11-65 18-68Q42-65 35-27Z') +
+          path('#d33126', 'M-53-22 37-36 45-22-51-8Z') +
+          path(gold, 'M-7-22 3-32 13-23 4-15Z');
+  return (
+    path(hair, 'M-52 27-45 4-62 9Q-57-61-8-48L-13 30Z') +
+    path(
+      skin,
+      'M-38-18Q-10-49 37-27L43-2 55 10 43 15 37 40Q29 53-4 43L-33 20Q-58 20-54 1Q-53-9-35-4Z',
+    ) +
+    flat(path(horn ? '#397866' : '#dc7345', 'M-33 3Q-19 38 35 33Q26 57-3 41L-32 20Z')) +
+    oval(31, -3, 10, 14, '#fff') +
+    oval(6, 0, 15, 16, '#fff') +
+    flat(oval(12, 1, 6, 9, ink) + oval(35, -2, 5, 8, ink) + oval(14, -3, 2, 3, 'white')) +
+    line(ink, 7, 'M-11-16 20-9M26-11 41-20') +
+    line(ink, 3, 'M23 3 28 11 22 13') +
+    (horn
+      ? path('#722533', 'M2 25Q15 16 40 22L37 33 11 34Z') +
+        path('white', 'M6 31 4 14 17 31ZM31 32 41 13 40 32Z')
+      : path(hair, 'M-18 17Q-1 23 14 14L26 19Q41 13 48 25Q34 34 22 27Q4 38-18 17Z') +
+        line(ink, 3, 'M13 35 31 33')) +
+    (old || (style === 2 && !horn)
+      ? path('#f2e6cf', 'M-25 16Q-8 43 38 35L25 66 13 57 3 79-19 53Z')
+      : '') +
+    helmet
+  );
+}
+function person(style, gear, horn = false, old = false) {
+  const skin = horn ? '#79c37c' : '#ffb16b',
+    cloth = horn ? (old ? '#962f2a' : '#384b85') : ['#c73028', '#208060', '#6c42a0'][style];
+  const armor = horn || gear[1] !== 1,
+    metal = old || gear[1] === 7 ? '#d58437' : '#729bb3';
+  const kind = horn
+    ? old
+      ? 'mace'
+      : 'sword'
+    : gear[0] === 3
+      ? 'sword'
+      : gear[0] === 6
+        ? 'bow'
+        : ['knife', 'bow', 'staff'][style];
+  const leg = (x, sign) =>
+    joint(
+      sign === 1 ? 'frontLeg' : 'backLeg',
+      at(
+        x,
+        -65,
+        path('#43334b', 'M-18 0H18L14 44H-13Z') +
+          path('#733c26', 'M-19 27H17L18 45Q39 45 39 64H-18Z') +
+          path('#ba6330', 'M-23 22H19L21 33H-20Z') +
+          line('#edb656', 3, 'M-9 44H13'),
+        `rotate(${-sign * 13})`,
+      ),
+    );
+  const shield = at(
+    0,
+    0,
+    oval(0, 0, 34, 48, armor ? metal : '#a64429') +
+      oval(0, 0, 26, 38, cloth) +
+      path(gold, 'M0-31 8-9 23 0 8 9 0 31-8 9-23 0-8-9Z') +
+      oval(0, 0, 9, 11, ivory),
+  );
+  const torso =
+    path(armor ? metal : ivory, 'M-46-139Q-7-171 39-141L32-92 46-59Q0-45-49-62L-36-95Z') +
+    (armor
+      ? path('#405874', 'M-41-122 5-101 36-124 30-95 0-79-35-96Z') +
+        line(gold, 5, 'M-38-119 4-100 35-119')
+      : path(cloth, 'M-43-143-19-147 5-104 23-144 38-140 32-87-39-91Z') +
+        line(gold, 4, 'M-26-142 3-94 28-142')) +
+    path('#522429', 'M-40-95 34-92 36-73-43-76Z') +
+    path(gold, 'M-5-96H19V-73H-5Z') +
+    path(cloth, 'M1-90H13V-79H1Z') +
+    line(cloth, 5, 'M-40-66 36-63');
+  return (
+    leg(20, 1) +
+    leg(-22, -1) +
+    joint(
+      'body',
+      joint(
+        'cape',
+        path(cloth, 'M-9-151Q-46-156-60-111Q-72-60-105-51L-82-47-92-31Q-50-28-21-76Z') +
+          line('#ffbb55', 4, 'M-78-38Q-49-43-40-69'),
+      ) +
+        at(
+          35,
+          -132,
+          joint(
+            'guard',
+            path(skin, 'M0-14 40-4 53 24 30 39-8 12Z') + at(47, 15, joint('shield', shield)),
+          ),
+        ) +
+        torso +
+        at(1, -187, joint('head', face(skin, horn, old, style))) +
+        at(
+          -27,
+          -130,
+          joint(
+            'arm',
+            path(skin, 'M-16 2Q-22 37 16 41L87 29 82 0 27 9 12-10Z') +
+              path(armor ? metal : ivory, 'M-26 13Q-31-23-1-24Q24-23 29 10L0 19Z') +
+              line(armor ? gold : cloth, 6, 'M-21 6 2 11 23 4') +
+              path('#74402b', 'M47 6 75 1 80 32 51 38Z') +
+              line(gold, 4, 'M55 8 60 33') +
+              at(
+                92,
+                14,
+                joint('wrist', at(0, 0, joint('held', weapon(kind)), 'rotate(10)')) +
+                  oval(-5, 4, 17, 17, skin) +
+                  line('#884528', 3, 'M-14 2H-4M-12 10H-4'),
+              ),
+          ),
+        ),
+    )
+  );
+}
+function actor(id, art, x, dir = 1) {
+  return `<g id="${id}" transform="translate(${x} 0)">${oval(0, 0, 89, 13, '#27122b66')}<g transform="scale(${dir} 1)">${rig(joint('pose', joint('idle', art)))}</g></g>`;
+}
+function bridge() {
+  return (
+    path('#e8a07b', 'M0 245 174 54 316 179 404 106 533 195 692 92 810 198 1020 21 1200 189V340H0Z') +
+    path('#826889', 'M0 127 200 198 350 145 589 263 868 156 970 222 1200 124V340H0Z') +
+    repeat(37, (i) =>
+      at(
+        i * 34,
+        214 + Math.cos(i * 15) * 29,
+        path('#365567', 'M0-43-24 4-10 0-40 48-24 42-49 88H49L24 42 40 48 10 0 24 4Z'),
+      ),
+    ) +
+    path('#564457', 'M0 253H1200V317H0Z') +
+    repeat(22, (i) =>
+      at(
+        i * 57,
+        258,
+        path(i % 3 ? '#ac7f70' : '#966c62', 'M0 0H54V28H1Z') + path('#ffd498', 'M0-5H55V3H0Z'),
+      ),
+    ) +
+    [75, 1125]
+      .map((x) =>
+        at(
+          x,
+          304,
+          rig(
+            path('#835765', 'M-31 0V-101H31V0Z') +
+              path('#d59363', 'M-39-117H39V-94H-39Z') +
+              line('#653725', 10, 'M0-117V-291') +
+              path('#b72229', 'M2-278H72V-166L36-191 2-166Z') +
+              path(gold, 'M36-267 45-241 62-234 45-226 36-200 28-226 11-234 28-241Z'),
+          ),
+          x > 500 ? 'scale(-1 1)' : '',
+        ),
+      )
+      .join('') +
+    path('#ce9270', 'M0 301H1200V420H0Z') +
+    repeat(3, (j) =>
+      repeat(12, (i) =>
+        at(
+          i * 123 - (j % 2) * 60,
+          302 + j * 43,
+          path((i + j) % 3 ? '#eab681' : '#dca177', 'M3 0H119L127 39H-6Z') +
+            line('#ffdb98', 3, 'M5 3H114'),
+        ),
+      ),
+    )
+  );
+}
+function backdrop(i) {
+  return `<svg class="vista" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="skyline" x2="0" y2="1"><stop stop-color="${['#497cb2', '#111e42', '#103c35', '#441438', '#456ec2', '#642332'][i]}"/><stop offset=".54" stop-color="${['#ffcd88', '#9675aa', '#8ecb5b', '#ff6829', '#fbd3f4', '#ffb43d'][i]}"/></linearGradient></defs>${path('url(#skyline)', 'M0 0H1200V420H0Z')}${oval(600, 152, 95, 95, '#ffe899')}${oval(600, 152, 76, 76, '#fff5c3')}${repeat(6, (i) => at(i * 240, 56 + (i % 3) * 32, path('#ffecd59c', 'M-150 19Q-111-6-80 4Q-39-37 20-7Q57-15 76 9L125 20Z')))}${terrain(i)}</svg>`;
+}
+function stage() {
+  return `<div class="theatre">${backdrop(player.level)}<svg class="cast" viewBox="-362 -345 724 420" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${actor('hero', person(player.style, player.gear), -170)}${actor('rival', opponent(player.level), 170, -1)}<g id="effects"></g></svg></div>`;
+}

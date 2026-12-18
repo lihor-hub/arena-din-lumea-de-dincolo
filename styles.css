@@ -68,8 +68,7 @@ b,
 button,
 label,
 aside,
-.meters,
-.intent,
+.score,
 .wallet {
   font-family: system-ui, sans-serif;
 }
@@ -262,8 +261,7 @@ small {
 .camp {
   width: min(100%, 1000px);
 }
-.wallet,
-.intent {
+.wallet {
   background: #392219;
   color: #ffe6ad;
   padding: 9px;
@@ -291,25 +289,9 @@ small {
   width: 100%;
   margin-top: 8px;
 }
-main.duel {
-  align-items: start;
-  padding-top: clamp(20px, 4vh, 50px);
-}
 .arena {
-  width: min(100%, 980px);
   text-align: center;
   min-width: 0;
-}
-.arena h2 {
-  font-size: 27px;
-  margin: 0 0 9px;
-}
-.meters {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6%;
-  font-size: 16px;
-  overflow-wrap: anywhere;
 }
 .bar {
   position: relative;
@@ -331,61 +313,8 @@ main.duel {
 .bar span {
   position: relative;
 }
-.stage {
-  position: relative;
-  margin: 10px 0;
-  border: 4px ridge #9c663a;
-  height: clamp(150px, 29vh, 320px);
-  background: #152c34;
-}
-.stage svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.stage b {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #231613dc;
-  padding: 3px 12px;
-  font-size: 14px;
-  color: var(--gold);
-}
-.intent {
-  border: 1px solid #d3914a;
-}
 .actions {
   margin: 10px 0;
-}
-.actions button {
-  min-height: 72px;
-}
-.intent {
-  min-height: 62px;
-  display: grid;
-  align-content: center;
-  grid-template-columns: auto auto;
-  justify-content: center;
-  gap: 6px;
-}
-.actions button {
-  padding: 9px 5px;
-}
-.log {
-  background: #f3dbac;
-  color: var(--ink);
-  padding: 7px 12px;
-  line-height: 1.3;
-}
-.log div + div {
-  border-top: 1px solid #ad8b59;
-  margin-top: 5px;
-  padding-top: 5px;
-}
-.tip {
-  margin: 9px auto 0;
 }
 aside {
   position: sticky;
@@ -431,40 +360,8 @@ aside {
   .camp .grid {
     grid-template-columns: 1fr;
   }
-  .meters {
-    font-size: 13px;
-    gap: 3%;
-  }
   .bar {
     font-size: 12px;
-  }
-  .arena h2 {
-    font-size: 21px;
-  }
-  .stage {
-    height: clamp(108px, 19svh, 180px);
-    margin: 6px 0;
-  }
-  .stage b {
-    font-size: 12px;
-  }
-  .actions button {
-    font-size: 14px;
-    padding: 7px 3px;
-    min-height: 64px;
-  }
-  .intent {
-    display: block;
-    min-height: 54px;
-  }
-  .actions small,
-  .tip {
-    font-size: 12px;
-  }
-  .intent,
-  .log {
-    font-size: 14px;
-    padding: 6px;
   }
   .panel {
     padding: 13px;

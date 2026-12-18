@@ -100,48 +100,9 @@ function landscape() {
  ${repeat(44, (i) => `<circle fill="#ffb84e" cx="${(i * 743) % 1200}" cy="${610 + ((i * i) % 189)}" r="${(i % 3) + 0.6}"/>`)}
  <path filter="url(#paper)" opacity=".09" d="M0 0H1200V800H0Z"/></svg><div class="veil"></div>`;
 }
-function stage(i, far) {
-  const scenery = [
-    `<path fill="#335669" d="M0 197 160 60 290 160 430 84 680 190 840 70 1000 178V250H0Z"/><path stroke="#908476" stroke-width="56" stroke-dasharray="45 5" d="M0 235H1000"/>`,
-    repeat(
-      11,
-      (j) =>
-        `<path fill="#172331" transform="translate(${j * 101} 227) rotate(${10 * Math.sin(j)})" d="M-9 0V-63H-31V-80H-9V-101H9V-80H31V-63H9V0Z"/>`,
-    ),
-    forest(24, 7, '#102b28', 1.65),
-    repeat(
-      12,
-      (j) =>
-        `<path transform="translate(${j * 87} 229)" fill="#ff8e31" d="M0 0-46-27-33-97-15-39 14-137 26-59 46-86 36 0Z"/>`,
-    ),
-    repeat(
-      17,
-      (j) =>
-        `<ellipse cx="${(j * 277) % 1000}" cy="${120 + j * 8}" rx="156" ry="45" fill="#fff4df" opacity=".55"/>`,
-    ),
-    repeat(
-      8,
-      (j) =>
-        `<path fill="#632e23" stroke="#d1944f" stroke-width="5" transform="translate(${j * 148} 0)" d="M0 240V0H148V240H129V111Q129 50 74 35Q19 50 19 111V240Z"/>`,
-    ),
-  ];
-  const horned = `<path d="M-30-128-61-192-27-167 0-184 27-167 61-192 30-128 67-99 39-66 47-5H11L0-56-14-5H-49L-39-69-75-86Z"/><path stroke="#f3be69" d="M-43-103 0-66 45-103M-39-83 0-51 39-83"/><path fill="#ac6635" d="M-36-166 0-187 36-166 6-154 0-130-6-154Z"/><path fill="#e4ab58" d="M-44-66 0-52 44-66 41-54 0-40-41-54Z"/><path fill="#92231a" d="M0-73 12-60 0-47-12-60Z"/>`;
-  const monsters = [
-    horned,
-    `<path d="M-27-132Q-32-186 0-185Q33-183 26-132L84-152 36-96 75-8 26-28 3 0-26-24-77-4-31-97-88-157Z"/>`,
-    `<path d="M-12-125-61-135-36-146Q-47-218 27-167L36-129Q95-96 52-56L76-3H-66L-22-86-88-65-84-83Z"/><path fill="none" stroke-width="9" d="M-78 0-86-151-68-174-96-192"/>`,
-    `<ellipse cy="-45" rx="86" ry="45"/>${repeat(3, (j) => `<g transform="translate(${(j - 1) * 63} ${j === 1 ? -35 : 0})"><path d="M-24-25Q11-113-34-124L-54-130-19-162 25-181 14-146Q64-111 21-23Z"/><circle cx="-15" cy="-148" r="5" fill="gold"/></g>`)}`,
-    `<path d="M-26-112-115-196-101-112-82-132-75-71-48-84-5-5 41-76 89-62 76-94 121-136 98-133 121-201 28-111 19-175-23-167-58-130Z"/><path fill="#df9443" d="M-27-154-58-130-9-132Z"/>`,
-    horned +
-      `<path fill="#ce7d31" d="M-29-167-32-209-9-187 0-215 12-187 37-209 29-167Z"/><path stroke-width="12" d="M-61-4-79-175"/><circle cx="-79" cy="-177" r="20"/>`,
-  ];
-  return `<div class="stage"><svg viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="${['#17364c', '#191832', '#052521', '#431226', '#314b89', '#4a1820'][i]}"/><stop offset="1" stop-color="${['#ffd495', '#a782ab', '#80af73', '#e74e21', '#ffa272', '#f5b550'][i]}"/></linearGradient></defs><path fill="url(#dusk)" d="M0 0H1000V260H0Z"/><circle cx="620" cy="83" r="63" fill="#ffedaf"/>${scenery[i]}<path fill="#251e22" d="M0 223H1000V260H0Z"/><g transform="translate(${far ? 258 : 397} 230)">${traveler}</g><g transform="translate(${far ? 742 : 603} 230)" fill="${['#253756', '#2a1225', '#38341b', '#80281d', '#24203c', '#582131'][i]}" stroke="#150f19" stroke-width="4">${monsters[i]}${i === 3 ? '' : '<path stroke="#ffcf5c" stroke-width="6" d="M-23-150l13 5M6-145l11-6"/>'}</g></svg><b>${far ? 'Departe' : 'Aproape'}</b></div>`;
-}
-
 let player,
   battle,
-  selected = 0,
-  lastTurn = -Infinity;
+  selected = 0;
 const inRange = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
 function valid(p) {
   return (
@@ -243,7 +204,7 @@ function create() {
   panel(
     'Începutul poveștii',
     'Alege-ți calea',
-    `<form id="create"><label>Numele tău<input name="hero" maxlength="24" required pattern=".*\\S.*" placeholder="Numele călătorului" autocomplete="off"></label><div class="choices">${styles.map((s, i) => `<button type="button" data-id="style${i}" aria-pressed="${i === selected}">${s}<small>${bonuses[i]}</small></button>`).join('')}</div></form>`,
+    `<div class="fitter">${fitting(selected, [0, 1, 2])}<form id="create"><label>Numele tău<input name="hero" maxlength="24" required pattern=".*\\S.*" placeholder="Numele călătorului" autocomplete="off"></label><div class="choices">${styles.map((s, i) => `<button type="button" data-id="style${i}" aria-pressed="${i === selected}">${s}<small>${bonuses[i]}</small></button>`).join('')}</div></form></div>`,
     button('title', 'Înapoi') + '<button form="create" class="primary">Pornește la drum</button>',
   );
   document.querySelector('input').focus();
@@ -257,10 +218,13 @@ function scene() {
     button('camp', 'În tabără') + button('fight', 'Începe duelul', true),
   );
 }
+function itemName(id) {
+  return id === 0 ? ['Cuțit de drum', 'Arc de paltin', 'Toiag de alun'][player.style] : items[id][0];
+}
 function camp(focus) {
   const current = stats();
   const shop = items
-    .map(([name, price], id) => {
+    .map(([, price], id) => {
       const owned = player.owned.includes(id),
         slot = id % 3,
         active = player.gear[slot] === id;
@@ -272,11 +236,11 @@ function camp(focus) {
         )
         .filter(Boolean)
         .join(' · ');
-      return `<article><small>${slots[slot]}</small><b>${name}</b><small>${diff || 'În uz'}</small>${button('item' + id, active ? 'Echipat' : owned ? 'Echipează' : `Cumpără · ${price} galbeni`, false, active || (!owned && price > player.gold))}</article>`;
+      return `<article><small>${slots[slot]}</small><b>${itemName(id)}</b><small>${diff || 'În uz'}</small>${button('item' + id, active ? 'Echipat' : owned ? 'Echipează' : `Cumpără · ${price} galbeni`, false, active || (!owned && price > player.gold))}</article>`;
     })
     .join('');
   display(
-    `<section class="panel camp"><div class="eyebrow">Tabăra · Duelul ${player.level + 1} din 6</div><h2>Urmează: ${foes[player.level][0]}</h2><div class="wallet"><strong id="name"></strong> · ${styles[player.style]} · ${player.gold} galbeni · Puncte libere: ${player.points}</div><div class="row">${button('scene', 'Spre arenă', true)}${button('title', 'Meniu')}</div><h3>Echipament</h3>${player.gear.map((id) => items[id][0]).join(' · ')}<h3>Însușiri</h3>${current.map((v, j) => `${labels[j]}: ${v}`).join(' · ')}<div class="grid">${attributes.map((a, j) => button('stat' + j, `${a}: ${player.stats[j]}<small>${effects[j]}</small>`, false, !player.points)).join('')}</div><h3>La negustor</h3>Prețul include echiparea. Schimbările sunt față de ce porți acum.<div class="grid">${shop}</div></section>`,
+    `<section class="panel camp"><div class="eyebrow">Tabăra · Duelul ${player.level + 1} din 6</div><h2>Urmează: ${foes[player.level][0]}</h2><div class="wallet"><strong id="name"></strong> · ${styles[player.style]} · ${player.gold} galbeni · Puncte libere: ${player.points}</div>${village()}<h3>Echipament</h3>${player.gear.map(itemName).join(' · ')}<h3>Însușiri</h3>${current.map((v, j) => `${labels[j]}: ${v}`).join(' · ')}<div class="grid">${attributes.map((a, j) => button('stat' + j, `${a}: ${player.stats[j]}<small>${effects[j]}</small>`, false, !player.points)).join('')}</div><h3 tabindex="-1" id="forge">La fierărie</h3>Prețul include echiparea. Schimbările sunt față de ce porți acum.<div class="grid">${shop}</div><div class="row">${button('title', 'Meniu')}</div></section>`,
     focus,
   );
   document.querySelector('#name').textContent = player.name;
@@ -295,8 +259,8 @@ const moves = {
   step: ['Se apropie', 0, 0],
   back: ['Se retrage în zbor', 0, 1],
   rest: ['Își reface suflul', 0, 0],
-  hit: ['Lovește cu buzduganul', 12, 3, true],
-  slam: ['Ridică buzduganul pentru o lovitură grea', 24, 5, true],
+  hit: ['Taie cu sabia', 12, 3, true],
+  slam: ['Pregătește o lovitură grea de sus', 24, 5, true],
   bite: ['Îți soarbe viața și se vindecă din daunele provocate', 19, 4, true],
   claw: ['Atacă cu ghearele', 15, 3, true],
   root: ['Cheamă rădăcini: dacă te rănesc, nu te poți mișca o tură', 9, 3],
@@ -307,7 +271,7 @@ const moves = {
   storm: ['Stârnește o furtună', 26, 5],
   iron: ['Lovește cu sceptrul', 20, 3, true],
   bolt: ['Aruncă un fulger', 18, 3],
-  rage: ['Izbește cu ambele brațe', 42, 5, true],
+  rage: ['Izbește cu furie', 42, 5, true],
   sun: ['Cheamă ploaia de jar', 24, 4],
 };
 const patterns = [
@@ -370,32 +334,6 @@ function actions() {
             : '',
   }));
 }
-function meters(name, hp, max, sp, limit) {
-  const bar = (label, n, m) =>
-    `<div class="bar"><i style="width:${(100 * n) / m}%"></i><span>${label}: ${n}/${m}</span></div>`;
-  return `<div><b>${name}</b>${bar('Viață', hp, max)}${bar('Suflu', sp, limit)}</div>`;
-}
-function arena(focus) {
-  const b = battle,
-    [name, place, max] = foes[player.level],
-    [intent, damage, , near] = moves[b.intent];
-  display(
-    `<section class="arena"><h2>${place} · Tura ${b.turn}</h2><div class="meters">${meters('<span id="name"></span>', b.hp, b.s[3], b.sp, b.s[4])}${meters(name, b.enemy, max, b.energy, 10)}</div>${stage(player.level, b.far)}<div class="intent" role="status"><strong>${b.phase ? 'Furia zmeului! ' : ''}Urmează: </strong>${intent}${damage ? ` · ${damage} daune${near ? ' doar de aproape' : ''}` : ''}.</div><div class="actions">${actions()
-      .map(({ name, cost, info, reason }, i) =>
-        button(
-          'act' + i,
-          `${name}<small>${cost ? 'Suflu: ' + cost + ' · ' : ''}${reason || info}</small>`,
-          i === 0,
-          !!reason,
-        ),
-      )
-      .join(
-        '',
-      )}</div><div class="log" aria-live="polite">${b.log.map((line) => `<div>${line}</div>`).join('') || 'Alege o acțiune. Tu începi.'}</div>${player.level === 0 ? '<small class="tip">Acționezi primul, apoi răspunde zmeul. Retrage-te înaintea loviturii grele sau apără-te. Poți trage de la orice distanță. Când obosești, trage-ți sufletul.</small>' : ''}</section>`,
-    focus,
-  );
-  document.querySelector('#name').textContent = player.name;
-}
 function finish(win, line) {
   battle = null;
   if (!win) {
@@ -418,70 +356,6 @@ function finish(win, line) {
     player.level === 6 ? button('end', 'Deschide poarta', true) : button('camp', 'Spre tabără', true),
   );
 }
-function turn(i) {
-  const b = battle;
-  if (!b || performance.now() - lastTurn < 300) return;
-  const a = actions()[i];
-  if (!a || a.reason) return;
-  lastTurn = performance.now();
-  const msg = [];
-  b.sp -= a.cost;
-  b.snared = false;
-  if (i < 3) {
-    const hit = Math.min(b.enemy, b.s[i]);
-    b.enemy -= hit;
-    msg.push(`Ai provocat ${hit} daune.`);
-    if (!b.enemy) return finish(true, msg[0]);
-  } else if (i === 3) {
-    b.far = !b.far;
-    msg.push(b.far ? 'Te-ai retras.' : 'Te-ai apropiat.');
-  } else if (i === 4) msg.push('Te-ai apărat.');
-  else {
-    const gain = Math.min(b.s[6], b.s[4] - b.sp);
-    b.sp += gain;
-    msg.push(`Ai refăcut ${gain} puncte de suflu.`);
-  }
-  const id = b.intent,
-    [, damage, cost, near] = moves[id];
-  b.energy -= cost;
-  if (id === 'rest') {
-    b.energy = 10;
-    msg.push('Adversarul și-a refăcut tot suflul.');
-  } else if (id === 'step' || id === 'back') {
-    b.far = id === 'back';
-    msg.push(b.far ? 'Pasărea s-a retras.' : 'Adversarul s-a apropiat.');
-  } else {
-    b.index++;
-    if (near && b.far) msg.push('Lovitura a ratat: ești prea departe.');
-    else {
-      const blocked = i === 4 ? Math.min(b.s[5], damage) : 0;
-      const hit = Math.min(b.hp, damage - blocked);
-      b.hp -= hit;
-      if (blocked) msg.push(`Ai blocat ${blocked} daune.`);
-      msg.push(`Ai primit ${hit} daune.`);
-      if (!b.hp) return finish(false, msg.join(' '));
-      if (hit && id === 'bite') {
-        const heal = Math.min(Math.ceil(hit / 2), foes[1][2] - b.enemy);
-        b.enemy += heal;
-        msg.push(`Strigoiul a recuperat ${heal} puncte de viață.`);
-      }
-      if (hit && id === 'root') {
-        b.snared = true;
-        msg.push('Rădăcinile te țin pe loc o tură.');
-      }
-    }
-  }
-  if (player.level === 5 && !b.phase && b.enemy < foes[5][2] / 2) {
-    b.phase = true;
-    b.index = 0;
-    msg.push('Zmeul rupe sceptrul! De acum lovește mai tare și cheamă jarul.');
-  }
-  b.log = [msg.join(' '), ...b.log].slice(0, 2);
-  b.turn++;
-  plan();
-  arena('act' + i);
-}
-
 game.addEventListener('submit', (e) => {
   e.preventDefault();
   const name = e.target.elements.hero.value.trim();
@@ -508,6 +382,7 @@ game.addEventListener('click', (e) => {
   if (id.startsWith('act')) return turn(n);
   if (id.startsWith('style')) {
     selected = n;
+    $('.fitting').outerHTML = fitting(selected, [0, 1, 2]);
     document
       .querySelectorAll('.choices button')
       .forEach((el, i) => el.setAttribute('aria-pressed', i === n));
@@ -531,6 +406,10 @@ game.addEventListener('click', (e) => {
   }
   const pages = {
     title,
+    forge: () => {
+      $('#forge').focus();
+      $('#forge').scrollIntoView({ block: 'center' });
+    },
     new: create,
     resume: () => (player.level === 6 ? ending() : camp()),
     camp,
