@@ -214,33 +214,41 @@ function scene() {
   panel(
     `Duelul ${player.level + 1} din 6 · ${place}`,
     name,
-    `<p>${story}</p>`,
+    `<svg class="challenger" viewBox="-165 -322 330 346" aria-hidden="true">${actor('challenger', opponent(player.level), 0, -1)}</svg><p>${story.split(/(?<=[.!?]) /)[0]}</p><details><summary>Povestea duelului</summary><p>${story}</p></details>`,
     button('camp', 'În tabără') + button('fight', 'Începe duelul', true),
   );
 }
 function itemName(id) {
   return id === 0 ? ['Cuțit de drum', 'Arc de paltin', 'Toiag de alun'][player.style] : items[id][0];
 }
-function camp(focus) {
+function forge(id = 3, focus) {
+  const gear = player.gear.slice(),
+    price = items[id][1],
+    owned = player.owned.includes(id),
+    active = gear[id % 3] === id;
+  gear[id % 3] = id;
   const current = stats();
-  const shop = items
-    .map(([, price], id) => {
-      const owned = player.owned.includes(id),
-        slot = id % 3,
-        active = player.gear[slot] === id;
-      const gear = player.gear.slice();
-      gear[slot] = id;
-      const diff = stats(gear)
-        .map((v, j) =>
-          v === current[j] ? '' : `${labels[j]} ${v > current[j] ? '+' : ''}${v - current[j]}`,
-        )
-        .filter(Boolean)
-        .join(' · ');
-      return `<article><small>${slots[slot]}</small><b>${itemName(id)}</b><small>${diff || 'În uz'}</small>${button('item' + id, active ? 'Echipat' : owned ? 'Echipează' : `Cumpără · ${price} galbeni`, false, active || (!owned && price > player.gold))}</article>`;
-    })
+  const diff = stats(gear)
+    .map((v, j) =>
+      v === current[j] ? '' : `${labels[j]} ${v > current[j] ? '+' : ''}${v - current[j]}`,
+    )
+    .filter(Boolean)
+    .join(' · ');
+  const inventory = slots
+    .map(
+      (slot, j) =>
+        `<h3>${slot}</h3>${[j, j + 3, j + 6].map((k) => `<button data-id="look${k}" aria-pressed="${k === id}">${itemName(k)} <span>${player.gear.includes(k) ? 'Echipat' : player.owned.includes(k) ? 'În traistă' : items[k][1] + ' g.'}</span></button>`).join('')}`,
+    )
     .join('');
   display(
-    `<section class="panel camp"><div class="eyebrow">Tabăra · Duelul ${player.level + 1} din 6</div><h2>Urmează: ${foes[player.level][0]}</h2><div class="wallet"><strong id="name"></strong> · ${styles[player.style]} · ${player.gold} galbeni · Puncte libere: ${player.points}</div>${village()}<h3>Echipament</h3>${player.gear.map(itemName).join(' · ')}<h3>Însușiri</h3>${current.map((v, j) => `${labels[j]}: ${v}`).join(' · ')}<div class="grid">${attributes.map((a, j) => button('stat' + j, `${a}: ${player.stats[j]}<small>${effects[j]}</small>`, false, !player.points)).join('')}</div><h3 tabindex="-1" id="forge">La fierărie</h3>Prețul include echiparea. Schimbările sunt față de ce porți acum.<div class="grid">${shop}</div><div class="row">${button('title', 'Meniu')}</div></section>`,
+    `<section class="panel smithy"><header>${smith()}<div><h2>Fierăria lui Manea</h2><b>${player.gold} galbeni</b></div></header><div class="counter"><div class="inventory">${inventory}</div><div class="try">${fitting(player.style, gear)}<h3>${itemName(id)}</h3><div aria-live="polite">${diff || 'Porți deja acest obiect.'}</div>${button('item' + id, active ? 'Echipat' : owned ? 'Echipează' : `Cumpără · ${price} galbeni`, true, active || (!owned && price > player.gold))}</div></div><div class="row">${button('camp', 'Înapoi în sat')}</div></section>`,
+    focus,
+  );
+}
+function camp(focus) {
+  const current = stats();
+  display(
+    `<section class="panel camp"><div class="eyebrow">Tabăra · Duelul ${player.level + 1} din 6</div><h2>Urmează: ${foes[player.level][0]}</h2><div class="wallet"><strong id="name"></strong> · ${styles[player.style]} · ${player.gold} galbeni · Puncte libere: ${player.points}</div>${village()}<div class="grid">${attributes.map((a, j) => button('stat' + j, `${a}: ${player.stats[j]}<small>${effects[j]}</small>`, false, !player.points)).join('')}</div><details><summary>Însușiri și echipament</summary>${current.map((v, j) => `${labels[j]}: ${v}`).join(' · ')}<p>${player.gear.map(itemName).join(' · ')}</p></details><div class="row">${button('title', 'Meniu')}</div></section>`,
     focus,
   );
   document.querySelector('#name').textContent = player.name;
@@ -300,7 +308,7 @@ function start() {
     sp: s[4],
     enemy: hp,
     energy: 10,
-    far: false,
+    far: true,
     phase: false,
     snared: false,
     index: 0,
@@ -334,13 +342,12 @@ function actions() {
             : '',
   }));
 }
-function finish(win, line) {
+function finish(win) {
   battle = null;
   if (!win) {
-    panel(
+    reward(
       'Înfrângere',
-      'Mai ai o șansă',
-      `<p>${line}</p>Galbenii, echipamentul și progresul rămân ale tale. Începi cu viața și suflul refăcute.`,
+      'Nu pierzi nimic. Începi din nou cu puterile refăcute.',
       button('camp', 'În tabără') + button('fight', 'Încearcă din nou', true),
     );
     return;
@@ -349,10 +356,9 @@ function finish(win, line) {
   player.points++;
   player.gold += 25;
   save();
-  panel(
-    'Victorie',
-    `Ai trecut de ${foes[player.level - 1][0]}!`,
-    `<p>${line}</p><b>Ai câștigat 25 de galbeni și un punct de însușire.</b>`,
+  reward(
+    'Victorie!',
+    '25 de galbeni și un punct de însușire',
     player.level === 6 ? button('end', 'Deschide poarta', true) : button('camp', 'Spre tabără', true),
   );
 }
@@ -376,10 +382,11 @@ game.addEventListener('submit', (e) => {
 });
 game.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-id]');
-  if (!btn || btn.disabled || e.detail > 1) return;
+  if (!btn || btn.disabled) return;
+  if (btn.matches('.medal')) return selectAction(btn, e);
+  if (e.detail > 1) return;
   const id = btn.dataset.id,
     n = Number(id.at(-1));
-  if (id.startsWith('act')) return turn(n);
   if (id.startsWith('style')) {
     selected = n;
     $('.fitting').outerHTML = fitting(selected, [0, 1, 2]);
@@ -394,6 +401,7 @@ game.addEventListener('click', (e) => {
     save();
     return camp(id);
   }
+  if (id.startsWith('look')) return forge(n, id);
   if (id.startsWith('item')) {
     if (!player.owned.includes(n)) {
       if (player.gold < items[n][1]) return;
@@ -402,14 +410,11 @@ game.addEventListener('click', (e) => {
     }
     player.gear[n % 3] = n;
     save();
-    return camp(id);
+    return forge(n, 'look' + n);
   }
   const pages = {
     title,
-    forge: () => {
-      $('#forge').focus();
-      $('#forge').scrollIntoView({ block: 'center' });
-    },
+    forge,
     new: create,
     resume: () => (player.level === 6 ? ending() : camp()),
     camp,

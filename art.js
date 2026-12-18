@@ -11,13 +11,14 @@ const joint = (name, art) => `<g class="${name}">${art}</g>`;
 const flat = (art) => `<g stroke="none">${art}</g>`;
 const rig = (art) =>
   `<g stroke="${ink}" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round">${art}</g>`;
-function weapon(kind) {
+function weapon(kind, carved = false) {
   const handle = path('#93482c', 'M-6 24V-40H6V24Z') + oval(0, 20, 9, 7, gold);
   if (kind === 'bow')
     return (
       line(ivory, 2, 'M-12-79V76') +
       line(ink, 14, 'M-12-79Q42 1-12 76') +
-      line('#cc7531', 7, 'M-12-79Q42 1-12 76') +
+      line(carved ? gold : '#cc7531', 7, 'M-12-79Q42 1-12 76') +
+      (carved ? path('#44ce92', 'M-12-79 13-84 5-57Z M-12 76 16 84 6 54Z') : '') +
       line(gold, 4, 'M7-18V17')
     );
   if (kind === 'staff')
@@ -145,6 +146,17 @@ function person(style, gear, horn = false, old = false) {
           ),
         ) +
         torso +
+        (horn
+          ? ''
+          : at(
+              -29,
+              -78,
+              gear[2] === 5
+                ? path('#42e9cc', 'M0-12 13 0 0 20-13 0Z') + oval(0, 0, 4, 5, gold)
+                : gear[2] === 8
+                  ? path(ivory, 'M-8-7H11Q10 10-10 23Q-4 8-8-7Z')
+                  : line('#81ae48', 6, 'M0 0-5 14M0 0 7 11'),
+            )) +
         at(1, -187, joint('head', face(skin, horn, old, style))) +
         at(
           -27,
@@ -159,7 +171,7 @@ function person(style, gear, horn = false, old = false) {
               at(
                 92,
                 14,
-                joint('wrist', at(0, 0, joint('held', weapon(kind)), 'rotate(10)')) +
+                joint('wrist', at(0, 0, joint('held', weapon(kind, gear[0] === 6)), 'rotate(10)')) +
                   oval(-5, 4, 17, 17, skin) +
                   line('#884528', 3, 'M-14 2H-4M-12 10H-4'),
               ),
@@ -170,6 +182,28 @@ function person(style, gear, horn = false, old = false) {
 }
 function actor(id, art, x, dir = 1) {
   return `<g id="${id}" transform="translate(${x} 0)">${oval(0, 0, 89, 13, '#27122b66')}<g transform="scale(${dir} 1)">${rig(joint('pose', joint('idle', art)))}</g></g>`;
+}
+function smith() {
+  return `<svg viewBox="-110 -111 220 204" aria-hidden="true">${rig(oval(0, -11, 91, 91, '#ce7639') + path('#613439', 'M-75 64Q-61-4 4 2Q64 2 72 64Z') + path('#eee0c2', 'M-72 63-66 16-43 4-25 64Z') + path('#e5b153', 'M-43 60-29 12 41 16 53 60Z') + at(2, -23, face('#f4a668', false, true, 0)) + line('#713122', 12, 'M57 72 78-36') + path('#94b2c0', 'M41-57 106-39 99-12 34-28Z') + oval(62, 38, 19, 17, '#ffb26b'))}</svg>`;
+}
+function witnesses() {
+  const coats = ['#f5e6bf', '#bb4138', '#387986', '#df9630', '#612f54'];
+  return repeat(2, (row) =>
+    repeat(39, (j) => {
+      const n = j + row * 7,
+        coat = coats[(n * n + 3 * j + row) % 5];
+      return at(
+        31 * j + row * 13,
+        211 + row * 28 + 6 * Math.cos(n * 27),
+        path(coat, 'M-19 31Q-19 5 0 7Q18 5 19 31Z') +
+          oval(0, 0, 12, 15, n % 3 ? '#ffc089' : '#bd714b') +
+          path(n % 2 ? '#432531' : coat, 'M-14 3Q-19-24 0-22Q14-23 13-6L-8-4Z') +
+          line(ink, 3, 'M-4-1V3M5-1V3') +
+          line('#643529', 2, 'M-4 8Q0 11 4 8') +
+          (n % 4 ? '' : line(coat, 9, 'M11 20 21-7') + oval(21, -10, 5, 6, '#ffa071')),
+      );
+    }),
+  );
 }
 function bridge() {
   return (
@@ -182,12 +216,16 @@ function bridge() {
         path('#365567', 'M0-43-24 4-10 0-40 48-24 42-49 88H49L24 42 40 48 10 0 24 4Z'),
       ),
     ) +
+    `<g stroke="#352431" stroke-width="2.3">${witnesses()}</g>` +
     path('#564457', 'M0 253H1200V317H0Z') +
     repeat(22, (i) =>
       at(
         i * 57,
         258,
-        path(i % 3 ? '#ac7f70' : '#966c62', 'M0 0H54V28H1Z') + path('#ffd498', 'M0-5H55V3H0Z'),
+        path(i % 3 ? '#ac7f70' : '#966c62', 'M0 0H54V28H1Z') +
+          path('#ffd498', 'M0-5H55V3H0Z') +
+          path('#724454', 'M26 4 39 15 26 26 13 15Z') +
+          path('#e9b574', 'M26 9 32 15 26 21 20 15Z'),
       ),
     ) +
     [75, 1125]
@@ -223,5 +261,16 @@ function backdrop(i) {
   return `<svg class="vista" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="skyline" x2="0" y2="1"><stop stop-color="${['#497cb2', '#111e42', '#103c35', '#441438', '#456ec2', '#642332'][i]}"/><stop offset=".54" stop-color="${['#ffcd88', '#9675aa', '#8ecb5b', '#ff6829', '#fbd3f4', '#ffb43d'][i]}"/></linearGradient></defs>${path('url(#skyline)', 'M0 0H1200V420H0Z')}${oval(600, 152, 95, 95, '#ffe899')}${oval(600, 152, 76, 76, '#fff5c3')}${repeat(6, (i) => at(i * 240, 56 + (i % 3) * 32, path('#ffecd59c', 'M-150 19Q-111-6-80 4Q-39-37 20-7Q57-15 76 9L125 20Z')))}${terrain(i)}</svg>`;
 }
 function stage() {
-  return `<div class="theatre">${backdrop(player.level)}<svg class="cast" viewBox="-362 -345 724 420" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${actor('hero', person(player.style, player.gear), -170)}${actor('rival', opponent(player.level), 170, -1)}<g id="effects"></g></svg></div>`;
+  const i = player.level;
+  const floor = ['#ecc393', '#9684aa', '#a0b45e', '#bc6950', '#f4cca4', '#d99762'][i];
+  const stones = repeat(5, (j) =>
+    repeat(9, (k) =>
+      at(
+        k * 170 - (j % 2) * 85,
+        437 + j * 99,
+        path('none', 'M0 0H170L186 99H-16Z', 'stroke="#552628" stroke-width="2" opacity=".14"'),
+      ),
+    ),
+  );
+  return `${backdrop(i)}<svg class="cast" viewBox="-600 -675 1200 900" aria-hidden="true">${at(-600, -675, path(floor, 'M0 434H1200V900H0Z') + stones + line('#532738', 8, 'M0 435H1200') + line('#ffe4a3', 6, 'M0 443H1200'))}${actor('hero', person(player.style, player.gear), -240)}${actor('rival', opponent(i), 240, -1)}<g id="effects"></g></svg>`;
 }

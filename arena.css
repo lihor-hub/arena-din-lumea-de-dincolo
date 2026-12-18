@@ -1,92 +1,3 @@
-main.duel {
-  padding: 18px 3%;
-  align-items: center;
-}
-.arena {
-  width: min(100%, 1240px);
-}
-.score {
-  display: grid;
-  grid-template-columns: 1fr 0.75fr 1fr;
-  gap: 20px;
-  align-items: center;
-  margin-bottom: 10px;
-  font-size: 17px;
-}
-.score > div {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.location {
-  color: #ffdc91;
-  font-size: clamp(18px, 2vw, 27px);
-}
-.theatre {
-  height: clamp(305px, 54svh, 570px);
-  position: relative;
-  overflow: hidden;
-  border: 5px ridge #ac7038;
-  box-shadow: 0 6px 25px #0007;
-  border-radius: 8px;
-}
-.theatre svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.cast {
-  overflow: visible;
-}
-.forecast {
-  padding: 9px 5px;
-  background: #351e1c;
-  border-bottom: 2px solid #aa723d;
-  color: #ffe4a0;
-  font: bold 17px/1.35 Georgia;
-}
-.arena .actions {
-  grid-template-columns: repeat(6, 1fr);
-  gap: 7px;
-}
-.actions button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  line-height: 1.13;
-  font-size: 15px;
-  min-height: 100px;
-  padding: 7px 3px;
-}
-.actions button:first-child:enabled {
-  background: linear-gradient(#a33521, #631919);
-}
-.actions svg {
-  width: 37px;
-  height: 37px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  margin-bottom: 4px;
-}
-.actions small {
-  font-size: 12px;
-  color: #ffe5ba;
-}
-.actions button:disabled {
-  background: #332c29;
-  color: #c7bca9;
-}
-.actions button:disabled svg {
-  opacity: 0.55;
-}
-.arena .log {
-  font: 14px/1.4 system-ui;
-  background: none;
-  color: #f6dfc3;
-  min-height: 42px;
-  padding: 0;
-}
 .idle {
   animation: breath 2s ease-in-out infinite alternate;
 }
@@ -105,85 +16,6 @@ main.duel {
 @keyframes wind {
   to {
     transform: rotate(6deg);
-  }
-}
-@media (max-width: 850px) {
-  .arena .actions {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .actions button {
-    min-height: 78px;
-    font-size: 13px;
-  }
-  .actions svg {
-    width: 26px;
-    height: 26px;
-    margin: 0;
-  }
-  .theatre {
-    height: min(43svh, 47vw);
-  }
-  .score {
-    font-size: 14px;
-    gap: 9px;
-  }
-  .forecast {
-    font-size: 15px;
-  }
-  .actions small {
-    font-size: 11px;
-  }
-}
-@media (max-width: 580px) {
-  main.duel {
-    padding: 15px 11px;
-  }
-  .score {
-    grid-template-columns: 1fr 1fr;
-    gap: 4px 10px;
-    margin-bottom: 6px;
-  }
-  .location {
-    grid-area: 1/1/2/3;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 16px;
-  }
-  .location small {
-    font-size: 12px;
-  }
-  .theatre {
-    height: 64vw;
-    max-height: 37svh;
-  }
-  .arena .actions {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 5px;
-  }
-  .actions button {
-    flex-direction: row;
-    min-height: 62px;
-    padding: 4px;
-  }
-  .actions svg {
-    flex: none;
-    width: 25px;
-    margin-right: 4px;
-  }
-  .forecast {
-    font-size: 14px;
-    min-height: 50px;
-    padding: 6px;
-  }
-  .arena .log {
-    font-size: 12px;
-  }
-  .score b {
-    font-size: 13px;
-  }
-  .score .bar {
-    margin-top: 2px;
   }
 }
 .drift {
@@ -242,9 +74,12 @@ main.duel {
 }
 .fitter {
   display: grid;
-  grid-template-columns: 42% 1fr;
+  grid-template-columns: 1fr 42%;
   align-items: center;
   gap: 14px;
+}
+.fitter .fitting {
+  order: 2;
 }
 .fitting {
   display: block;
@@ -258,8 +93,7 @@ main.duel {
   margin-bottom: 8px;
 }
 .village {
-  position: sticky;
-  top: 8px;
+  position: relative;
   z-index: 2;
   margin: 0 auto 15px;
   border: 3px ridge #81442a;
@@ -268,7 +102,7 @@ main.duel {
 .village svg {
   display: block;
   width: 100%;
-  max-height: 34vh;
+  max-height: 48vh;
 }
 .village button {
   position: absolute;
@@ -281,11 +115,124 @@ main.duel {
   left: 86%;
   white-space: nowrap;
 }
-#forge {
-  scroll-margin-top: 36vh;
+details {
+  margin-top: 12px;
 }
-.camp button {
-  scroll-margin-top: 37vh;
+summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: #65251b;
+}
+.challenger {
+  height: min(28svh, 240px);
+  max-width: 100%;
+}
+.smithy {
+  width: min(100%, 865px);
+  padding: 14px;
+}
+.smithy header,
+.counter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.smithy header svg {
+  width: clamp(70px, 12vw, 120px);
+}
+.smithy h2 {
+  margin: 0 0 6px;
+  font-size: clamp(20px, 3vw, 34px);
+}
+.inventory {
+  width: 49%;
+  text-align: left;
+}
+.inventory button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  justify-content: space-between;
+  border-radius: 0;
+  text-align: left;
+  background: #673326;
+  box-shadow: none;
+  padding: 5px 10px;
+  font-size: 15px;
+  min-height: 44px;
+}
+.inventory button[aria-pressed='true'] {
+  background: #24614d;
+  border-left: 6px solid #ffc653;
+}
+.inventory span {
+  font-size: 0.8em;
+  color: #ffda8b;
+}
+.inventory h3 {
+  margin: 8px 0 3px;
+}
+.try {
+  width: 49%;
+}
+.try button {
+  margin: 12px 0;
+  padding-inline: 12px;
+}
+.try svg {
+  height: min(35svh, 300px);
+}
+.title h1 {
+  font-weight: bold;
+  font-variant: small-caps;
+  letter-spacing: -0.03em;
+  color: #ffd782;
+  text-shadow:
+    0 2px #8e3f24,
+    0 5px #5b2524,
+    0 7px 16px #0e0d1b;
+}
+.title h1 span {
+  font-variant: normal;
+  font-weight: 400;
+  text-shadow: 0 2px 3px #24111b;
+}
+@media (max-width: 600px) {
+  .smithy {
+    padding: 9px;
+  }
+  .counter {
+    gap: 7px;
+  }
+  .inventory {
+    width: 53%;
+  }
+  .inventory button {
+    font-size: 12px;
+    padding: 4px;
+    line-height: 1.15;
+    display: block;
+  }
+  .inventory span {
+    display: block;
+  }
+  .try {
+    font-size: 14px;
+    width: 46%;
+  }
+  .try h3 {
+    font-size: 17px;
+  }
+  .try button {
+    font-size: 13px;
+  }
+  .try svg {
+    height: 160px;
+  }
+  .inventory h3 {
+    font-size: 16px;
+  }
 }
 @media (max-width: 700px) {
   .fitter {
@@ -307,14 +254,15 @@ main.duel {
   .village {
     margin-inline: -7px;
   }
-  .camp .grid:has(article) {
-    grid-template-columns: 1fr 1fr;
+  .camp .grid {
+    grid-template-columns: repeat(3, 1fr);
   }
-  .grid article {
-    padding: 5px;
+  .camp .grid button {
+    font-size: 12px;
+    padding: 6px 2px;
   }
-  .grid article button {
-    font-size: 13px;
+  .camp .grid small {
+    font-size: 11px;
   }
   .camp .wallet {
     font-size: 13px;

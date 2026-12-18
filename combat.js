@@ -22,7 +22,7 @@ function fighter(id, dir) {
   const el = $('#' + id),
     parts = {};
   el.querySelectorAll('g[class]').forEach((n) => (parts[n.classList[0]] = n));
-  return { el, parts, dir, x: -dir * 170, pose: {} };
+  return { el, parts, dir, x: -dir * 240, pose: {} };
 }
 function drawPose(f, p) {
   const a = f.parts;
@@ -55,7 +55,9 @@ async function pose(f, to, ms) {
   f.pose = to;
 }
 async function walk(f, far) {
-  const x = (far ? -225 : -170) * f.dir;
+  const x = (far ? -240 : -146) * f.dir;
+  if (f.x === x) return;
+  sound('step');
   if (reduced.matches) {
     f.x = x;
     await pose(f, {}, 95);
@@ -211,8 +213,10 @@ async function strike(f, target, id, damage, guarded = false, miss = false) {
   const block = guarded ? Math.min(battle.s[5], damage) : 0;
   const key = f.dir === 1 ? 'enemy' : 'hp';
   const hit = miss ? 0 : Math.min(battle[key], damage - block);
-  if (id === 'sweep') await sweep(f, target, miss);
-  else if (melee) {
+  if (id === 'sweep') {
+    sound('swing');
+    await sweep(f, target, miss);
+  } else if (melee) {
     const archer =
       f.dir === 1 && (player.gear[0] === 6 || (player.gear[0] === 0 && player.style === 1));
     const staff = f.dir === 1 && player.gear[0] === 0 && player.style === 2;
@@ -225,6 +229,7 @@ async function strike(f, target, id, damage, guarded = false, miss = false) {
     const x = miss
       ? f.x + f.dir * 66
       : target.x - f.dir * (archer ? 115 : id === 'bite' || id === 'claw' ? 119 : heavy ? 177 : 153);
+    sound('swing');
     const trail =
       heavy && !reduced.matches
         ? effect(path('#fff9cdce', 'M-70-267Q95-264 131-74Q152-270-70-267Z'))
@@ -243,11 +248,18 @@ async function strike(f, target, id, damage, guarded = false, miss = false) {
       heavy ? 180 : 125,
     );
     trail?.remove();
-  } else await shoot(f, target, id);
+  } else {
+    sound('swing');
+    await shoot(f, target, id);
+  }
+  if (!miss) sound(block ? 'block' : 'hit');
   battle[key] -= hit;
   hud();
   await Promise.all([
-    pose(f, {}, 290),
+    (async () => {
+      if (!miss) await frame(65, () => {});
+      await pose(f, {}, 225);
+    })(),
     miss ? cue(target, 'Ratat!') : impact(target, hit, block, heavy),
   ]);
   return { hit, block };
@@ -265,66 +277,9 @@ async function result(winner, loser, msg) {
     pose(loser, { x: -loser.dir * 71, fall: -83, arm: 37, head: -14, y: -46 }, 430),
     pose(winner, { arm: -96, wrist: 31, lean: -10, head: -18, wing: -55 }, 350),
   ]);
+  if (winner.dir === 1) sound('win');
   await cue(winner, 'Victorie!', gold);
-  finish(winner.dir === 1, msg);
-}
-function hud() {
-  const b = battle;
-  function bars(h, m, s, l) {
-    return [
-      ['Viață', h, m],
-      ['Suflu', s, l],
-    ]
-      .map(
-        ([label, n, max]) =>
-          `<div class="bar"><i style="width:${(100 * n) / max}%"></i><span>${label}: ${n}/${max}</span></div>`,
-      )
-      .join('');
-  }
-  $('#life').innerHTML = bars(b.hp, b.s[3], b.sp, b.s[4]);
-  $('#enemyLife').innerHTML = bars(b.enemy, foes[player.level][2], b.energy, 10);
-  $('#range').textContent = (b.far ? 'Departe' : 'Aproape') + ' · Tura ' + b.turn;
-}
-const icons = [
-  'M4 35 25 14 37 10 34 22 13 42ZM6 25 22 41M12 33 4 41',
-  'M6 39 31 9M12 7Q28 1 42 21L31 33 22 15Z',
-  'M4 40 39 5M8 3Q44 3 41 37L8 3M28 6 40 4 38 16',
-  'M4 23H40M14 12 3 23 14 34M30 12 41 23 30 34',
-  'M5 8 22 3 39 8Q39 35 22 41Q5 35 5 8ZM22 5V38',
-  'M2 14H28C43 14 35 0 28 6M2 22H37M2 30H26C41 30 33 44 26 38',
-];
-function arena(focus) {
-  const b = battle,
-    [name, place] = foes[player.level];
-  if (!b.hero) {
-    display(
-      `<section class="arena"><div class="score"><div><b id="name"></b><div id="life"></div></div><div class="location"><strong>${place}</strong><small id="range"></small></div><div><b>${name}</b><div id="enemyLife"></div></div></div>${stage()}<div class="forecast" role="status"></div><div class="actions"></div><div class="log" aria-live="polite"></div></section>`,
-    );
-    $('#name').textContent = player.name;
-    b.hero = fighter('hero', 1);
-    b.rival = fighter('rival', -1);
-  }
-  hud();
-  const [intent, dmg, , near] = moves[b.intent];
-  $('.forecast').textContent =
-    `${b.phase ? 'Furia zmeului! ' : ''}Urmează: ${intent}${dmg ? ` · ${dmg} daune${near ? ' doar de aproape' : ''}` : ''}.`;
-  $('.actions').innerHTML = actions()
-    .map(({ name, info, cost, reason }, i) =>
-      button(
-        'act' + i,
-        `<svg viewBox="0 0 44 44" aria-hidden="true">${line(gold, 3, icons[i])}</svg><span>${name}<small>${cost ? 'Suflu: ' + cost + ' · ' : ''}${reason || info}</small></span>`,
-        false,
-        !!reason,
-      ),
-    )
-    .join('');
-  $('.log').textContent =
-    b.log[0] ||
-    (player.level
-      ? 'Tu începi.'
-      : 'Tu începi. Evită lovitura grea prin retragere sau apărare. Poți trage de la orice distanță.');
-  if (focus)
-    ($(`[data-id="${focus}"]:enabled`) || $('.actions button:enabled')).focus({ preventScroll: true });
+  finish(winner.dir === 1);
 }
 async function turn(i) {
   const b = battle;
@@ -332,7 +287,13 @@ async function turn(i) {
   const a = actions()[i];
   if (!a || a.reason) return;
   b.locked = true;
-  document.querySelectorAll('.actions button').forEach((el) => (el.disabled = true));
+  $('.arena').classList.add('resolving');
+  $('#hint').hidden = true;
+  $('#pause').disabled = true;
+  document.querySelectorAll('.medal').forEach((el) => {
+    el.tabIndex = -1;
+    el.classList.remove('armed');
+  });
   const { hero, rival, intent: id } = b,
     msg = [];
   b.sp -= a.cost;
@@ -345,7 +306,7 @@ async function turn(i) {
     if (!b.enemy) return result(hero, rival, msg[0]);
   } else if (i === 3) {
     b.far = !b.far;
-    await walk(hero, b.far);
+    await Promise.all([walk(hero, b.far), walk(rival, b.far)]);
     msg.push(b.far ? 'Te-ai retras.' : 'Te-ai apropiat.');
   } else if (i === 4) {
     hero.el.classList.add('blocking');
@@ -412,5 +373,5 @@ async function turn(i) {
   b.turn++;
   plan();
   b.locked = false;
-  arena('act' + i);
+  arena();
 }

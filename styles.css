@@ -68,7 +68,6 @@ b,
 button,
 label,
 aside,
-.score,
 .wallet {
   font-family: system-ui, sans-serif;
 }
@@ -267,8 +266,7 @@ small {
   padding: 9px;
   font-size: 15px;
 }
-.grid,
-.actions {
+.grid {
   display: grid;
   gap: 10px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -280,41 +278,9 @@ small {
 .grid {
   margin-top: 10px;
 }
-.grid article {
-  border: 1px solid #966e42;
-  padding: 10px;
-  background: #fff0c860;
-}
-.grid article button {
-  width: 100%;
-  margin-top: 8px;
-}
 .arena {
   text-align: center;
   min-width: 0;
-}
-.bar {
-  position: relative;
-  background: #170f0e;
-  border: 1px solid #cfa364;
-  margin-top: 4px;
-  font-size: 14px;
-  font-weight: bold;
-  text-shadow: 1px 1px 2px black;
-}
-.bar i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: #a33229;
-}
-.bar + .bar i {
-  background: #216859;
-}
-.bar span {
-  position: relative;
-}
-.actions {
-  margin: 10px 0;
 }
 aside {
   position: sticky;
@@ -352,25 +318,18 @@ aside {
   .trim {
     margin: 9px auto 16px;
   }
-  .grid,
-  .actions {
+  .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
   }
   .camp .grid {
     grid-template-columns: 1fr;
   }
-  .bar {
-    font-size: 12px;
-  }
   .panel {
     padding: 13px;
   }
   .eyebrow {
     font-size: 11px;
-  }
-  .actions {
-    margin: 7px 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
