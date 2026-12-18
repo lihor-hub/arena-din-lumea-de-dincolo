@@ -1,0 +1,24 @@
+; Arena din Lumea de Dincolo — duel pe pod
+config_version=5
+
+[application]
+config/name="Arena din Lumea de Dincolo — Podul de Piatră"
+run/main_scene="res://duel.tscn"
+run/max_fps=120
+config/features=PackedStringArray("4.5", "GL Compatibility")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+window/vsync/vsync_mode=0
+
+[physics]
+common/physics_ticks_per_second=120
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=1
+environment/defaults/default_clear_color=Color(0.055,0.07,0.14,1)
