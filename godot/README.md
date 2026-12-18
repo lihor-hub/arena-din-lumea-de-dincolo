@@ -1,6 +1,12 @@
 # Arena din Lumea de Dincolo — Jurământul celor Trei Clopote
 
-Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ajunul Sânzienelor. În prologul jucabil „Noaptea de Sânziene”, alegi soarta unei cununi, iar la miezul nopții afli de ce s-a oprit hora. Dimineața, Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 23 de locuri pe hartă, trei case de cercetat și șase dueluri. Pe urmele omului cu glugă cenușie vei trece pe la moară, izvor, troiță și turn. Cele patru fire noi adaugă 20 de pași poveștii, printre care patru ghicitori, patru probe de memorie și patru hotărâri care se adaugă celor trei din povestea de bază.
+Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ajunul Sânzienelor. În prologul jucabil „Noaptea de Sânziene”, alegi soarta unei cununi, iar la miezul nopții afli de ce s-a oprit hora. Dimineața, Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 29 de locuri pe hartă, trei case de cercetat și șase dueluri. Pe urmele omului cu glugă cenușie vei trece pe la moară, izvor, troiță și turn. Cele patru fire noi adaugă 20 de pași poveștii, printre care patru ghicitori, patru probe de memorie și patru hotărâri care se adaugă celor trei din povestea de bază.
+
+## Dincolo de vale — Fagul despicat
+
+După noaptea de Sânziene, apasă **P** sau alege **Jurnal → Urmează poteca de munte**. De la troiță, mergi spre apus, pe Poteca fagilor. Drumul urcă fără ecran de încărcare spre Stâna din plai, Fagul despicat, Chilia pustnicului, Piatra Vântului și Mănăstirea din nori. Clădirile noi se vizitează pe dinafară. Apasă **E** la destinație și **Spațiu** pentru a urma următorul obiectiv.
+
+La mănăstire alegi ce faci cu bronzul găsit în fag. Una dintre căi te duce înapoi la copac. Amândouă se încheie la stână, dar nu lasă în urmă aceeași priveliște. Alegerea se păstrează în jurnal și în epilog. Poți schimba oricând firul urmărit cu **P**, fără să pierzi progresele din vale sau de pe munte. Nu trebuie să începi alt joc dacă ai trecut deja de prolog.
 
 ## Pornire
 
@@ -24,6 +30,7 @@ Alege numele, meșteșugul, culoarea straielor, părul și tenul. Numai meșteș
 | R / V | Adu camera în spatele eroului / ascunde sau arată interfața. |
 | Clic pe drum / Spațiu | Mergi spre locul ales / spre obiectiv. Preiei controlul cu tastele de mers. |
 | E / Enter | Vorbește, cercetează sau continuă. Alege răspunsul cu 1 ori 2 sau prin clic. |
+| P | După prolog: schimbă ținta între munte și vale și pornește pe drum. |
 | M / J | Harta ilustrată / jurnalul. Alege o destinație pe hartă sau în legendă (clic ori Tab și Enter). Eroul merge pe jos; poți roti camera și pe drum. |
 | I / F | Echipament și straie / cumpărături lângă fierărie. |
 | T | Intră la jude, la fierărie sau la conac. Tot cu T ieși din casă. |
@@ -76,6 +83,7 @@ godot --headless -s folk/test_folk.gd
 godot --headless -s expression/test_expression.gd
 godot --headless -s tests/secrets_test.gd
 godot --headless -s tests/houses_test.gd
+godot --headless -s tests/mountain_test.gd
 for stil in 0 1 2; do godot --headless -s tests/campaign_test.gd -- "$stil"; done
 ```
 
@@ -100,12 +108,13 @@ python art/costumes.py
 python art/rig.py
 python art/village.py
 python art/landmarks.py
+python art/highland.py
 python art/dusk.py
 python art/music.py
 python art/chimes.py
 python art/sanziene.py
 ```
 
-Corpul eroului folosește un schelet cu 13 oase și deformare prin ponderi, modelat în Blender. `rig.gd` urmărește pozițiile calculate pentru mers și duel. Capul eroului are trei forme pentru clipit, privire și sprâncene. `visage.gd` construiește chipurile sătenilor, iar `tailor.gd` le îmbracă articulațiile cu mâneci, cămăși, mâini și port popular. Adversarii și sătenii păstrează componente articulate separat. Dealurile, drumul în serpentine și mănăstirea din depărtare sunt decor, nu destinații accesibile. Unitatea scenei este metrul. În arenă, +X este direcția de atac a eroului, +Y în sus și +Z spre cameră. Păstrează numele componentelor din `art/costumes.py` și verifică poziția vârfului după orice modificare a lamei. Contactele se calculează pe traiectoriile animate la 120 de pași pe secundă. Pânza și ceața sunt decorative.
+Corpul eroului folosește un schelet cu 13 oase și deformare prin ponderi, modelat în Blender. `rig.gd` urmărește pozițiile calculate pentru mers și duel. Capul eroului are trei forme pentru clipit, privire și sprâncene. `visage.gd` construiește chipurile sătenilor, iar `tailor.gd` le îmbracă articulațiile cu mâneci, cămăși, mâini și port popular. Adversarii și sătenii păstrează componente articulate separat. `uplands.gd` adaugă la vest o regiune de 52 × 52 m. Aceeași funcție de înălțime așază tălpile, clădirile și personajele pe pantă. Potecile au prioritate la calcularea traseului. Culmile îndepărtate și terasele de la est rămân decor. Unitatea scenei este metrul. În arenă, +X este direcția de atac a eroului, +Y în sus și +Z spre cameră. Păstrează numele componentelor din `art/costumes.py` și verifică poziția vârfului după orice modificare a lamei. Contactele se calculează pe traiectoriile animate la 120 de pași pe secundă. Pânza și ceața sunt decorative.
 
 Muzica și efectele sunt sintetizate în `art/music.py`. Fontul Liberation Serif Bold este distribuit sub SIL Open Font License 1.1; vezi `fonts/LICENSE.txt`.

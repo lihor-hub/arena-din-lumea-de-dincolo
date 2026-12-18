@@ -11,7 +11,7 @@ const Landscape = preload('res://landscape.gd')
 const F = preload('res://form.gd')
 const Fighter = preload('res://fighter.gd')
 const Bestiary = preload('res://enemies.gd')
-const AREA := Rect2i(-66,-124,133,153)
+const AREA := Rect2i(-170,-124,237,153)
 const HAIL := 2.45
 signal footstep
 signal arrival
@@ -21,6 +21,7 @@ var hero := Traveler.new()
 var lens := Camera3D.new()
 var villagers := {}
 var marker := Node3D.new()
+var bronze:MeshInstance3D
 var trail := AStarGrid2D.new()
 var route: Array[Vector3] = []
 var goal := ''
@@ -58,7 +59,10 @@ func build(journey: Journey) -> void:
 	add_child(ground)
 	ground.build(Journey.SITES)
 	preload('res://painter.gd').apply(ground)
-	preload('res://uplands.gd').build(ground)
+	Landscape.Uplands.build(ground)
+	Landscape.HighlandArt.build(ground,Journey.SITES,ground.height)
+	bronze=ground.find_child('Bronze',true,false)
+	hero.terrain_height=ground.height
 	doors=ground.doors()
 	add_child(hero)
 	hero.build(journey.data)
@@ -67,7 +71,7 @@ func build(journey: Journey) -> void:
 	lens.near=.08
 	lens.far=195
 	lens.current=true
-	for id in ['toader','forge','manor','fort','ilinca','mill','spring','shrine','watch','hamlet','market','bailey']:
+	for id in ['toader','forge','manor','fort','ilinca','mill','spring','shrine','watch','hamlet','market','bailey','sheep','hermit','abbey']:
 		_add_person(id,Journey.SITES[id]+Vector3(0,0,-.7))
 	_add_person('luca',Journey.SITES.forge+Vector3(-1.25,0,-.35))
 	_add_person('villager',Vector3(-2.2,0,6.6))
@@ -83,7 +87,7 @@ func build(journey: Journey) -> void:
 		F.taper(marker,p,b,.025,.025,'ffd67b',true)
 	F.round_part(marker,Vector3.ZERO,Vector3.ONE*.138,'fff3b6',true)
 	var saved := Vector3(journey.data.x,0,journey.data.z)
-	hero.position = saved if ground.can_stand(saved) else Journey.START
+	hero.position = ground.surface(saved) if ground.can_stand(saved) else Journey.START
 	set_task(journey)
 	_update_camera(1)
 
@@ -92,28 +96,34 @@ func _add_person(id: String, p: Vector3) -> void:
 	add_child(actor)
 	actor.build(id)
 	Tailor.fit(actor)
-	actor.position=p
+	actor.position=ground.surface(p)
 	villagers[id]=actor
 
 func set_task(journey: Journey) -> void:
 	var q: int = journey.data.q
 	goal=journey.goal()
+	var main_site:String=journey.task().get('at','square')
 	summer.restore(self,journey)
+	bronze.visible=journey.data.mountain<=2 or (journey.data.bronze==1 and journey.data.mountain>=7)
+	var grazing:bool=journey.data.bronze!=0 or journey.data.mountain<Journey.Mountain.STEPS.size()
+	if grazing!=ground.flock.visible:
+		ground.flock.visible=grazing
+		trail=AStarGrid2D.new()
 	ground.mill_running=journey.celebrating() or q>1 or (q==1 and journey.data.arc>=2)
-	show_marker=not journey.task().is_empty()
+	show_marker=not journey.tracked().is_empty()
 	marker.visible=show_marker and not portrait
 	var speaker:String=journey.task().get('speaker','')
 	villagers.ionut.visible=speaker.begins_with('Ionuț')
 	villagers.mill.visible=not villagers.ionut.visible
 	villagers.costea.visible=speaker=='Vătaful Costea'
-	if villagers.costea.visible: villagers.costea.position=Journey.SITES[goal]+Vector3(0,0,-.7)
+	if villagers.costea.visible: villagers.costea.position=Journey.SITES[main_site]+Vector3(0,0,-.7)
 	var groom:=speaker=='Grăjdarul conacului'
-	villagers.manor.visible=not groom and not (villagers.costea.visible and goal=='manor')
+	villagers.manor.visible=not groom and not (villagers.costea.visible and main_site=='manor')
 	villagers.villager.position=Journey.SITES.manor+Vector3(0,0,-.7) if groom else Vector3(-2.2,0,6.6)
 	villagers.luca.visible=q>=2
 	villagers.luca.position = Journey.SITES.bridge+Vector3(-.9,0,-.4) if q==2 else Journey.SITES.forge+Vector3(-1.25,0,-.35)
 	villagers.ilinca.position=Journey.SITES.ilinca+Vector3(0,0,-.7)
-	if q in [12,13,14,15,16,17]: villagers.ilinca.position=Journey.SITES[goal]+Vector3(-1.46,0,.1)
+	if q in [12,13,14,15,16,17]: villagers.ilinca.position=Journey.SITES[main_site]+Vector3(-1.46,0,.1)
 	if q>=18:
 		villagers.ilinca.position=Journey.SITES.square+Vector3(-1.1,0,-.6)
 		villagers.luca.position=Journey.SITES.square+Vector3(1.1,0,-.6)
@@ -127,7 +137,7 @@ func set_task(journey: Journey) -> void:
 		if boss>=0:
 			guardian=Fighter.new()
 			add_child(guardian)
-			guardian.position=Journey.SITES[goal]+Vector3(.32,0,-.83)
+			guardian.position=Journey.SITES[main_site]+Vector3(.32,0,-.83)
 			guardian.rotation.y=PI/2
 			guardian.build(true)
 			guardian.attacks_enabled=false
@@ -144,6 +154,7 @@ func entrance() -> String:
 	return ''
 
 func enter(id:String) -> void:
+	hero.terrain_height=Callable()
 	outside_pose=hero.transform
 	outside_view=Vector3(yaw,pitch,zoom)
 	room_id=id
@@ -196,6 +207,7 @@ func leave(journey:Journey) -> void:
 	ground.show()
 	for person in villagers.values(): person.show()
 	if guardian: guardian.show()
+	hero.terrain_height=ground.height
 	hero.transform=outside_pose
 	yaw=outside_view.x
 	pitch=outside_view.y
@@ -253,7 +265,7 @@ func _process(dt: float) -> void:
 	if room:
 		if active: _update_camera(dt)
 		return
-	marker.position=Journey.SITES[goal]+Vector3(0,2.77+.09*sin(seconds*3),0)
+	marker.position=ground.surface(Journey.SITES[goal])+Vector3(0,2.77+.09*sin(seconds*3),0)
 	marker.rotation.y=yaw+.28*sin(seconds*2)
 	if guardian:
 		var offset := hero.position-guardian.position
@@ -263,6 +275,13 @@ func _process(dt: float) -> void:
 	if not active: return
 	if face_route:
 		var delta:=hero.position-destination
+		delta.y=0
+		if destination.x<Landscape.MIN_X:
+			# Look down the next bend; at a site frame the landmark behind its marker.
+			if route.size()>10:
+				delta=hero.position-route[9]
+				delta.y=0
+			else: delta.z+=2.6
 		if delta.length_squared()>2:
 			yaw=lerp_angle(yaw,atan2(delta.x,delta.z),1-exp(-4*dt))
 		face_route=not route.is_empty()
@@ -282,6 +301,11 @@ func _update_camera(dt: float) -> void:
 	for i in range(1,ceili(distance*4)+1):
 		var sample:=p+boom*(i*.25)
 		if room: sample.y=clampf(1.21+i*.25*tan(pitch),.65,room.height-.48)
+		elif sample.x<Landscape.MIN_X:
+			sample.y+=1.18+i*.25*tan(pitch)
+			if ground.height(sample)+.28>sample.y or Landscape.Uplands.obscures(sample):
+				distance=maxf(.06,i*.25-.48)
+				break
 		if not (room.clear_view(sample) if room else ground.clear_view(sample)):
 			distance=maxf(.06,i*.25-.48)
 			break
@@ -301,8 +325,9 @@ func _physics_process(dt: float) -> void:
 		face_route=false
 		route.clear()
 	elif not route.is_empty():
-		while not route.is_empty() and hero.position.distance_to(route.front())<.12: route.pop_front()
-		if not route.is_empty(): direction=hero.position.direction_to(route.front())
+		var planar:=hero.position*Vector3(1,0,1)
+		while not route.is_empty() and planar.distance_to(route.front())<.12: route.pop_front()
+		if not route.is_empty(): direction=planar.direction_to(route.front())
 	running=not room and Input.is_key_pressed(KEY_SHIFT) and not winded and direction!=Vector3.ZERO
 	sprint=clampf(sprint+(-24 if running else 16)*dt,0,100)
 	if sprint<=0: winded=true
@@ -314,6 +339,7 @@ func _physics_process(dt: float) -> void:
 		var next := hero.position
 		next[axis]+=change[axis]
 		if can_walk(next): hero.position=next
+	if not room: hero.position.y=ground.height(hero.position)
 	if hero.walk(hero.position-before,dt): footstep.emit()
 	if before==hero.position and direction!=Vector3.ZERO: route.clear()
 	_navigate(true)
@@ -321,6 +347,7 @@ func _physics_process(dt: float) -> void:
 func can_walk(p: Vector3) -> bool:
 	if room: return room.can_stand(p)
 	if not ground.can_stand(p): return false
+	p.y=ground.height(p)
 	if guardian and guardian.position.distance_squared_to(p)<.56: return false
 	for actor in villagers.values():
 		if actor.visible and p.distance_squared_to(actor.position)<.44: return false
@@ -344,7 +371,7 @@ func _navigate(allow_arrival: bool) -> void:
 				nearby=id
 		return
 	for id in Journey.SITES:
-		var d := hero.position.distance_to(Journey.SITES[id])
+		var d := hero.position.distance_to(ground.surface(Journey.SITES[id]))
 		if d<nearest:
 			nearest=d
 			nearby=id
@@ -372,16 +399,19 @@ func plot(end: Vector3, follow:=false) -> bool:
 		return true
 	if not ground.can_stand(end): return false
 	face_route=follow
-	if trail.region!=AREA:
+	var rebuild:=trail.region!=AREA
+	if rebuild:
 		trail.region=AREA
 		trail.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 		trail.update()
 		for x in range(AREA.position.x,AREA.end.x):
 			for z in range(AREA.position.y,AREA.end.y):
-				if not ground.can_stand(Vector3(x*.5,0,z*.5)): trail.set_point_solid(Vector2i(x,z))
+				var cell:=Vector2i(x,z)
+				if not ground.can_stand(Vector3(x*.5,0,z*.5)): trail.set_point_solid(cell)
+				elif x< -66 and not Landscape.Uplands.path_cells.has(cell): trail.set_point_weight_scale(cell,2.4)
 	# NPCs can relocate after a quest. Refresh the few cells around their feet.
 	for actor in villagers.values():
-		if not actor.has_meta('cell') or actor.get_meta('cell')!=actor.position or actor.get_meta('shown')!=actor.visible:
+		if rebuild or not actor.has_meta('cell') or actor.get_meta('cell')!=actor.position or actor.get_meta('shown')!=actor.visible:
 			for p in [actor.get_meta('cell',actor.position),actor.position]:
 				for x in range(roundi(p.x*2)-2,roundi(p.x*2)+3):
 					for z in range(roundi(p.z*2)-2,roundi(p.z*2)+3):
@@ -421,7 +451,7 @@ func click(screen: Vector2) -> void:
 	var nearest: String=''
 	var radius:=43.0
 	for id in Journey.SITES:
-		var point: Vector3 = Journey.SITES[id]+Vector3.UP
+		var point: Vector3 = ground.surface(Journey.SITES[id])+Vector3.UP
 		if lens.is_position_behind(point): continue
 		var distance:=lens.unproject_position(point).distance_to(screen)
 		if distance<radius:
@@ -430,5 +460,17 @@ func click(screen: Vector2) -> void:
 	if not nearest.is_empty():
 		plot(Journey.SITES[nearest])
 		return
-	var target = Plane(Vector3.UP,0).intersects_ray(lens.project_ray_origin(screen),lens.project_ray_normal(screen))
-	if target!=null: plot(target)
+	# Find the first terrain crossing, not the valley plane behind the slope.
+	var origin:=lens.project_ray_origin(screen)
+	var ray:=lens.project_ray_normal(screen)
+	for i in range(1,601):
+		var p:=origin+ray*(i*.25)
+		if p.y>ground.height(p): continue
+		var low:=p-ray*.25
+		for j in 7:
+			var mid:=(low+p)*.5
+			if mid.y>ground.height(mid): low=mid
+			else: p=mid
+		p.y=0
+		plot(p)
+		return

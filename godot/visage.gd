@@ -12,12 +12,16 @@ const SHAPES := {
 	'child':[1.11,.96,.88,.73,.68,0.0,.07,-.25], 'mill':[1.06,1.00,.99,1.06,1.00,.51,.10,-.14],
 	'spring':[.94,1.10,.90,1.18,1.29,.87,-.14,.11], 'shrine':[.95,1.02,.93,1.08,.87,.10,.08,.27],
 	'watch':[1.08,1.04,1.14,1.13,1.05,.46,-.20,-.20],
+	'sheep':[1.04,1.00,1.03,1.32,1.08,.67,.07,.07],
+	'hermit':[.93,1.12,.91,1.28,1.35,1.0,-.10,.09],
+	'abbey':[.97,1.06,.94,1.01,1.04,.92,.035,.01],
 }
 # Local cheek pigment and mottling; the shared skin palette still supplies the ground color.
 const COMPLEXION := {
 	'toader':['a9704f',.28,.13], 'forge':['9d4639',.42,.09], 'mill':['b75c50',.37,.11],
 	'ilinca':['cb8370',.26,.025], 'scribe':['b8785d',.19,.21],
 	'steward':['995b57',.27,.065], 'spring':['9a6955',.29,.12], 'child':['d98d73',.25,.04],
+	'sheep':['a44d43',.49,.23], 'hermit':['8f6550',.32,.15], 'abbey':['a8696d',.29,.09],
 }
 # Follow the skull from a chin point through the jaw, temples and dome.
 const PROFILE := [
@@ -316,10 +320,12 @@ func _ears() -> ArrayMesh:
 func _hair_mesh() -> ArrayMesh:
 	var s := _surface()
 	var braid: bool = costume.get('braid',false) or id == 'shrine'
-	var scarf: bool = costume.hat == 'marama'
+	var scarf: bool = costume.hat in ['marama','kerchief']
+	var veiled: bool = costume.hat in ['veil','woolhood']
 	var capped: bool = costume.hat == 'caciula'
 	var above_brow := .216 if capped else .194
 	if scarf: above_brow = .187
+	if veiled: above_brow = .194 if id == 'abbey' else .183
 	_grid(s,64,24,func(u: float,v: float) -> Vector3:
 		var a := (u-.5)*TAU
 		var face := pow(maxf(0.0,cos(a)),.63)
@@ -327,7 +333,10 @@ func _hair_mesh() -> ArrayMesh:
 		var start := lerpf(-.021 if braid or scarf else .060,above_brow,face)+part
 		var p := _wrap(a,lerpf(start,.275,v))
 		var strand := .0018*sin(a*19.0+v*4.8)+.0012*sin(a*33.0-v*4.7)
-		p += Vector3(sin(a),.38,cos(a))*(.008+strand+.012*(1.0-v)*absf(sweep))
+		p += Vector3(sin(a),.38,cos(a))*(.008+strand+(.028 if veiled else .012)*(1.0-v)*absf(sweep)+(.009 if veiled else .0))
+		if id=='hermit':
+			p.y += .041*pow(v,2.1)
+			p.z -= .028*pow(v,2.0)
 		if capped:
 			var tuck := smoothstep(.177,.214,p.y)
 			p.x *= 1.0-.17*tuck
@@ -335,9 +344,24 @@ func _hair_mesh() -> ArrayMesh:
 		return p,
 		func(p: Vector3,u: float,v: float) -> Color:
 			var strand := .5+.5*sin(u*TAU*27.0+v*6.8+2.6*sin(u*8.0))
-			if scarf:
+			if scarf or veiled:
 				return Color(costume.hat_color).darkened(.21-.12*strand+.13*(1.0-smoothstep(0.0,.07,v)))
 			return hair.darkened(.20).lightened(.07*strand+.06*absf(sweep)+.06*smoothstep(.10,.23,p.y)))
+	if veiled:
+		# Drape around the back of the head, keeping the face and beard exposed.
+		var veil := id == 'abbey'
+		var wool := Color(costume.hat_color)
+		_grid(s,44,18,func(u: float,v: float) -> Vector3:
+			var a := lerpf(.88,TAU-.88,u)
+			var edge := pow(absf(u*2.0-1.0),7.0)
+			var top := .133+.037*edge
+			var bottom := (-.286 if veil else -.155)+.048*edge
+			var y := lerpf(bottom,top,v)
+			var radius := lerpf(.208 if veil else .150,.125,v)+.007*sin(u*TAU*(7.0 if veil else 5.0))*(1.0-v)
+			return Vector3(sin(a)*radius,y,cos(a)*(radius+.005)-.018*(1.0-v)),
+			func(_p: Vector3,u: float,v: float) -> Color:
+				var binding := (1.0-smoothstep(.013,.031,minf(u,1.0-u)))+.43*(1.0-smoothstep(.03,.07,v))
+				return wool.lightened(.20*binding+.054*sin(u*TAU*7.0)*sin(v*PI)).darkened(.12*(1.0-v)))
 	if braid:
 		for side in [-1,1]:
 			_grid(s,18,24,func(u: float,v: float) -> Vector3:
@@ -359,7 +383,7 @@ func _beard(style: String) -> ArrayMesh:
 			var span := (.096 if full else .081) if long or full else .047
 			var x := k*span*lerpf(.61 if full else .48,1.0,pow(v,.52))
 			var high := (.027+(.038 if full else .048)*smoothstep(.31,.91,edge))*length
-			var low := -.069 if long else (-.049 if full else -.057)
+			var low := (-.108 if id == 'hermit' else -.069) if long else (-.049 if full else -.057)
 			var locks := (.0023*sin(k*44.0)+.0026*sin(k*24.0+.42))*(1.0-v)
 			var y := lerpf(low+(.032 if full else .036)*pow(edge,2.1)+locks,high,v)
 			var fade := (1.0-smoothstep(.84,1.0,v))*(1.0-smoothstep(.87,1.0,edge))

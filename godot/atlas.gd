@@ -9,8 +9,8 @@ const SERIF = preload('res://fonts/LiberationSerif-Bold.ttf')
 
 # Map frame and world→map transform (north = -Z is up, one scale on both axes).
 const PAPER := Rect2(22, 14, 876, 692)
-const SCALE := 8.6
-const ORIGIN := Vector2(460, 40)
+const SCALE := 6.9
+const ORIGIN := Vector2(637, 108)  # world x=-85 at the west edge, x=33 at the east
 const MIN_Z := -62.0
 
 # Road network mirrors landscape.gd (x, z).
@@ -25,6 +25,9 @@ const ROADS := [
 	[Vector2(.1,-29), Vector2(2.7,-29.6), Vector2(5,-32)],
 	[Vector2(.6,-37), Vector2(4.4,-38.7), Vector2(9,-41)],
 ]
+# Use the same switchbacks as the mountain terrain.
+static var trails := [[Vector2(-19,-31),Vector2(-26,-32.6),Vector2(-33,-33)]] + preload('res://uplands.gd').TRAILS
+const LABEL_AT := Vector2(-58, -41.5)
 # Footpaths to outlying sites (x, z), drawn dotted.
 const PATHS := [
 	[Vector2(-19,1), Vector2(-22,2), Vector2(-26,1)],
@@ -98,37 +101,31 @@ static func show_map(ui, journey, valley, route: Callable, close: Callable) -> v
 	# side legend: numbered, readable, keyboard focusable
 	_legend_frame(ui)
 	var first: Button
+	var rows := ceili(order.size() / 2.0)
+	var step := minf(36.0, 548.0 / rows)
 	for i in order.size():
 		var key: String = order[i]
-		var d := Vector2(hero_p.x - (sites[key] as Vector3).x, hero_p.z - (sites[key] as Vector3).z).length()
-		var b: Button = ui.button(names[key], 918, 86 + i * 24, 340, func(): route.call(key), key == goal, 23)
+		var col := floori(float(i) / rows)
+		var b: Button = ui.button(names[key], 918 + col * 172, 88 + (i % rows) * step, 168, func(): route.call(key), key == goal, step - 4)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override('font_size', 15)
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.add_theme_font_size_override('font_size', 14)
 		for style in ['normal', 'hover', 'pressed', 'focus']:
 			var box := b.get_theme_stylebox(style)
-			if box: box.content_margin_left = 38
+			if box: box.content_margin_left = 28
 		var num := Label.new()
 		num.text = str(i + 1)
 		num.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		num.size = Vector2(24, 23)
-		num.position = Vector2(2, 0)
-		num.add_theme_font_size_override('font_size', 14)
+		num.size = Vector2(21, step - 4)
+		num.position = Vector2(1, 0)
+		num.add_theme_font_size_override('font_size', 13)
 		num.add_theme_color_override('font_color', Color('f0bd71'))
 		b.add_child(num)
 		b.focus_entered.connect(func(): state.sel = key)
 		b.mouse_entered.connect(func(): state.sel = key)
-		var dist := Label.new()
-		dist.text = '%d m' % roundi(d)
-		dist.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		dist.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		dist.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		dist.size = Vector2(70, 23)
-		dist.position = Vector2(262, 0)
-		dist.add_theme_font_size_override('font_size', 13)
-		dist.add_theme_color_override('font_color', Color('d5c6b5'))
-		b.add_child(dist)
 		if key == goal or first == null: first = b
 	var back: Button = ui.button('Înapoi la drum   ·   M', 918, 644, 340, close, false, 44)
 	back.add_theme_font_size_override('font_size', 18)
@@ -158,15 +155,23 @@ static func _paint(c: CanvasItem, sites: Dictionary, order: Array) -> void:
 		for p in _smooth(road): road_pts.append(p)
 	for road in PATHS:
 		for p in _smooth(road): road_pts.append(p)
+	for road in trails:
+		for p in _smooth(road): road_pts.append(p)
 	_river(c)
 	_ford(c)
 	_ravine(c)
 	_wilds(c, rng, avoid, road_pts)
 	for road in ROADS: _road(c, _smooth(road))
 	for road in PATHS: _path(c, _smooth(road))
+	for road in trails: _trail(c, _smooth(road))
+	_region_label(c, 'DINCOLO DE VALE', _mp(LABEL_AT))
 	for i in order.size():
 		var key: String = order[i]
-		_landmark(c, key, map_point(sites[key]))
+		var at := map_point(sites[key])
+		# landmarks slightly smaller so close neighbours keep their space
+		c.draw_set_transform(at * .18, 0, Vector2(.82, .82))
+		_landmark(c, key, at)
+		c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	_compass(c, Vector2(96, 612))
 	_cartouche(c)
 	_scale_bar(c, Vector2(642, 676))
@@ -268,22 +273,35 @@ static func _ravine(c: CanvasItem) -> void:
 
 static func _wilds(c: CanvasItem, rng: RandomNumberGenerator, avoid: Array[Vector2], roads: Array[Vector2]) -> void:
 	var items: Array = []
-	# mountain rim: the north and the far flanks
-	for i in 70:
-		var x := rng.randf_range(-48, 48)
-		var z := rng.randf_range(-66, -56.5) if i < 32 else rng.randf_range(-62, 12)
-		if i >= 32:
-			x = (1.0 if i % 2 else -1.0) * rng.randf_range(26, 50)
-		items.append([_mp(Vector2(x, z)), 'peak', rng.randf_range(.8, 1.4)])
-	# forests: clustered firs
+	# mountain rim: the north, the east flank, and the wild south-west beyond the uplands
+	for i in 90:
+		var x := rng.randf_range(-92, 42)
+		var z := rng.randf_range(-67, -57.5)
+		if i >= 40 and i < 58:
+			x = rng.randf_range(26, 42)
+			z = rng.randf_range(-62, 12)
+		elif i >= 58:
+			x = rng.randf_range(-88, -36)
+			z = rng.randf_range(-4, 14)
+		items.append([_mp(Vector2(x, z)), 'peak', rng.randf_range(.75, 1.3)])
+	# forests: clustered firs in the valley, beech groves in the uplands
 	for cl in 34:
-		var centre := Vector2(rng.randf_range(-34, 34), rng.randf_range(-58, 12))
+		var centre := Vector2(rng.randf_range(-30, 26), rng.randf_range(-58, 12))
 		for i in rng.randi_range(5, 12):
 			var v := centre + Vector2(rng.randf_range(-4, 4), rng.randf_range(-3, 3))
 			items.append([_mp(v), 'fir', rng.randf_range(.75, 1.15)])
+	for cl in 22:
+		var centre := Vector2(rng.randf_range(-83, -35), rng.randf_range(-60, -12))
+		for i in rng.randi_range(4, 9):
+			var v := centre + Vector2(rng.randf_range(-3.5, 3.5), rng.randf_range(-2.5, 2.5))
+			items.append([_mp(v), 'beech', rng.randf_range(.8, 1.15)])
+	for i in 16:
+		items.append([_mp(Vector2(rng.randf_range(-83, -36), rng.randf_range(-58, -12))), 'hill', rng.randf_range(.9, 1.4)])
+	for i in 14:
+		items.append([_mp(Vector2(rng.randf_range(-84, -64), rng.randf_range(-60, -40))), 'peak', rng.randf_range(.55, .8)])
 	# meadow hillocks and stray boulders
 	for i in 26:
-		items.append([_mp(Vector2(rng.randf_range(-30, 30), rng.randf_range(-50, 12))), 'hill', rng.randf_range(.8, 1.3)])
+		items.append([_mp(Vector2(rng.randf_range(-30, 28), rng.randf_range(-50, 12))), 'hill', rng.randf_range(.8, 1.3)])
 	items.sort_custom(func(a, b): return (a[0] as Vector2).y < (b[0] as Vector2).y)
 	var inner := PAPER.grow(-26)
 	for it in items:
@@ -292,11 +310,13 @@ static func _wilds(c: CanvasItem, rng: RandomNumberGenerator, avoid: Array[Vecto
 		var s: float = it[2]
 		if not inner.has_point(p) or not inner.has_point(p - Vector2(0, 44.0 * s)): continue
 		if _blocked(p, kind == 'peak'): continue
+		if Rect2(_mp(LABEL_AT) - Vector2(96, 26), Vector2(192, 44)).has_point(p): continue
 		var keep := 34.0 if kind == 'peak' else 24.0
 		if _near(p, avoid, keep) or _near(p, roads, 11.0 if kind != 'peak' else 18.0) or _in_river(p): continue
 		match kind:
 			'peak': _peak(c, p, s)
 			'fir': _fir(c, p, s)
+			'beech': _beech(c, p, s)
 			'hill': _hill(c, p, s)
 
 static func _peak(c: CanvasItem, p: Vector2, s: float) -> void:
@@ -310,6 +330,23 @@ static func _peak(c: CanvasItem, p: Vector2, s: float) -> void:
 	for k in 3:
 		var a := tip + Vector2(w * (.1 + k * .09), h * (.35 + k * .15))
 		c.draw_line(a, a + Vector2(-3, 6) * s, Color(INK, .6), 1.0)
+
+static func _beech(c: CanvasItem, p: Vector2, s: float) -> void:
+	c.draw_line(p, p + Vector2(0, -6 * s), Color('5a3d26'), 1.8)
+	for k in 3:
+		var o := Vector2((k - 1) * 3.6 * s, -9 * s - (1 - absf(k - 1)) * 3 * s)
+		c.draw_circle(p + o, 4.6 * s, Color('7d8a45') if k != 2 else Color('5f6e38'))
+	c.draw_arc(p + Vector2(0, -10 * s), 7.4 * s, PI * 1.05, TAU * .98, 10, Color(INK, .6), 1.0, true)
+
+static func _trail(c: CanvasItem, pts: PackedVector2Array) -> void:
+	c.draw_polyline(pts, Color('6b4a2e'), 4.4, true)
+	c.draw_polyline(pts, Color('cfae78'), 2.2, true)
+	for i in range(0, pts.size() - 1, 3):
+		c.draw_line(pts[i], pts[i + 1], Color('6b4a2e'), 1.6)
+
+static func _region_label(c: CanvasItem, text: String, at: Vector2) -> void:
+	var spaced := ' '.join(text.split(''))
+	c.draw_string(SERIF, at + Vector2(-160, 0), spaced, HORIZONTAL_ALIGNMENT_CENTER, 320, 15, Color(INK, .55))
 
 static func _fir(c: CanvasItem, p: Vector2, s: float) -> void:
 	var h := 16.0 * s
@@ -386,6 +423,52 @@ static func _scale_bar(c: CanvasItem, p: Vector2) -> void:
 static func _landmark(c: CanvasItem, key: String, p: Vector2) -> void:
 	var q := p + Vector2(0, -6)
 	match key:
+		'pass':
+			# beech arch over the path
+			for s in [-1, 1]:
+				c.draw_line(q + Vector2(s * 9, 2), q + Vector2(s * 6, -14), Color('5a3d26'), 2.4)
+				c.draw_circle(q + Vector2(s * 7, -18), 7, Color('7d8a45'))
+			c.draw_circle(q + Vector2(0, -24), 7.5, Color('8f9a50'))
+			c.draw_arc(q + Vector2(0, -19), 14, PI * 1.05, TAU * .97, 14, INK, 1.2, true)
+		'sheep':
+			for k in 5: c.draw_line(q + Vector2(-16 + k * 8, 2), q + Vector2(-16 + k * 8, -8), Color('6b4a2e'), 1.6)
+			c.draw_line(q + Vector2(-17, -5), q + Vector2(17, -5), Color('6b4a2e'), 1.4)
+			for k in 3:
+				var sh := q + Vector2(-9 + k * 9, -12 - (k % 2) * 3)
+				c.draw_circle(sh, 4.4, Color('f4ead6'))
+				c.draw_arc(sh, 4.4, 0, TAU, 10, INK, 1.0, true)
+				c.draw_circle(sh + Vector2(4, -1), 1.8, INK)
+		'hollow':
+			# the split beech: two leaning halves of one trunk
+			for s in [-1, 1]:
+				c.draw_colored_polygon(PackedVector2Array([q + Vector2(s * 1, 2), q + Vector2(s * 9, 2), q + Vector2(s * 12, -22), q + Vector2(s * 4, -18)]), Color('8a6a48'))
+				c.draw_polyline(PackedVector2Array([q + Vector2(s * 1, 2), q + Vector2(s * 4, -18), q + Vector2(s * 12, -22), q + Vector2(s * 9, 2)]), INK, 1.2, true)
+				c.draw_circle(q + Vector2(s * 13, -26), 5.5, Color('6f7c3e'))
+			c.draw_line(q + Vector2(0, 0), q + Vector2(0, -16), Color('2a1712'), 2.0)
+		'hermit':
+			c.draw_colored_polygon(PackedVector2Array([q + Vector2(-18, 2), q + Vector2(-12, -16), q + Vector2(2, -22), q + Vector2(16, -12), q + Vector2(18, 2)]), ROCK)
+			c.draw_polyline(PackedVector2Array([q + Vector2(-18, 2), q + Vector2(-12, -16), q + Vector2(2, -22), q + Vector2(16, -12), q + Vector2(18, 2)]), INK, 1.2, true)
+			c.draw_arc(q + Vector2(0, 0), 6, PI, TAU, 10, INK, 1.6, true)
+			c.draw_rect(Rect2(q + Vector2(-5, -5), Vector2(10, 5)), Color('2a1712'))
+			c.draw_line(q + Vector2(0, -22), q + Vector2(0, -32), INK, 1.6)
+			c.draw_line(q + Vector2(-4, -28), q + Vector2(4, -28), INK, 1.6)
+		'crest':
+			c.draw_colored_polygon(PackedVector2Array([q + Vector2(-7, 2), q + Vector2(-5, -24), q + Vector2(2, -28), q + Vector2(6, -20), q + Vector2(7, 2)]), Color('8c8478'))
+			c.draw_polyline(PackedVector2Array([q + Vector2(-7, 2), q + Vector2(-5, -24), q + Vector2(2, -28), q + Vector2(6, -20), q + Vector2(7, 2)]), INK, 1.3, true)
+			for k in 3:
+				var y := -22 + k * 7
+				c.draw_arc(q + Vector2(16, y), 6, PI * .7, PI * 1.5, 6, Color('2e4f6e', .8), 1.4, true)
+		'abbey':
+			# monastery on a cloud: white walls, church with three onion domes
+			for k in 4: c.draw_circle(q + Vector2(-15 + k * 10, 2), 6, Color('f6efe2'))
+			c.draw_rect(Rect2(q + Vector2(-14, -12), Vector2(28, 12)), Color('efe6d2'))
+			c.draw_rect(Rect2(q + Vector2(-14, -12), Vector2(28, 12)), INK, false, 1.0)
+			for k in 3:
+				var dx := -9 + k * 9
+				var h := 10.0 if k == 1 else 6.0
+				c.draw_rect(Rect2(q + Vector2(dx - 3, -12 - h), Vector2(6, h)), Color('e4d6b8'))
+				c.draw_circle(q + Vector2(dx, -14 - h), 4.0 if k == 1 else 3.2, Color('2e4f6e'))
+				c.draw_line(q + Vector2(dx, -18 - h), q + Vector2(dx, -23 - h), GILT, 1.2)
 		'hamlet','market','bailey':
 			var roof:Color={'hamlet':Color('ae5b34'),'market':Color('267579'),'bailey':Color('474363')}[key]
 			for i in [-1,1]: _house(c,q+Vector2(10*i,0),.7,Color('f5e1b4'),roof)
@@ -558,7 +641,8 @@ static func _overlay(c: CanvasItem, sites: Dictionary, names: Dictionary, order:
 	# tooltip with the full name next to the selected pin
 	if sites.has(sel):
 		var p := map_point(sites[sel])
-		var label: String = names.get(sel, sel)
+		var spot: Vector3 = sites[sel]
+		var label: String = '%s   ·   %d m' % [names.get(sel, sel), roundi(Vector2(hero.x - spot.x, hero.z - spot.z).length())]
 		var w := SERIF.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 22
 		var pins: Array[Vector2] = []
 		for k in sites:

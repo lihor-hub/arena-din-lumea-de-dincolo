@@ -1,5 +1,10 @@
 extends Node3D
 
+const Uplands = preload('res://uplands.gd')
+const HighlandArt = preload('res://highland_art.gd')
+const Flock = preload('res://flock.gd')
+var flock:=Flock.new()
+const Journey = preload('res://journey.gd')
 const GROUND = preload('res://landscape/ground.gdshader')
 const BROOK = preload('res://landscape/brook.gdshader')
 const SKY = preload('res://landscape/sky.gdshader')
@@ -43,6 +48,9 @@ func build(sites: Dictionary) -> void:
 	_festival = null
 	_mill_wheel = null
 	_sites = sites.duplicate()
+	add_child(flock)
+	flock.position=surface(Journey.SITES.sheep)
+	flock.build()
 	lamps.clear()
 	_doors.clear()
 	for id in ['toader','forge','manor']:
@@ -87,9 +95,18 @@ func celebrate(on: bool) -> void:
 	if is_instance_valid(_festival):
 		_festival.visible = on
 
+func height(p:Vector3) -> float:
+	return Uplands.height(p) if p.x<MIN_X and p.z<=-10 and p.z>=MIN_Z else 0.0
+
+func surface(p:Vector3) -> Vector3:
+	p.y=height(p)
+	return p
+
 func can_stand(p: Vector3) -> bool:
-	if p.x < MIN_X or p.x > MAX_X or p.z < MIN_Z or p.z > MAX_Z:
-		return false
+	if not Journey.inside(p.x,p.z): return false
+	if p.x<MIN_X:
+		if flock.visible and absf(p.x-flock.position.x)<5 and Flock.blocked(p-flock.position): return false
+		return not (Uplands.blocked(p) or HighlandArt.blocked(p))
 	if absf(p.x) > DECK and absf(p.z - _waterline(p.x)) < _waterwidth(p.x) + 0.30:
 		return false
 	var q := Vector2(p.x, p.z)
@@ -110,6 +127,7 @@ func _near_site(p: Vector3, radius: float = CLEAR) -> bool:
 	return false
 
 func clear_view(p: Vector3) -> bool:
+	if p.x<MIN_X: return not (Uplands.blocked(p) or HighlandArt.blocked(p))
 	var point := Vector2(p.x,p.z)
 	for obstacle in _occluders:
 		if obstacle.has_point(point): return false
@@ -309,6 +327,8 @@ func _ridges(radius: float, height: float, base: String, summit: String, phase: 
 		var h := height * (0.50 + 0.18 * sides + 0.11 * sin(a * 11.0 - phase)
 			+ 0.085 * sin(a * 19.0 + phase) + 0.045 * cos(a*29.0))
 		var xz := Vector3(cos(a), 0, sin(a))
+		# Keep the near panorama rings behind the western walking area.
+		if radius<100 and xz.x<0: r+=65.0*smoothstep(.15,.83,-xz.x)
 		tops.append(xz*r + Vector3(0,h,-24))
 		feet.append(xz*r*.83 + Vector3(0,-5,-24))
 		colors.append(Color(summit).lerp(Color(base), .25 + .22 * cos(a*11.0-phase)))
@@ -362,6 +382,7 @@ func _road_network() -> void:
 			var door_x := -1.32 if branch[0]=='mill' else (-2.20 if branch[0]=='shrine' else 0.0)
 			points.append(Vector2(p.x+door_x,p.z-2.65))
 			_road(points, branch[2])
+	_road([Vector2(-19,-31),Vector2(-26,-32.6),Vector2(-33,-33)],.91)
 
 func _road(points: Array[Vector2], width: float) -> void:
 	var line := Curve2D.new()

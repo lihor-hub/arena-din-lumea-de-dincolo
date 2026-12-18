@@ -20,6 +20,12 @@ const DYERS := {
 	'bailey':['Oprea, străjerul','La schimbul de seară, ne pierdem în umbra zidului. Straiele ni le vopsim cu boabe de soc. Ia și tu culoarea străjii.']
 }
 const GREETINGS := {
+	'pass':'Lângă potecă, un semn cioplit în lemn arată drumul către stână.',
+	'sheep':'Dinspre țarc se aude o talangă. Câinii au ridicat capul, dar nu latră.',
+	'hollow':'Două jumătăți ale aceluiași fag. Sub coajă se vede urma neagră a fulgerului.',
+	'hermit':'De aici pot vedea până la pod, când se ridică negura.',
+	'crest':'Vântul suflă dinspre mănăstire. Cât vezi cu ochii, numai culmi împădurite.',
+	'abbey':'Ai urcat mult. Odihnește-te o clipă sub streașină, înainte să te întorci în vale.',
 	'mill':'Safta cerne făina. Pe lemnul zăgazului se mai văd trei dâre de cenușă.',
 	'spring':'Sub streașină atârnă un ulcior. Neagu îți arată unde izvorul se împarte în trei.',
 	'shrine':'Ana ascultă talăngile din vale. Sub icoană, cineva a pus un fir de lână.',
@@ -57,6 +63,7 @@ var timer := 0.0
 var duel_paused := false
 var forging := false
 var choice_page := false
+var mountain_page:=false
 var return_to_title := false
 var echoes: Echoes
 var drag_start := Vector2.ZERO
@@ -88,6 +95,7 @@ func _screen(next: String) -> void:
 	valley.active=next in ['walk','room']
 	if not valley.active and next!='map': valley.route.clear()
 	choice_page=false
+	mountain_page=false
 	ui.clear()
 	if next=='title': _camera_hint()
 
@@ -180,7 +188,7 @@ func _begin() -> void:
 	if mode=='create':
 		story.data.name=story.data.name.strip_edges().left(20)
 		if story.data.name.is_empty(): story.data.name='Toma'
-	valley.hero.position=Vector3(story.data.x,0,story.data.z)
+	valley.hero.position=valley.ground.surface(Vector3(story.data.x,0,story.data.z))
 	valley.yaw=0
 	valley.pitch=valley.DEFAULT_PITCH
 	valley.zoom=5.2
@@ -199,9 +207,11 @@ func _begin() -> void:
 func _walk(note: String='') -> void:
 	var from_map:=mode=='map'
 	_screen('walk')
-	ui.play_hud(story.task(),story.data.gold,_pause,_journal,_map)
+	ui.play_hud(story.tracked(),story.data.gold,_pause,_journal,_map)
 	door_button=ui.button('',22,124,345,_enter,true,43)
 	door_button.hide()
+	if not story.mountain_task().is_empty():
+		ui.button('P   ·   Înapoi în vale' if story.data.tracking else 'P   ·   Dincolo de vale',22,175,250,_switch_path,false,40)
 	if not from_map: valley.set_task(story)
 	valley.marker.visible=valley.show_marker
 	valley.lens.current=true
@@ -254,9 +264,13 @@ func _interact() -> void:
 	if id.is_empty():
 		ui.toast('Apropie-te de un om sau de un loc de pe hartă.')
 		return
-	if story.task().is_empty() and id=='square':
+	var mountain:=story.mountain_task()
+	if id==mountain.get('at',''):
+		_dialogue(mountain)
+	elif story.task().is_empty() and id=='square':
 		_ending()
-	elif id==story.goal():
+	elif id==story.task().get('at',''):
+		story.data.tracking=false
 		if story.task().has('omen'):
 			_screen('omen')
 			audio.water(0)
@@ -280,14 +294,15 @@ func _finish_omen() -> void:
 
 func _dialogue(step:Dictionary, main:=true) -> void:
 	_screen('dialogue')
+	mountain_page=step.get('chapter','')=='Fagul despicat'
 	valley.conversation.begin(valley,step.speaker,valley.nearby)
 	if valley.conversation.actor:
 		ui.box(-8,-10,1296,44,Color('0e0a17'))
 		ui.box(-8,694,1296,40,Color('0e0a17'))
 	ui.box(143,389,994,294)
-	ui.text(step.speaker,181,405,884,48,32,ui.GOLD,true)
+	ui.text(step.speaker if step.speaker else Journey.PLACES[valley.nearby],181,405,884,48,32,ui.GOLD,true)
 	var words:String=step.words
-	if main and story.data.q==10 and not story.in_arc() and story.data.choices.get('9')==0:
+	if main and not mountain_page and story.data.q==10 and not story.in_arc() and story.data.choices.get('9')==0:
 		words='Am primit și scrisoarea judelui. '+words
 	ui.text(words,181,457,915,131,20 if words.length()>220 else 22,ui.BONE,true)
 	if step.has('dye'):
@@ -316,6 +331,13 @@ func _trial() -> void:
 	echoes.build(ui,story.task().trial,_walk)
 
 func _advance(answer:=0) -> void:
+	if mountain_page:
+		var gave_bronze:=choice_page and answer==0
+		story.advance_mountain(answer)
+		audio.cue('bell' if gave_bronze else 'select')
+		_walk(story.tracked().title if story.data.tracking else 'Fagul despicat   ·   Poveste încheiată')
+		_save()
+		return
 	var before: int=story.data.q
 	var task := story.task()
 	var prologue:=story.in_prologue()
@@ -513,10 +535,26 @@ func _journal() -> void:
 	if notes.is_empty(): notes='La conac se cer doisprezece saci de grâu. În sat se numără numai opt. Cine a greșit socoteala?'
 	ui.text(notes,650,128,535,203,19,ui.BONE)
 	ui.text('Apasă T lângă casa judelui, fierărie sau conac ca să intri. Cercetează obiectele cu E.',650,341,537,78,17,ui.AQUA)
+	if not story.in_prologue():
+		var side:=story.mountain_task()
+		ui.box(617,451,606,227)
+		ui.text('Dincolo de vale   ·   Fagul despicat',650,465,545,44,26,ui.GOLD,true)
+		if side.is_empty():
+			ui.text(Journey.Mountain.ending(story.data.bronze),650,518,532,100,21,ui.BONE)
+		else:
+			ui.text(side.title+'   ·   '+Journey.PLACES[side.at],650,510,540,62,18,ui.BONE)
+			if not valley.room:
+				ui.button('Reia drumul prin vale' if story.data.tracking else 'Urmează poteca de munte',650,582,537,_switch_path,true)
 	if valley.room: ui.button('Înapoi',91,580,456,_room,true)
 	else:
 		ui.button('Înapoi',91,580,211,_walk)
 		ui.button('Hartă',317,580,230,_map,true)
+
+func _switch_path() -> void:
+	story.data.tracking=not story.data.tracking
+	_walk()
+	_save()
+	_route(story.goal())
 
 func _map() -> void:
 	_screen('map')
@@ -548,7 +586,7 @@ func _help() -> void:
 	return_to_title=mode=='title'
 	_screen('help')
 	ui.open_panel('Cum se joacă','Pe drum și în luptă')
-	ui.text('WASD, săgeți sau clic: mergi. Shift: aleargă. Spațiu: urmează ținta. E: vorbește sau cercetează. T: intră ori ieși. În casă, 1–3 te duc la obiecte.\n\nTrage cu mouse-ul pentru cameră. Rotiță: zoom. R: recentrează. V: ascunde interfața. J: jurnal. M: hartă. I: echipament. F: fierărie.\n\nÎn duel: Enter, apoi A / D pentru mers. Cu Shift faci un pas fulgerător. J: tăietură. W + J: de sus. S + J: de jos. K: lovitură grea. Ține L pentru gardă. I: scut magic. U: arc (Arcaș). Esc: pauză. F2: sunet.',91,174,457,380,18,ui.BONE)
+	ui.text('WASD, săgeți sau clic: mergi. Shift: aleargă. Spațiu: urmează ținta. E: vorbește sau cercetează. T: intră ori ieși. În casă, 1–3 te duc la obiecte.\n\nTrage cu mouse-ul pentru cameră. Rotiță: zoom. R: recentrează. V: ascunde interfața. P: munte sau vale. J: jurnal. M: hartă. I: echipament. F: fierărie.\n\nÎn duel: Enter, apoi A / D pentru mers. Cu Shift faci un pas fulgerător. J: tăietură. W + J: de sus. S + J: de jos. K: lovitură grea. Ține L pentru gardă. I: scut magic. U: arc (Arcaș). Esc: pauză. F2: sunet.',91,174,457,380,18,ui.BONE)
 	ui.button('Înapoi',91,583,456,_title if return_to_title else _pause,true)
 
 func _ending() -> void:
@@ -561,7 +599,8 @@ func _ending() -> void:
 	if not secret.is_empty(): end+='\n'+secret
 	var promise:=Journey.Midsummer.ending(story.data.vow)
 	if not promise.is_empty(): end+=' '+promise
-	ui.text(end,229,205,822,272,18 if end.length()>550 else 19,ui.BONE,true,true)
+	if story.data.mountain==Journey.Mountain.STEPS.size(): end+=' '+Journey.Mountain.ending(story.data.bronze)
+	ui.text(end,229,205,822,272,16 if end.length()>750 else (18 if end.length()>550 else 19),ui.BONE,true,true)
 	ui.button('Rămâi în sat',247,490,378,_walk,true)
 	ui.button('Meniu principal',654,490,379,_title)
 
@@ -640,6 +679,9 @@ func _unhandled_key_input(event:InputEvent) -> void:
 			KEY_SPACE: _route(story.goal())
 			KEY_J: _journal()
 			KEY_M: _map()
+			KEY_P:
+				if not story.mountain_task().is_empty(): _switch_path()
+				else: ui.toast('Poteca se deschide în zori.' if story.in_prologue() else 'Fagul despicat   ·   Poveste încheiată')
 			KEY_I: _inventory()
 			KEY_F:
 				if valley.nearby=='forge': _inventory(true)

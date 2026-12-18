@@ -43,7 +43,7 @@ func begin(world, speaker:String, site:String) -> void:
 		original_yaw=actor.rotation.y
 		actor.rotation.y=atan2(direction.x,direction.z)-angle*.32
 		actor.speak(true)
-		var eyes:float=actor.head.global_position.y+.12
+		var eyes:float=actor.head.global_position.y-actor.global_position.y+.12
 		var distance:=1.52 if actor.look.hat=='caciula' else 1.26
 		start=actor.position+direction*distance+Vector3.UP*(eyes+.015)
 		focus=actor.position+Vector3.UP*(eyes-distance*.196)+direction.cross(Vector3.UP)*.09

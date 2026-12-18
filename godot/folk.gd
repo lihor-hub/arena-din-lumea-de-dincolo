@@ -45,6 +45,15 @@ const LOOKS := {
 	'shrine': {'height': 1.71, 'skin': 'e7ad89', 'shirt': 'f4ebd0', 'stitch': '637d47', 'stitch2': '9c4847', 'vest': '69734b', 'trim': 'e3bd78',
 		'legs': 'efe0b8', 'belt': 'a0494a', 'hat': 'wreath', 'hair': '623622', 'beard': 'none', 'prop': 'crook', 'skirt': true,
 		'apron': '4c5c45', 'skirt_color': 'ddd1a9', 'bulk': .89, 'iris': '42666c', 'lip': 'ad6665'},
+	'sheep': {'height': 1.72, 'skin': 'b98465', 'shirt': 'beab8c', 'stitch': '845052', 'stitch2': '425f54', 'vest': '806044', 'trim': 'd4b68a',
+		'legs': '796b58', 'belt': '684044', 'hat': 'kerchief', 'hat_color': '923f4e', 'hair': '756864', 'beard': 'none', 'prop': 'crook',
+		'skirt': true, 'apron': '455b52', 'skirt_color': '63524a', 'fur': 'd3bc94', 'bulk': 1.10, 'iris': '5e694f', 'lip': '995c54'},
+	'hermit': {'height': 1.81, 'skin': 'a97556', 'shirt': '665a50', 'stitch': '8d7154', 'stitch2': '594f47', 'vest': '5a5048', 'trim': 'a08a6d',
+		'legs': '48423a', 'belt': 'a38a65', 'hat': 'woolhood', 'hat_color': '665950', 'hair': '9b9187', 'beard': 'long', 'prop': 'none',
+		'skirt': true, 'apron': '5a5048', 'cloak': '514942', 'bulk': .94, 'stoop': .18, 'iris': '6b5b48'},
+	'abbey': {'height': 1.68, 'skin': 'bc947e', 'shirt': '35303f', 'stitch': '65516b', 'stitch2': '524455', 'vest': '2c2735', 'trim': '9a794f',
+		'legs': '312937', 'belt': '423246', 'hat': 'veil', 'hat_color': '332d3f', 'hair': 'b5aba1', 'beard': 'none', 'prop': 'none',
+		'skirt': true, 'apron': '373045', 'cloak': '282735', 'bulk': .97, 'stoop': .075, 'iris': '50666c', 'lip': '996b61'},
 	'watch': {'height': 1.97, 'skin': 'c59372', 'shirt': '9babae', 'stitch': 'ad543d', 'stitch2': '374c60', 'vest': '34495c', 'trim': 'c89961',
 		'legs': '3a3b4a', 'belt': '4e332e', 'hat': 'strajer', 'hat_color': '3d343a', 'hair': '543c2e', 'beard': 'mustache', 'prop': 'lantern',
 		'coat': true, 'fur': '84716b', 'bulk': 1.18, 'iris': '47555b'},
@@ -122,7 +131,7 @@ func speak(on: bool) -> void:
 
 func _stance_height() -> float:
 	if look.get('kid', false): return .55
-	return .88 if id in ['mill', 'spring', 'shrine', 'watch', 'scribe', 'steward'] else .93
+	return .88 if id in ['mill', 'spring', 'shrine', 'watch', 'scribe', 'steward', 'sheep', 'hermit', 'abbey'] else .93
 
 # ---------- anatomy ----------
 
@@ -259,14 +268,15 @@ func _head(kid: bool) -> void:
 			_part(head, 'cone', Vector3(0, .29, 0), Vector3(.27, .22, .27), look.hat_color, false, Vector3.ZERO, .2)
 			_part(head, 'cyl', Vector3(0, .2, 0), Vector3(.29, .04, .29), '5c606a')
 			_part(head, 'box', Vector3(0, .11, r + .015), Vector3(.022, .1, .02), look.hat_color)
-		'marama':
-			_part(head,'ball',Vector3(0,.218,.087),Vector3(.217,.031,.087),'ac633d',false,Vector3(0,0,.13))
+		'marama','kerchief':
+			var mountain: bool = look.hat == 'kerchief'
+			_part(head,'ball',Vector3(0,.218,.087),Vector3(.217,.031,.087),'652c3c' if mountain else 'ac633d',false,Vector3(0,0,.13))
 			for i in range(-2,3):
-				_diamond(head,Vector3(i*.034,.224+i*.005,.142-absf(i)*.009),.021,'f5da92')
+				_diamond(head,Vector3(i*.034,.224+i*.005,.142-absf(i)*.009),.016 if mountain else .021,'d8a57b' if mountain else 'f5da92')
 			var knot := Vector3(-.106,-.005,-.05)
-			_part(head,'ball',knot,Vector3(.108,.083,.101),'e9aa56')
+			_part(head,'ball',knot,Vector3(.108,.083,.101),'813847' if mountain else 'e9aa56')
 			for i in 2:
-				_part(head,'cone',knot+Vector3(-.057-i*.029,-.081,-.010),Vector3(.076,.166,.049),'dab26a',false,Vector3(.13,0,-.43-i*.35),.47)
+				_part(head,'cone',knot+Vector3(-.057-i*.029,-.081,-.010),Vector3(.076,.166,.049),'873e51' if mountain else 'dab26a',false,Vector3(.13,0,-.43-i*.35),.47)
 		'hood':
 			_part(head,'ball',Vector3(0,.16,-.075),Vector3(.294,.341,.27),look.hat_color)
 			for side in [-1,1]:
@@ -507,7 +517,15 @@ func _process(dt: float) -> void:
 			le = -.39-.23*w
 			head.rotation = Vector3(.34*inspect-.09*w,.25*inspect,-.12*inspect+.06*w)
 			prop.rotation = Vector3(-ra.x-re+.31*inspect,.38*inspect,-.31*inspect+.09*w)
-		'shrine':
+		'hermit','abbey':
+			# Quiet, deliberate greetings; the cross stays on the habit.
+			var greeting := sin(greet*PI)
+			la = Vector3(-.12-.43*greeting,0,-.12)
+			le = -.33-.46*greeting
+			ra = Vector3(-.19-.26*g-.35*greeting,0,.06-.11*greeting)
+			re = -.33-.67*greeting-.26*g
+			head.rotation.x += .13*greeting+.08*g
+		'shrine','sheep':
 			ra = Vector3(-.26-.26*g-.41*sin(greet*PI),0,.23)
 			re = -.75-.19*g
 			la = Vector3(-.28-.97*w,0,-.16-.37*w)
@@ -590,7 +608,7 @@ func _face_motion(dt: float) -> float:
 		var side := float(i*2-1)
 		eyes[i].scale.y = lerpf(1.0+.12*brow_stress,.07,blink)
 		pupils[i].visible=blink<.91
-		pupils[i].position = Vector3(gaze.x*.0037,gaze.y*.003,0)
+		pupils[i].position = Vector3(gaze.x*.0028+side*.0013,gaze.y*.0024,0)
 		brows[i].position.y = brow_y+brow_stress*(.005+.002*side*sin(t*3.6))-.002*blink
 		brows[i].rotation.z = side*(resting_angle*.30+.15*brow_stress)+gaze.x*.05
 	return phrase*(.48+.52*sin(t*5.4)*sin(t*5.4))

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Mountain = preload('res://mountain_tale.gd')
 const Tale = preload('res://tale.gd')
 const Midsummer = preload('res://midsummer.gd')
 const Threads = preload('res://threads.gd')
@@ -14,7 +15,9 @@ const SITES := {
 	'bridge':Vector3(0,0,-7), 'grave':Vector3(-12,0,-14), 'manor':Vector3(11,0,-15),
 	'cart':Vector3(-6,0,-24), 'fort':Vector3(5,0,-32), 'ilinca':Vector3(-5,0,-33),
 	'nest':Vector3(-15,0,-39), 'ravine':Vector3(9,0,-41), 'gate':Vector3(0,0,-47),
-	'throne':Vector3(0,0,-57), 'ruts':Vector3(1,0,-20), 'plume':Vector3(-9,0,-36), 'ford':Vector3(0,0,-52)
+	'throne':Vector3(0,0,-57), 'ruts':Vector3(1,0,-20), 'plume':Vector3(-9,0,-36), 'ford':Vector3(0,0,-52),
+	'pass':Vector3(-38,0,-33), 'sheep':Vector3(-49,0,-21), 'hollow':Vector3(-62,0,-32),
+	'hermit':Vector3(-75,0,-22), 'crest':Vector3(-76,0,-48), 'abbey':Vector3(-56,0,-54)
 }
 const PLACES := {
 	'hamlet':'Cătunul țesătoarelor', 'market':'Ulița târgului', 'bailey':'Curtea străjerilor',
@@ -23,7 +26,9 @@ const PLACES := {
 	'bridge':'Podul de Piatră', 'grave':'Cimitirul', 'manor':'Conacul lui Radu',
 	'cart':'Carul din codru', 'fort':'Cetatea lui Mircea', 'ilinca':'Ilinca',
 	'nest':'Cuibul de pe stânci', 'ravine':'Prăpastia Focului', 'gate':'Poarta de Aramă',
-	'throne':'Scaunul zmeilor', 'ruts':'Răscrucea', 'plume':'Cele trei pene', 'ford':'Apa Umbrelor'
+	'throne':'Scaunul zmeilor', 'ruts':'Răscrucea', 'plume':'Cele trei pene', 'ford':'Apa Umbrelor',
+	'pass':'Poteca fagilor', 'sheep':'Stâna din plai', 'hollow':'Fagul despicat',
+	'hermit':'Chilia pustnicului', 'crest':'Piatra Vântului', 'abbey':'Mănăstirea din nori'
 }
 const START := Vector3(0,0,10)
 var data: Dictionary
@@ -33,6 +38,7 @@ func _init() -> void:
 
 func create(hero_name: String, style: int, coat: int) -> void:
 	data = {'name':hero_name.strip_edges().left(20), 'style':style, 'coat':coat, 'q':0,
+		'mountain':0, 'bronze':-1, 'tracking':false,
 		'eve':0, 'vow':-1, 'dyes':0, 'secrets':{}, 'arc':0, 'decisions':{}, 'hair':0, 'skin':0, 'clue':false, 'gold':0, 'owned':0, 'weapon':0, 'armor':0, 'charm':0, 'choices':{}, 'x':START.x,'z':START.z}
 	if data.name.is_empty(): data.name = 'Toma'
 
@@ -61,8 +67,29 @@ func task() -> Dictionary:
 	if data.q>=Tale.STEPS.size(): return {}
 	return Midsummer.adapt(Threads.adapt(Tale.STEPS[data.q],data.decisions),data.vow)
 
+func mountain_task() -> Dictionary:
+	if in_prologue(): return {}
+	var step:=Mountain.step(data.mountain,data.bronze)
+	if not step.is_empty(): step.chapter='Fagul despicat'
+	return step
+
+func tracked() -> Dictionary:
+	return mountain_task() if data.tracking else task()
+
 func goal() -> String:
-	return task().get('at','square')
+	return tracked().get('at','square')
+
+func advance_mountain(answer:int) -> void:
+	var page:=mountain_task()
+	if page.is_empty(): return
+	if page.has('choices'):
+		data.bronze=answer
+		if answer==0: data.mountain+=1 # The abbess keeps the bronze; skip the return to the beech.
+	data.mountain+=1
+	data.tracking=data.mountain<Mountain.STEPS.size()
+
+static func inside(x:float,z:float) -> bool:
+	return z>=-62 and ((x>=-33 and x<=33 and z<=14) or (x>=-85 and x< -33 and z<=-10))
 
 func advance(answer := 0) -> void:
 	var step := task()
@@ -155,7 +182,19 @@ static func valid(d: Dictionary) -> bool:
 	if d.dyes>7 or (d.coat>=4 and not (d.dyes & (1<<(d.coat-4)))): return false
 	if d.hair>=Outfit.HAIR.size() or d.skin>=Outfit.SKIN.size(): return false
 	if d.clue and not Tale.CLUES.has(d.q): return false
-	if absf(d.x)>33 or d.z< -62 or d.z>14: return false
+	if not inside(d.x,d.z): return false
+	if not d.has('mountain') and not d.has('bronze') and not d.has('tracking'):
+		d.mountain=0
+		d.bronze=-1
+		d.tracking=false
+	if not d.get('tracking') is bool: return false
+	for key in ['mountain','bronze']:
+		if typeof(d.get(key)) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(d[key]) or int(d[key])!=d[key]: return false
+		d[key]=int(d[key])
+	if d.mountain<0 or d.mountain>Mountain.STEPS.size() or d.bronze not in [-1,0,1]: return false
+	if (d.mountain>=6)!=(d.bronze!=-1) or (d.mountain==6 and d.bronze!=1): return false
+	if d.tracking and d.mountain==Mountain.STEPS.size(): return false
+	if d.eve<Midsummer.STEPS.size() and (d.tracking or d.mountain>0): return false
 	var balance := 0
 	for q in d.q:
 		if Tale.STEPS[q].has('boss'): balance+=25

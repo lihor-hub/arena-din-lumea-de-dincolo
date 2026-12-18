@@ -1,5 +1,7 @@
 extends RefCounted
 
+const F = preload('res://form.gd')
+
 # Clothing is baked into one colored surface per existing joint. Only the original
 # joints move. Hats, facial rig, tool pivots and their descendants remain untouched.
 static func fit(person: Node3D) -> void:
@@ -49,6 +51,9 @@ static func _hide_meshes(joint: Node3D) -> void:
 
 # A profile row is [height, half width, half depth, depth offset]. Front is +Z.
 static func _fit_torso(joint: Node3D, look: Dictionary, role: String, h: float, w: float) -> void:
+	if role in ['hermit','abbey']:
+		_fit_habit(joint,look,w,role=='abbey')
+		return
 	var shirt := Color(look.shirt)
 	var vest := Color(look.vest)
 	var trim := Color(look.trim)
@@ -121,6 +126,18 @@ static func _fit_torso(joint: Node3D, look: Dictionary, role: String, h: float, 
 			Vector4(h*.941,w*.449,w*.348,-.012),Vector4(h*.995,w*.280,w*.266,-.006),
 		]
 		cloth.loft(collar_rows,collar,14,.067,Vector2(.58,TAU-.58),Vector3.ZERO,.36,h)
+		if role=='sheep':
+			var fleece := [Vector4(h*.68,w*.593,w*.443,.004),Vector4(h*.79,w*.614,w*.439,.001),
+				Vector4(h*.90,w*.542,w*.398,-.009),Vector4(h*.986,w*.354,w*.314,-.008)]
+			cloth.loft(fleece,collar,24,.14,Vector2(.71,TAU-.71),Vector3.ZERO,.35,h)
+			for side: int in [-1,1]:
+				cloth.seam(outer,Vector2(side*.69,h*.12),Vector2(side*.61,h*.75),.058,collar,.027,.014)
+				for i in 7:
+					var a := side*(.90+i*.20)
+					var y := h*(.75+.047*sin(i*2.7))
+					cloth.diamond(fleece,a,y,.11,.015,collar.darkened(.16),.14,.017)
+			cloth.band(outer,h*.108,h*.161,Vector2(.59,TAU-.59),collar,.027,.013,24)
+			cloth.badge(cloth.location(outer,.51,h*.66,.027,.020),Vector2(.037,.013),Color('857044'))
 	var sash := [
 		Vector4(-h*.015,w*.497,w*.406,.001),Vector4(h*.022,w*.516,w*.421,.002),
 		Vector4(h*.118,w*.505,w*.411,.001),Vector4(h*.152,w*.497,w*.399,0),
@@ -155,8 +172,73 @@ static func _fit_torso(joint: Node3D, look: Dictionary, role: String, h: float, 
 		cloth.badge(cloth.location(outer,-.80,h*.67,.027,.012),Vector2(.042,.016),trim)
 	cloth.mount(joint,'FittedTunic')
 
+static func _fit_habit(joint: Node3D, look: Dictionary, w: float, abbey: bool) -> void:
+	var cloth := Patch.new()
+	var dye := Color(look.vest)
+	var braid := Color(look.trim)
+	var folds := .057 if abbey else .084
+	var habit := [
+		Vector4(-.102,w*.58,w*.445,-.012), Vector4(-.03,w*.53,w*.429,-.006),
+		Vector4(.052,w*.462,w*.370,0), Vector4(.118,w*.487,w*.389,.002),
+		Vector4(.263,w*.548,w*.447,.010), Vector4(.425,w*.575,w*.428,.006),
+		Vector4(.503,w*.545,w*.385,-.011), Vector4(.553,w*.420,w*.300,-.010),
+		Vector4(.597,w*.237,w*.205,-.002), Vector4(.618,w*.218,w*.190,.002),
+	]
+	cloth.loft(habit,dye,24,folds)
+	cloth.loft([Vector4(.597,.060,.055,-.002), Vector4(.649,.053,.046,0)],Color(look.skin),12,0)
+	if abbey:
+		var veil := [Vector4(.368,w*.676,w*.476,-.008), Vector4(.425,w*.671,w*.471,-.007),
+			Vector4(.507,w*.568,w*.435,-.009), Vector4(.573,w*.372,w*.320,-.003),
+			Vector4(.631,w*.224,w*.241,.006), Vector4(.653,w*.218,w*.238,.007)]
+		cloth.loft(veil,Color('282430'),20,.052,Vector2(.63,TAU-.63))
+		cloth.band(veil,.375,.385,Vector2(.63,TAU-.63),Color('574253'),.052,.006,20)
+		cloth.band(veil,.622,.651,Vector2(-.65,.65),Color('332a39'),.052,.005,12)
+		for side in [-1,1]:
+			cloth.seam(habit,Vector2(side*.07,.106),Vector2(side*.32,.581),.022,Color('6d506d'),folds,.005)
+			cloth.seam(habit,Vector2(side*.23,.094),Vector2(side*.42,.552),.009,braid.darkened(.21),folds,.007)
+			for i in 5: cloth.diamond(habit,side*.195,.134+i*.062,.059,.011,Color('574463'),folds,.007)
+		cloth.band(habit,.024,.087,Vector2(0,TAU),Color('49354b'),folds,.005,24)
+		cloth.band(habit,.031,.038,Vector2(0,TAU),braid.darkened(.25),folds,.008,24)
+	else:
+		cloth.seam(habit,Vector2(-.37,.11),Vector2(-.47,.537),.026,dye.lightened(.13),folds,.006)
+		for i in 3:
+			var y := .038+i*.010
+			cloth.band(habit,y,y+.009,Vector2(0,TAU),Color(look.belt).darkened(.10 if i==1 else 0),folds,.009,30)
+		for side in [-1,1]:
+			var a := cloth.location(habit,-.43,.054,folds,.018)
+			var end := a+Vector3(side*.041,-.137 if side==1 else -.102,.035)
+			F.taper(joint,a,end,.006,.003,look.belt)
+		F.round_part(joint,cloth.location(habit,-.43,.054,folds,.022),Vector3(.028,.026,.016),look.belt)
+	for side in [-1,1]:
+		cloth.seam(habit,Vector2(side*.58,.553),Vector2(side*.046,.331),.010,braid,folds,.009)
+	cloth.mount(joint,'WoolHabit' if not abbey else 'BrocadeHabit')
+	var at := cloth.location(habit,0,.305,folds,.026)
+	var cross := Node3D.new()
+	cross.name = 'PectoralCross'
+	joint.add_child(cross)
+	cross.position = at
+	var color := 'c6a463' if abbey else '9c7048'
+	F.box(cross,Vector3(0,-.015,0),Vector3(.023,.126,.017),color)
+	F.box(cross,Vector3(0,.012,.002),Vector3(.088,.020,.017),color)
+	if abbey:
+		F.box(cross,Vector3(0,.039,.001),Vector3(.044,.014,.016),color)
+		F.box(cross,Vector3(0,-.048,.001),Vector3(.055,.014,.016),color).rotation.z = -.35
+		F.round_part(cross,Vector3(0,.012,.012),Vector3(.018,.021,.011),'755860')
+
 static func _fit_skirt(joint: Node3D, look: Dictionary, role: String, bulk: float) -> void:
 	var cloth := Patch.new()
+	if role in ['hermit','abbey']:
+		var dye := Color(look.vest)
+		var hem := [Vector4(-.835,.252*bulk,.224,.010),Vector4(-.815,.253*bulk,.217,.009),
+			Vector4(-.63,.233*bulk,.203,.005),Vector4(-.42,.211*bulk,.187,0),
+			Vector4(-.19,.189*bulk,.162,0),Vector4(-.018,.179*bulk,.141,0)]
+		cloth.loft(hem,dye,24,.083)
+		cloth.band(hem,-.824,-.797,Vector2(0,TAU),dye.darkened(.20),.083,.005,24)
+		if role=='abbey':
+			cloth.band(hem,-.792,-.778,Vector2(0,TAU),Color('71566b'),.083,.006,24)
+			for i in 18: cloth.diamond(hem,TAU*i/18.0,-.754,.080,.011,Color('65516b'),.083,.006)
+		cloth.mount(joint,'HabitSkirt')
+		return
 	var wool := Color(look.get('skirt_color',look.shirt))
 	var apron_color := Color(look.apron)
 	var thread := Color(look.stitch)
