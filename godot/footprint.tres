@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[sub_resource type="Shader" id="shade"]
+code = "shader_type spatial;
+render_mode unshaded, cull_disabled;
+void fragment() {
+    ALBEDO = vec3(.01,.004,.025);
+    ALPHA = .72 * (1.0 - smoothstep(.08,.50,length(UV-.5)));
+}"
+
+[resource]
+shader = SubResource("shade")

@@ -1,11 +1,10 @@
 extends Node3D
 
-# Temporary rigid-piece rig. All articulation is in local metres, facing +X.
+# Blender parts pivot on the same joints used for the contact sweep.
 const F = preload('res://form.gd')
-const STEEL := 'a3b8c5'
+const KITS := [preload('res://art/voinic_kit.glb'),preload('res://art/zmeu_kit.glb')]
 const DARK := '191728'
-const BRASS := 'df9b48'
-const LEATHER := '49202a'
+const HEADS := [preload('res://art/voinic.glb'),preload('res://art/zmeu.glb')]
 const BLADE_LENGTH := 1.03
 const QUICK := 1
 const COMMITTED := 2
@@ -29,14 +28,17 @@ var interrupted_lean := 0.0
 var block_kick := 0.0
 var facing := 1.0
 var fabric: String
-var skin: String
-var plate: String
 var chest := Node3D.new()
 var head := Node3D.new()
 var sword := Node3D.new()
 var root_edge := Marker3D.new()
 var point := Marker3D.new()
-var scarf := Node3D.new()
+var streak := ImmediateMesh.new()
+var trace: Array[Vector3] = []
+var scarf := MeshInstance3D.new()
+var breath := 0.0
+var breeze := 0.0
+var shadows: Array[MeshInstance3D] = []
 var legs: Array[Node3D] = []
 var arms: Array[Node3D] = []
 var hurt: Array[Vector3] = []
@@ -50,77 +52,53 @@ func build(monster: bool) -> void:
 	facing = -1.0 if beast else 1.0
 	scale.x = facing
 	fabric = '224f56' if beast else 'ae182b'
-	skin = '739471' if beast else 'd9905a'
-	plate = '344359' if beast else 'c8ba99'
 	add_child(chest)
 	chest.add_child(head)
 	chest.add_child(scarf)
 	add_child(sword)
+	var kit := KITS[int(beast)].instantiate() as Node3D
+	chest.add_child(kit.get_node('Doublet').duplicate())
+	sword.add_child(kit.get_node('Sword').duplicate())
 	_make_costume()
 	_make_sword()
 	for i in 2:
-		var thigh := F.taper(self,Vector3.ZERO,Vector3.UP,.099,.134,plate if not beast else DARK)
-		var shin := F.taper(self,Vector3.ZERO,Vector3.UP,.077,.11,LEATHER if not beast else plate)
-		F.taper(shin,Vector3(0,.27,0),Vector3(0,.42,0),.122,.12,BRASS if beast else DARK)
-		var foot := F.round_part(self,Vector3.ZERO,Vector3(.32,.155,.20),DARK)
-		legs.append_array([thigh,shin,foot])
-		var sleeve := F.taper(self,Vector3.ZERO,Vector3.UP,.092,.122,plate)
-		F.taper(sleeve,Vector3(0,-.34,0),Vector3(0,-.21,0),.105,.111,BRASS if beast else fabric)
-		var forearm := F.taper(self,Vector3.ZERO,Vector3.UP,.065,.09,LEATHER)
-		F.taper(forearm,Vector3(0,-.35,0),Vector3(0,.29,0),.076,.105,plate if beast else '69362a')
-		F.taper(forearm,Vector3(0,-.39,0),Vector3(0,-.30,0),.088,.087,BRASS)
-		var hand := F.round_part(self,Vector3.ZERO,Vector3(.175,.18,.16),DARK)
-		arms.append_array([sleeve,forearm,hand])
+		for part in ['Breeches','Greave','Boot','Sleeve','Bracer']:
+			# Keep the GLB's local reflection separate from the animated bone.
+			var piece := Node3D.new()
+			piece.add_child(kit.get_node(part).duplicate())
+			add_child(piece)
+			if part in ['Sleeve','Bracer']: arms.append(piece)
+			else: legs.append(piece)
+		var glove := F.round_part(self,Vector3.ZERO,Vector3(.169,.173,.155),DARK)
+		for j in 3:
+			F.round_part(glove,Vector3(.15,j*.205-.21,.32),Vector3(.72,.20,.43),'50302c')
+		arms.append(glove)
+		var shade := MeshInstance3D.new()
+		var footprint := PlaneMesh.new()
+		footprint.size = Vector2(.64,.42)
+		shade.mesh = footprint
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shade.material_override = preload('res://footprint.tres')
+		add_child(shade)
+		shadows.append(shade)
+	kit.free()
 	previous_x = position.x
 	pose(0.0)
 	remember()
 
 func _make_costume() -> void:
-	F.taper(chest,Vector3(0,.01,0),Vector3(0,.51,0),.165,.253,plate)
-	F.taper(chest,Vector3(0,-.15,0),Vector3(0,.09,0),.26,.17,fabric)
-	F.taper(chest,Vector3(0,.015,0),Vector3(0,.12,0),.206,.197,LEATHER)
-	F.box(chest,Vector3(.10,.066,.176),Vector3(.12,.08,.04),BRASS)
-	F.taper(chest,Vector3(-.14,.11,.14),Vector3(.19,.51,.167),.04,.046,LEATHER)
-	for i in 5:
-		F.box(chest,Vector3(-.165+.08*i,-.102,.218),Vector3(.046,.046,.026),BRASS).rotation.z = PI/4
-	F.round_part(chest,Vector3(0,.51,0),Vector3(.53,.20,.53),fabric)
-	F.taper(chest,Vector3(0,.52,0),Vector3(.04,.71,0),.127,.106,skin)
 	scarf.position = Vector3(-.135,.51,-.08)
-	F.taper(scarf,Vector3(-.56,-.63,0),Vector3.ZERO,.14,.064,fabric).scale.z = .38
-	F.taper(scarf,Vector3(-.62,-.54,-.04),Vector3(-.12,-.16,0),.045,.09,'791929' if not beast else '183344')
-	if beast:
-		for i in 3:
-			F.taper(chest,Vector3(0,.30+i*.068,0),Vector3(0,.337+i*.068,0),.237+i*.012,.232+i*.012,'97703d')
-		F.round_part(chest,Vector3(-.08,.53,.18),Vector3(.40,.29,.34),plate)
-		F.taper(chest,Vector3(-.23,.54,.19),Vector3(-.39,.69,.2),.075,0,BRASS)
-	else:
-		for i in 3:
-			F.box(chest,Vector3(.135,.227+.066*i,.166),Vector3(.045,.044,.035),fabric).rotation.z = PI/4
+	var cloth := QuadMesh.new()
+	cloth.subdivide_depth = 16
+	cloth.subdivide_width = 23
+	scarf.mesh = cloth
+	scarf.extra_cull_margin = 1
+	var weave := ShaderMaterial.new()
+	weave.shader = preload('res://mantle.gdshader')
+	weave.set_shader_parameter('cloth',Color(fabric))
+	scarf.material_override = weave
 	head.position = Vector3(.04,.756,0)
-	F.round_part(head,Vector3.ZERO,Vector3(.342,.39,.33),skin)
-	F.box(head,Vector3(.115,-.05,0),Vector3(.145,.168,.218),skin)
-	F.taper(head,Vector3(.125,.006,0),Vector3(.224,-.054,0),.052,.022,skin)
-	for side in [-1,1]:
-		F.round_part(head,Vector3(.136,.008,.092*side),Vector3(.054,.032,.046),'ff5921' if beast else '241221',beast)
-		F.box(head,Vector3(.132,.043,.095*side),Vector3(.093,.029,.048),DARK).rotation.z = -.26
-	if beast:
-		F.round_part(head,Vector3(-.034,.095,0),Vector3(.413,.32,.389),plate)
-		F.taper(head,Vector3(0,.061,0),Vector3(0,.103,0),.216,.205,BRASS)
-		for side in [-1,1]:
-			var base := Vector3(-.055,.16,.135*side)
-			var bend := Vector3(-.21,.32,.24*side)
-			F.taper(head,base,bend,.102,.056,'d9b677')
-			F.taper(head,bend,Vector3(-.17,.515,.29*side),.056,0,'fff1be')
-			F.taper(head,Vector3(.177,-.135,.098*side),Vector3(.218,-.044,.089*side),.032,0,'fff1be')
-	else:
-		F.round_part(head,Vector3(-.106,-.032,0),Vector3(.20,.39,.32),'311f28')
-		F.taper(head,Vector3(.101,-.241,0),Vector3(.067,-.084,0),.045,.157,'3d252b')
-		F.round_part(head,Vector3(.161,-.081,.018),Vector3(.112,.051,.23),'36212b')
-		F.round_part(head,Vector3(-.052,-.014,.146),Vector3(.077,.085,.046),skin)
-		F.taper(head,Vector3(-.024,.075,0),Vector3(-.065,.305,0),.205,.162,DARK)
-		F.taper(head,Vector3(-.03,.089,0),Vector3(-.03,.15,0),.211,.204,fabric)
-		F.taper(head,Vector3(-.135,.147,.13),Vector3(-.36,.44,.12),.048,.008,'e8c77d')
-		F.round_part(head,Vector3(-.102,.139,.176),Vector3.ONE*.083,BRASS)
+	head.add_child(HEADS[int(beast)].instantiate())
 
 func _make_sword() -> void:
 	# The two markers are on the visible cutting edge, never on a proxy reach volume.
@@ -128,13 +106,16 @@ func _make_sword() -> void:
 	sword.add_child(point)
 	root_edge.position.y = .118
 	point.position.y = BLADE_LENGTH
-	F.taper(sword,Vector3.DOWN*.16,Vector3.UP*.13,.023,.023,DARK)
-	F.round_part(sword,Vector3.DOWN*.152,Vector3.ONE*.091,BRASS)
-	F.box(sword,Vector3.UP*.1,Vector3(.31,.044,.073),BRASS)
-	var width := .052 if beast else .038
-	F.taper(sword,root_edge.position,Vector3.UP*.90,width,width*.63,STEEL)
-	F.taper(sword,Vector3.UP*.90,point.position,width*.63,0,'f0f8ff')
-	F.taper(sword,Vector3(width*.65,.124,.021),Vector3(0,1.022,.008),.012,.003,'ffcf83' if beast else 'e1ffff',true)
+	var arc := MeshInstance3D.new()
+	arc.mesh = streak
+	arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.vertex_color_use_as_albedo = true
+	arc.material_override = paint
+	add_child(arc)
 
 func remember() -> void:
 	last_edge = edge.duplicate()
@@ -184,6 +165,8 @@ func pose(dt: float) -> void:
 	var hand := Vector3(.50,1.15,.145)
 	var angle := 57.0
 	var dip := 0.0
+	var stride := 0.0
+	breath += dt
 	var swing := state == 'swing'
 	var heavy := attack == COMMITTED
 	var timing: Vector3 = TIMING[attack]
@@ -199,6 +182,7 @@ func pose(dt: float) -> void:
 		angle = lerpf(lerpf(lerpf(angle,load_angle,wind),end_angle,slash),angle,reset)
 		lean += (-.24*wind+(.60 if heavy else .45)*slash)*(1-reset)
 		dip = (.12 if heavy else .06)*slash*(1-reset)
+		stride = (.15 if heavy else .07)*slash*(1-reset)
 	elif state == 'stun' or state == 'parried':
 		var recoil := sin(PI*minf(clock/(.39 if state=='stun' else .49),1))
 		lean -= .57*recoil
@@ -215,13 +199,16 @@ func pose(dt: float) -> void:
 		hand = hand.lerp(Vector3(.38,1.53,.145),salute)
 		angle = lerpf(angle,78,salute)
 		lean -= .19*salute
-	hand = hand.lerp(Vector3(.594,.904,.145),guard_lift)
-	angle = lerpf(angle,79,guard_lift)
+	hand = hand.lerp(Vector3(.57,1.055,.145),guard_lift)
+	angle = lerpf(angle,77,guard_lift)
+	lean -= .115*guard_lift
+	dip += .098*guard_lift
+	stride += .084*guard_lift
 	var displacement := position.x-previous_x
 	previous_x = position.x
 	var motion := clampf(absf(displacement)/maxf(dt*.85,.001),0,1)
 	travel += displacement*facing
-	var bob := .013*sin(clock*3.3)+.033*motion*absf(sin(travel*TAU/.98))
+	var bob := .013*sin(breath*3.3)+.033*motion*absf(sin(travel*TAU/.98))
 	if state in ['stun','parried','won','dead']:
 		var transition := smoothstep(.018,.138,clock)
 		hand = interrupted_grip.lerp(hand,transition)
@@ -235,7 +222,9 @@ func pose(dt: float) -> void:
 	chest.position = hip
 	chest.rotation.z = -lean
 	head.rotation.z = lean*.68
-	scarf.rotation.z = -.16+speed*facing*-.11+.055*sin(clock*5)
+	breeze = lerpf(breeze,clampf(speed*facing*.43 + lean,-.37,1),minf(1,dt*6))
+	scarf.rotation.z = lean*.68
+	scarf.material_override.set_shader_parameter('breeze',breeze)
 	var shoulder := chest.transform * Vector3(.023,.488,.128)
 	var neck := chest.transform * Vector3(.045,.60,0)
 	var skull := chest.transform * head.position
@@ -246,19 +235,28 @@ func pose(dt: float) -> void:
 		var step := fposmod(travel/.98+i*.5,1.0)
 		var slide := (.25-step if step<.5 else step-.75)*.98*motion
 		var lift := maxf(0,-sin(step*TAU))*.135*motion
-		var ankle := Vector3(s*.32+slide,.109+lift,s*.114)
+		var ankle := Vector3(s*.32+slide+stride*(1-i),.109+lift,s*.114)
 		var thigh := hip+Vector3(s*.083,0,s*.105)
-		var knee := thigh.lerp(ankle,.5)+Vector3(.14+dip*.23,.032,0)
+		var span := thigh-ankle
+		var bend_length := sqrt(maxf(.009,.451*.451-span.length_squared()*.25))
+		var knee := thigh.lerp(ankle,.5)+Vector3(span.y,-span.x,0).normalized()*bend_length
 		F.bone(legs[j],knee,thigh)
 		F.bone(legs[j+1],ankle,knee)
 		legs[j+2].position = ankle+Vector3(.054,-.034,0)
+		legs[j+2].rotation.z = lift*cos(step*TAU)*2.1
+		shadows[i].position = Vector3(ankle.x+.065,.004,ankle.z)
+		shadows[i].scale = Vector3.ONE*(1-lift*2)
 		hurt.append_array([to_global(thigh),to_global(knee)])
 		var origin := shoulder if not i else chest.transform*Vector3(-.07,.464,-.14)
-		var palm := hand if not i else hip+Vector3(-.39,.04,-.25)
-		if i and swing: palm.x -= .22*sin(minf(1,clock/(timing.x+timing.y))*PI)
+		var palm := hand
+		if i:
+			palm = (hip+Vector3(.31,.353,-.17)).lerp(hand+Vector3(-.095,-.074,-.105),guard_lift)
+			if swing: palm.x -= stride*4.9
+			palm.y -= .16*fall
 		var delta := palm-origin
 		var bend := sqrt(maxf(.012,.153-delta.length_squared()*.25))
-		var elbow := origin.lerp(palm,.5)+Vector3(delta.y,-delta.x,0).normalized()*bend*s
+		var elbow := origin.lerp(palm,.5)+Vector3(delta.y,-delta.x,0).normalized()*bend
+		if i: elbow = origin.lerp(palm,.5)+Vector3(-.15,-bend,-.055)
 		F.bone(arms[j],elbow,origin)
 		F.bone(arms[j+1],palm,elbow)
 		arms[j+2].position = palm
@@ -271,3 +269,22 @@ func pose(dt: float) -> void:
 	sword.position = hand
 	sword.rotation.z = deg_to_rad(angle-90)
 	edge = [root_edge.global_position,point.global_position]
+	_trail()
+
+# Keep the last 58 ms of the live tip, not a pre-drawn attack arc.
+func _trail() -> void:
+	if not live() and trace.is_empty(): return
+	streak.clear_surfaces()
+	if live(): trace.append(edge[1])
+	if trace.size()>7 or not live(): trace.pop_front()
+	if trace.size()<2: return
+	streak.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var tint := Color('ffd093' if beast else 'ccfaff')
+	for i in trace.size():
+		var strength := float(i)/7
+		var tip := to_local(trace[i])
+		streak.surface_set_color(Color(tint,strength*.54))
+		streak.surface_add_vertex(tip)
+		streak.surface_set_color(Color(tint,0))
+		streak.surface_add_vertex(tip.lerp(sword.position,.33*strength))
+	streak.surface_end()

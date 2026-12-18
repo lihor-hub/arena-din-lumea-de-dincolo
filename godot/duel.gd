@@ -15,6 +15,7 @@ var attack_number := 0
 var queued := 0
 var banner := Label.new()
 var guide := Label.new()
+var challenge := Label.new()
 var marks: Array[Polygon2D] = []
 var elapsed := 0.0
 
@@ -24,6 +25,8 @@ func _ready() -> void:
 	camera.fov=42
 	_interface()
 	restart()
+	challenge.show()
+	guide.text = 'ENTER   •   Începe duelul'
 
 func restart() -> void:
 	for old in [hero,foe]:
@@ -36,6 +39,7 @@ func restart() -> void:
 	foe.position.x = 1.87
 	hero.build(false)
 	foe.build(true)
+	challenge.hide()
 	finished = false
 	ai_time = 1.12
 	attack_number = 0
@@ -43,12 +47,20 @@ func restart() -> void:
 	queued = 0
 	elapsed = 0
 	banner.text = ''
-	guide.text = 'A / D   •   Pași        J   •   Tăietură        K   •   Lovitură grea        L   •   Gardă'
+	_show_controls()
 	_health()
 	_camera(1)
 
+func _show_controls() -> void:
+	guide.text = 'A / D   •   Pași        J   •   Tăietură        K   •   Lovitură grea        L   •   Gardă'
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo(): return
+	if challenge.visible:
+		if event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
+			challenge.hide()
+			_show_controls()
+		return
 	if finished:
 		if event.keycode == KEY_R: restart()
 	elif hero.state in ['ready','guard']:
@@ -56,6 +68,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if event.keycode == KEY_K: queued = Fighter.COMMITTED
 
 func _physics_process(dt: float) -> void:
+	if challenge.visible:
+		hero.pose(dt)
+		foe.pose(dt)
+		return
 	var step := float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	var command := queued
 	queued = 0
@@ -89,7 +105,7 @@ func simulate(dt: float, move: float, strike: int, guard: bool, rival_move: floa
 			f.pose(dt)
 		if elapsed > .8:
 			banner.text = 'Amândoi ați căzut' if not hero.hp and not foe.hp else ('Victorie!' if hero.hp else 'Ai fost învins')
-			guide.text = 'R   •   Încearcă din nou'
+			guide.text = 'Luca e liber.    •    R   Reia duelul' if hero.hp else 'R   •   Încearcă din nou'
 		return
 	hero.update(dt,move,strike,guard)
 	foe.update(dt,rival_move,rival_strike,rival_guard)
@@ -226,7 +242,9 @@ func _interface() -> void:
 	place.text = 'P O D U L    D E    P I A T R Ă'
 	_label(canvas,place,Rect2(415,24,450,50),17,Color('ffda95'))
 	_label(canvas,banner,Rect2(220,108,840,80),48,Color('fff0bd'))
-	_label(canvas,guide,Rect2(20,663,1240,50),20,Color('ffe7bf'))
+	challenge.text = 'Zmeul cel Tânăr:  „Băiatul a văzut cine a trecut. Dacă-l vrei, încrucișăm fierul!”'
+	_label(canvas,challenge,Rect2(20,620,1240,42),22,Color('ffedcb'))
+	_label(canvas,guide,Rect2(20,663,1240,50),20,Color('ffcf82'))
 
 func _health() -> void:
 	for i in 2:

@@ -22,6 +22,16 @@ func setup(distance: float) -> void:
 func run() -> void:
 	root.add_child(duel)
 	duel.set_physics_process(false)
+	for i in 420: duel._physics_process(DT)
+	check(duel.challenge.visible and duel.hero.hp==2 and duel.attack_number==0,'duel waits for the player')
+	var start := InputEventKey.new()
+	start.keycode = KEY_ENTER
+	start.pressed = true
+	duel._unhandled_key_input(start)
+	check(not duel.challenge.visible,'Enter accepts the challenge')
+	for f in [duel.hero,duel.foe]:
+		var blade := f.sword.get_node('Sword') as MeshInstance3D
+		check(is_equal_approx(blade.get_aabb().end.y,f.point.position.y),'visible tip matches contact marker')
 	setup(2.0)
 	for i in 90:
 		duel.simulate(DT,0,0,false,0,Fighter.COMMITTED if i==0 else 0,false)
