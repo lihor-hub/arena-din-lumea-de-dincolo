@@ -7,7 +7,9 @@
 - Mergi cu **WASD** sau **săgețile**. Pe telefon, ține apăsate săgețile din stânga jos.
 - Apropie-te și apasă **E** sau butonul din dreapta jos ca să vorbești, să cercetezi un loc ori să treci în alt ținut. Luptele nu pornesc fără acordul tău.
 - Săgeata aurie și semnul **!** te îndrumă. Dimineața, caută-l pe judele Toader la casa din stânga fierăriei. Pentru a ajunge la clopotul din piață, ocolește-l prin dreapta.
-- Apasă **J** sau **Jurnal** pentru obiectiv, indiciu, faptele încheiate, echipament și împărțirea punctelor. La fierărie și în prăvălie poți proba obiecte înainte de cumpărare. Obiectele tale se echipează gratuit.
+- Apasă **J** sau **Jurnal** pentru obiectiv, indiciu, faptele încheiate, echipament și împărțirea punctelor. În **Schimbă înfățișarea** poți alege altă coafură, nuanță a pielii sau culoare a mantiei. Aceste alegeri nu schimbă însușirile eroului.
+- După victoria de pe pod, caută-l pe Luca la fierărie. Poți proba scutul ferecat sau talismanul înainte să cheltuiești galbenii. Obiectele tale se echipează gratuit.
+- Cercetează făgașele la răscruce, ascultă îndrumările Ilincăi lângă stâncă și amintește-ți jurământul când ajungi la Apa Umbrelor. Dacă greșești, poți încerca din nou.
 
 ## În arenă
 
@@ -19,7 +21,7 @@ Tu acționezi primul. Retragerea evită o lovitură de aproape, iar apărarea re
 
 Pe hartă, **♫** permite reglarea separată a muzicii și a efectelor. În duel, **♫** comută efectele, iar **Ⅱ** deschide instrucțiunile, rezumatul turei și comanda pentru muzică.
 
-Jocul salvează în browser progresul, alegerile, echipamentul și poziția de pe hartă. O luptă întreruptă se reia de pe hartă. Salvările din varianta veche păstrează victoriile și inventarul; aventurile respective pornesc din sat, cu obiectivul adaptat. Folosește același browser și aceeași adresă. Unele browsere restricționează salvările pentru fișierele locale.
+Jocul salvează în browser progresul, alegerile, înfățișarea, echipamentul și poziția de pe hartă. O luptă întreruptă se reia de pe hartă. Salvările din varianta veche păstrează victoriile și inventarul; aventurile respective pornesc din sat, cu obiectivul adaptat. Folosește același browser și aceeași adresă. Unele browsere restricționează salvările pentru fișierele locale.
 
 ## Grafică, muzică și verificare
 

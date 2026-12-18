@@ -194,6 +194,32 @@ async function shoot(f, target, id) {
     200,
   );
   if (throwing) await pose(f, { lean: 14, arm: -15, wrist: 80 }, 115);
+  if (id === 'shot' && (bow || staff)) {
+    const hand = skinColors[player.look.skin];
+    const reach = effect('');
+    f.parts.shield.style.visibility = 'hidden';
+    if (bow) {
+      const string = f.el.querySelector('.string');
+      f.parts.held.append(reach);
+      reach.innerHTML = rig(
+        line('#66312b', 6, 'M-86 0H19') + path(ivory, 'M15-8 35 0 15 8Z') + oval(-72, 0, 12, 12, hand),
+      );
+      await frame(250, (t) => {
+        string.setAttribute('d', `M-12-79L${-12 - 60 * t} 0 -12 76`);
+        transform(reach, `translate(${60 * (1 - t)} 0)`);
+      });
+      string.setAttribute('d', 'M-12-79V76');
+    } else {
+      f.parts.guard.append(reach);
+      reach.innerHTML = rig(
+        path(hand, 'M30 26L56 8 61-12 69 3 95-9 82 14 95 19 63 23 43 40Z') +
+          oval(87, -19, 14, 14, '#77fff4'),
+      );
+      await pose(f, { lean: 6, arm: -22, wrist: 63, guard: -40, head: 8 }, 260);
+    }
+    reach.remove();
+    f.parts.shield.style.visibility = '';
+  }
   const n = effect(art),
     start = f.x + f.dir * 88;
   await Promise.all([
@@ -221,6 +247,8 @@ async function strike(f, target, id, damage, guarded = false, miss = false) {
       f.dir === 1 && (player.gear[0] === 6 || (player.gear[0] === 0 && player.style === 1));
     const staff = f.dir === 1 && player.gear[0] === 0 && player.style === 2;
     const wind = archer ? (heavy ? -46 : -12) : staff ? (heavy ? -85 : -34) : heavy ? -96 : -55;
+    if (heavy && f.dir === 1 && player.style === 0)
+      await pose(f, { step: -21, lean: 11, guard: -22, arm: -33, head: 15 }, 145);
     await pose(
       f,
       { lean: heavy ? -24 : -12, arm: wind, wrist: heavy ? 31 : -18, step: 12, head: 10 },

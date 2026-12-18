@@ -3,9 +3,9 @@ const game = document.querySelector('#game');
 const key = 'arena-dincolo-1';
 const styles = ['Voinic', 'Arcaș', 'Descântător'];
 const bonuses = [
-  '+20 viață și +4 daune la ambele lovituri de aproape.',
-  '+6 daune la atacul de la distanță.',
-  '+3 la refacerea suflului și +6 la apărare.',
+  'Cuțit de drum · +20 viață și +4 daune de aproape.',
+  'Arc de paltin · +6 daune de la distanță.',
+  'Toiag de alun · +3 la refacerea suflului și +6 la apărare.',
 ];
 const attributes = ['Putere', 'Agilitate', 'Rezistență'];
 const effects = ['+2 daune de aproape', '+2 daune de la distanță', '+10 viață și +1 suflu maxim'];
@@ -16,7 +16,7 @@ const items = [
   ['Cojoc de lână', 0, 0, 0, 5, 0, 0],
   ['Fir de busuioc', 0, 0, 0, 0, 1, 0],
   ['Paloșul zorilor', 20, 5, 0, 0, 0, 0],
-  ['Zaua de Rouă', 25, 0, 0, 15, 2, 0],
+  ['Scut ferecat', 25, 0, 0, 15, 2, 0],
   ['Nodul Ielelor', 15, 0, 0, 0, 2, 2],
   ['Arcul de Alun', 20, 0, 5, 0, 0, 0],
   ['Platoșa de Jar', 45, 0, 0, 25, 3, 0],
@@ -114,7 +114,10 @@ function load() {
     if (raw) {
       try {
         const p = JSON.parse(raw);
-        if (valid(p)) return p;
+        if (valid(p)) {
+          p.look = appearance(p.style, p.look);
+          return p;
+        }
       } catch {
         /* Ignore corrupted saves. */
       }
@@ -173,11 +176,57 @@ function title() {
     `<section class="title"><div class="eyebrow">Jurământul celor Trei Clopote</div><h1>Arena<span>din Lumea de Dincolo</span></h1>${trim}${player ? button('resume', 'Continuă', true) : ''}${button('new', 'Joc nou', !player)}</section>`,
   );
 }
+const choices = {
+  hair: ['Păr', 'Scurt, brunet', 'Coadă arămie', 'Bucle aurii'],
+  skin: ['Piele', 'Deschisă', 'Arămie', 'Închisă'],
+  coat: ['Mantie', 'Roșie', 'Verde', 'Violetă', 'Albastră', 'Portocalie'],
+};
+function appearance(style, look) {
+  return Object.fromEntries(
+    Object.keys(choices).map((k) => [
+      k,
+      inRange(look?.[k], choices[k].length - 2) ? look[k] : k === 'coat' ? style : 0,
+    ]),
+  );
+}
+function wardrobe(look) {
+  return `<div class="wardrobe">${Object.entries(choices)
+    .map(
+      ([k, [label, ...values]]) =>
+        `<label>${label}<select name="${k}">${values.map((v, j) => `<option value="${j}" ${j === look[k] ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`,
+    )
+    .join('')}</div><small>Înfățișarea nu schimbă însușirile.</small>`;
+}
+function readLook() {
+  return Object.fromEntries(
+    [...document.querySelectorAll('.wardrobe select')].map((el) => [el.name, Number(el.value)]),
+  );
+}
+function preview() {
+  const creating = !!$('#create');
+  $('.fitting').outerHTML = fitting(
+    creating ? selected : player.style,
+    creating ? [0, 1, 2] : player.gear,
+    readLook(),
+  );
+}
+game.addEventListener('change', (e) => {
+  if (e.target.matches('.wardrobe select')) preview();
+});
+function dress() {
+  panel(
+    'Tabăra călătorului',
+    'Schimbă înfățișarea',
+    `<div class="fitter">${fitting(player.style, player.gear)}<div>${wardrobe(player.look)}</div></div>`,
+    button('journal', 'Înapoi') + button('apply', 'Păstrează', true),
+  );
+}
 function create() {
+  const look = appearance(selected);
   panel(
     'Începutul poveștii',
     'Alege-ți calea',
-    `<div class="fitter">${fitting(selected, [0, 1, 2])}<form id="create"><label>Numele tău<input name="hero" maxlength="24" required pattern=".*\\S.*" placeholder="Numele călătorului" autocomplete="off"></label><div class="choices">${styles.map((s, i) => `<button type="button" data-id="style${i}" aria-pressed="${i === selected}">${s}<small>${bonuses[i]}</small></button>`).join('')}</div></form></div>`,
+    `<div class="fitter">${fitting(selected, [0, 1, 2], look)}<form id="create"><label>Numele tău<input name="hero" maxlength="24" required pattern=".*\\S.*" placeholder="Numele călătorului" autocomplete="off"></label><div class="choices">${styles.map((s, i) => `<button type="button" data-id="style${i}" aria-pressed="${i === selected}">${s}<small>${bonuses[i]}</small></button>`).join('')}</div>${wardrobe(look)}</form></div>`,
     button('title', 'Înapoi') + '<button form="create" class="primary">Pornește la drum</button>',
   );
   document.querySelector('input').focus();
@@ -185,7 +234,7 @@ function create() {
 function itemName(id) {
   return id === 0 ? ['Cuțit de drum', 'Arc de paltin', 'Toiag de alun'][player.style] : items[id][0];
 }
-function forge(id = 3, focus) {
+function forge(id = 4, focus) {
   const gear = player.gear.slice(),
     price = items[id][1],
     owned = player.owned.includes(id),
@@ -294,7 +343,7 @@ function actions() {
 function finish(win) {
   if (!battle) return;
   battle = null;
-  music(['village', 'woods', 'fort'][player.region]);
+  music(themes[player.region]);
   if (!win) {
     reward(
       'Înfrângere',
@@ -304,11 +353,16 @@ function finish(win) {
     return;
   }
   player.level++;
-  player.q++;
+  player.q = player.q === 1 ? 3 : player.q + 1;
   player.points++;
   player.gold += 25;
   save();
-  reward('Victorie!', '25 de galbeni și un punct de însușire', button('world', 'Înapoi în vale', true));
+  reward(
+    'Victorie!',
+    (player.level === 1 ? 'Luca s-a întors la fierărie! ' : '') +
+      '25 de galbeni și un punct de însușire',
+    button('world', player.level === 1 ? 'Înapoi pe pod' : 'Înapoi în vale', true),
+  );
 }
 game.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -318,6 +372,7 @@ game.addEventListener('submit', (e) => {
   player = {
     name,
     style: selected,
+    look: readLook(),
     level: 0,
     gold: 0,
     stats: [0, 0, 0],
@@ -338,7 +393,7 @@ game.addEventListener('click', (e) => {
     n = Number(id.at(-1));
   if (id.startsWith('style')) {
     selected = n;
-    $('.fitting').outerHTML = fitting(selected, [0, 1, 2]);
+    preview();
     document
       .querySelectorAll('.choices button')
       .forEach((el, i) => el.setAttribute('aria-pressed', i === n));
@@ -365,6 +420,12 @@ game.addEventListener('click', (e) => {
     title,
     forge,
     new: create,
+    dress,
+    apply: () => {
+      player.look = readLook();
+      save();
+      world();
+    },
     resume,
     world,
     refuge,
@@ -374,6 +435,8 @@ game.addEventListener('click', (e) => {
     fx: toggleEffects,
     use,
     advance,
+    solve,
+    reconsider,
     fight: start,
     share: () => advance('share'),
     keep: () => advance('keep'),

@@ -81,6 +81,65 @@
 .fitter .fitting {
   order: 2;
 }
+.wardrobe {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr 1fr;
+  gap: 6px;
+  margin-top: 12px;
+}
+.wardrobe label {
+  font-size: 13px;
+  min-width: 0;
+}
+.wardrobe select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  min-height: 44px;
+  background: #fff2cf;
+  color: #342023;
+  border: 1px solid #95532a;
+  border-radius: 4px;
+  font: 14px Georgia;
+}
+.wardrobe + small {
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .panel:has(.fitter) {
+    padding: 8px;
+  }
+  .panel:has(.fitter) .trim {
+    display: none;
+  }
+  .fitter .choices {
+    gap: 4px;
+  }
+  .fitter .choices button {
+    padding: 7px 10px;
+    font-size: 14px;
+  }
+  .fitter small {
+    font-size: 12px;
+  }
+  .wardrobe select {
+    font-size: 12px;
+  }
+  .wardrobe {
+    gap: 3px;
+    margin-top: 6px;
+  }
+  .fitter input {
+    margin-bottom: 5px;
+    min-height: 42px;
+  }
+  .panel:has(.fitter) .row {
+    margin-top: 7px;
+  }
+  .panel:has(.fitter) .row button {
+    padding-inline: 12px;
+  }
+}
 .fitting {
   display: block;
   width: 100%;

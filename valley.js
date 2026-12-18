@@ -1,9 +1,16 @@
 'use strict';
-const regions = ['Valea Sânzienelor', 'Codrul de hotar', 'Ținutul de Aramă'];
+const regions = ['Valea Sânzienelor', 'Codrul de hotar', 'Ținutul de Aramă', 'Lumea de Dincolo'];
+const themes = ['village', 'woods', 'fort', 'woods'];
+const beyondSites = [
+  ['west', 65, 430, '← Spre cetate'],
+  ['ford', 480, 430, 'Vadul umbrelor'],
+  ['throne', 914, 320, 'Straja porții'],
+];
 const woodsSites = [
   ['west', 65, 430, '← Spre sat'],
   ['manor', 285, 309, 'Conacul lui Radu'],
   ['spring', 563, 658, 'Izvorul cerbului'],
+  ['ruts', 535, 430, 'Răscruce'],
   ['cart', 802, 304, 'Luminișul'],
   ['east', 1035, 430, 'Spre cetate →'],
 ];
@@ -11,6 +18,7 @@ const fortSites = [
   ['west', 65, 430, '← Spre codru'],
   ['fort', 226, 288, 'Cetatea lui Mircea'],
   ['ilinca', 445, 320, 'Foișor'],
+  ['plume', 610, 430, 'Trei pene'],
   ['nest', 566, 656, 'Cuibul din Nori'],
   ['ravine', 765, 430, 'Prăpastia Focului'],
   ['gate', 946, 271, 'Poarta de Aramă'],
@@ -29,11 +37,17 @@ let field,
   target,
   keys = new Set();
 function sites() {
-  return [villageSites, woodsSites, fortSites][player.region];
+  return [villageSites, woodsSites, fortSites, beyondSites][player.region];
 }
 function goal() {
   const r = areaFor(player.q);
-  return r > player.region ? 'east' : r < player.region ? 'west' : task().at;
+  return r > player.region
+    ? player.region === 2
+      ? 'gate'
+      : 'east'
+    : r < player.region
+      ? 'west'
+      : task().at;
 }
 function randomStream(seed) {
   return () => {
@@ -102,6 +116,47 @@ function villager(x, y, color, hat = true) {
       ),
   );
 }
+function neighbors() {
+  const smith = at(
+    0,
+    0,
+    villager(0, 0, '#7c3d2c') +
+      rig(
+        path('#ffe7c0', 'M-12-43 4-36 13-42 9-27 4-21Z') +
+          line(ink, 5, 'M11-28 25-41') +
+          path('#a7bece', 'M18-55 38-42 32-32 12-45Z'),
+      ),
+  );
+  const woman =
+    villager(0, 0, '#ad3350', false) +
+    rig(
+      line('#71212c', 3, 'M-10-49-4-53M4-53 10-49M-4-38Q0-42 4-38') +
+        at(
+          10,
+          -30,
+          joint(
+            'point',
+            line(ink, 12, 'M0 0H24') +
+              line('#ad3350', 8, 'M0 0H24') +
+              oval(26, 0, 6, 6, '#efaa6b') +
+              line('#efaa6b', 5, 'M27-2H38'),
+          ),
+        ),
+    );
+  const flags =
+    line('#7d3e2e', 3, 'M213 543Q354 602 516 541') +
+    repeat(11, (i) =>
+      at(
+        224 + i * 28,
+        545 + 26 * Math.sin((i * Math.PI) / 10),
+        path(['#bb3036', '#ffd256', '#295391'][i % 3], 'M-10 0H10L1 21Z'),
+      ),
+    );
+  return (
+    at(427, 322, `<g id="manea">${smith}</g>`) +
+    (player.q < 2 ? at(534, 401, `<g id="worried">${woman}</g>`) : player.q >= 5 ? flags : '')
+  );
+}
 function bossFigure(i) {
   return at(0, 0, rig(opponent(i)), 'scale(-.44 .44)');
 }
@@ -157,9 +212,36 @@ function siteArt(id) {
       return cottage('#266763') + villager(-29, 0, '#b5353d', false);
     case 'forge':
       return (
-        cottage('#4c4967', q >= 4) +
-        (q >= 4 ? villager(29, 0, '#d58236') : line('#ffb377', 7, 'M-23-70 20-32M20-70-23-32'))
+        cottage('#4c4967', q >= 2) +
+        (q >= 2
+          ? `<g id="luca">${villager(37, 0, '#d58236')}</g>`
+          : line('#ffb377', 7, 'M-23-70 20-32M20-70-23-32'))
       );
+    case 'ruts':
+      return at(
+        0,
+        -29,
+        repeat(3, (j) => oval(-22 + j * 21, 0, 9, 5, '#66361e')) +
+          line('#66361e', 4, 'M-27 14H29M-27 24H29'),
+      );
+    case 'plume':
+      return rig(
+        repeat(3, (j) =>
+          at(
+            0,
+            -12,
+            path(['#fdd475', '#ad84df', '#eefffd'][j], 'M0 0Q-25-38 0-67Q23-37 0 0Z'),
+            `rotate(${(j - 1) * 35})`,
+          ),
+        ),
+      );
+    case 'ford':
+      return rig(
+        path('#845994', 'M-30-10-25-79 0-103 29-78 32-10Z') +
+          line('#98ffe0', 6, 'M-19-42Q0-72 19-42M-19-28Q0-58 19-28'),
+      );
+    case 'throne':
+      return portal(false) + (q === 16 ? bossFigure(5) : '');
     case 'manor':
       return (
         at(-37, -6, cottage('#88312b'), 'scale(1.13)') +
@@ -170,7 +252,9 @@ function siteArt(id) {
     case 'spring':
       return oval(0, -48, 66, 34, '#457973') + oval(0, -53, 47, 19, '#9bede0') + pine(-54, -84, 0.82);
     case 'cart':
-      return q >= 9 ? pine(0, -30, 0.94) : wagon() + (q === 7 ? at(58, 0, bossFigure(2)) : '');
+      return q >= 9 || q < 7 || needsClue()
+        ? pine(0, -30, 0.94)
+        : wagon() + (q === 7 ? at(58, 0, bossFigure(2)) : '');
     case 'fort':
       return keep() + villager(15, 0, '#862a6a');
     case 'ilinca':
@@ -183,24 +267,23 @@ function siteArt(id) {
             line('#ffd677', 8, 'M-73-73 21-45 89-66M-70-50 38-79') +
             oval(-18, -87, 15, 23, ivory) +
             oval(21, -90, 15, 28, ivory),
-        ) + (q === 12 ? bossFigure(4) : q === 13 ? at(0, -53, oval(0, 0, 9, 37, gold)) : '')
+        ) +
+        (q === 12 && !needsClue() ? bossFigure(4) : q === 13 ? at(0, -53, oval(0, 0, 9, 37, gold)) : '')
       );
     case 'ravine':
       return q === 14 ? bossFigure(3) : '';
     case 'gate':
-      return portal(player.decision === 'seal') + (q === 16 ? bossFigure(5) : '');
+      return portal(player.decision === 'seal');
     case 'square':
       return (
         bell() +
         (q >= 19 ? oval(0, -49, 7, 16, gold) : '') +
         (q >= 5
-          ? villager(-63, 3, '#b54644', false) +
-            villager(54, -4, '#236569') +
-            villager(11, 10, '#904374', false)
+          ? `<g id="hora">${villager(-63, 3, '#b54644', false)}${villager(54, -4, '#236569')}${villager(11, 10, '#904374', false)}</g>`
           : '')
       );
     case 'bridge':
-      return q < 2 ? bossFigure(0) : q === 2 ? villager(0, 0, '#d58236') : '';
+      return q < 2 ? `<g id="sentry">${bossFigure(0)}</g>` : '';
     case 'grave':
       return (
         [-60, 0, 60]
@@ -227,13 +310,36 @@ function siteArt(id) {
   }
 }
 function siteLabel(id, label) {
-  if (id === 'bridge' && player.q === 2) return 'Luca';
-  if (id === 'forge') return player.q < 4 ? 'Fierărie · închis' : 'Fierărie · deschis';
+  if (id === 'forge') return player.q < 2 ? 'Fierărie · închisă' : 'Luca · Fierărie';
   return label;
+}
+function beyond(rand, trees) {
+  let art = path('#24204e', 'M-300-300H1400V1100H-300Z');
+  art += repeat(280, () => oval(rand() * 1100, rand() * 800, 2, 2, '#d7c6ff'));
+  art += oval(383, 155, 104, 104, '#dca4e5') + oval(351, 117, 95, 95, '#24204e');
+  for (const x of [142, 221, 351, 757, 860, 1003]) {
+    const y = 520 + rand() * 152;
+    art += at(
+      x,
+      y,
+      rig(
+        path('#5f487e', 'M-46 6-14-115 0-137 21-80 44 5Z') +
+          path('#69bec8', 'M-14-115 0-137 21-80 3-99Z'),
+      ),
+    );
+    trees.push([x, y]);
+  }
+  art += line('#835580', 76, 'M38 430H910V320') + line('#cb93a1', 61, 'M38 430H910V320');
+  art +=
+    path('#103568', 'M550-200H709V1100H550Z') +
+    repeat(31, (j) => line('#397faa', 4, `M553 ${j * 27}q35-16 74 0t80 0`));
+  if (!needsClue()) art += repeat(4, (j) => rig(oval(567 + 41 * j, 430, 23, 36, '#98ffe0')));
+  return art;
 }
 function ground(nodes, trees) {
   const rand = randomStream(6137 + player.region);
   const r = player.region;
+  if (r === 3) return beyond(rand, trees);
   let art = path(['#88ac59', '#56835a', '#ae9a69'][r], 'M-300-300H1400V1100H-300Z');
   art += repeat(530, () =>
     at(
@@ -245,8 +351,8 @@ function ground(nodes, trees) {
   const road = (d) => line('#9a8547', 74, d) + line('#efd091', 66, d) + line('#e6bb76', 44, d);
   art += road('M55 430H1090');
   for (const [, x, y] of nodes)
-    if (y !== 430) {
-      const bend = rand() * 32 - 16;
+    if (y !== 430 && !(r === 2 && x === 566 && (player.q < 12 || (player.q === 12 && needsClue())))) {
+      const bend = x < 400 ? -12 : 10;
       art += road(
         y < 430
           ? `M${x} 430Q${x + bend} ${(430 + y) / 2} ${x} ${y}`
@@ -268,8 +374,12 @@ function ground(nodes, trees) {
             line(gold, 7, 'M-51-1-20-12 23 10 54-22'),
         ),
       );
-  if (r === 1 && player.q < 9) art += line('#966238', 5, 'M286 349V421H790V348M302 350V441H807V348');
-  if (r === 2 && player.q === 12)
+  if (r === 1 && player.q < 9) {
+    art += line('#966238', 5, 'M286 349V421H535M302 350V441H535');
+    if ((player.q === 7 && !needsClue()) || player.q === 8)
+      art += line('#70442a', 6, 'M535 421H790V348M535 441H807V348');
+  }
+  if (r === 2 && player.q === 12 && !needsClue())
     art += repeat(8, (j) => at(652 + j * 2, 435 + j * 23, path(ivory, 'M-9-9Q13-13 9 10L0 0-6 7Z')));
   if (r !== 1)
     art += rig(
@@ -317,22 +427,23 @@ function makeMap() {
     })
     .join('');
   const companion =
-    player.q === 3
-      ? villager(-46, 2, '#d58236')
-      : player.q === 9
-        ? at(-71, 3, wagon(), 'scale(.65)')
-        : player.q >= 12
-          ? villager(-47, 1, '#844baa', false)
-          : '';
+    player.q === 9
+      ? at(-71, 3, wagon(), 'scale(.65)')
+      : player.q >= 12
+        ? villager(-47, 1, '#844baa', false)
+        : '';
   return {
     nodes,
     trees,
-    html: `<svg class="land" viewBox="0 0 1100 800" aria-hidden="true">${base}${landmarks}<g id="walker">${companion}<g id="facing">${oval(0, 0, 35, 8, '#25151c66')}${at(0, 0, rig(person(player.style, player.gear)), 'scale(.32)')}</g></g></svg>`,
+    html: `<svg class="land" viewBox="0 0 1100 800" aria-hidden="true">${base}${landmarks}${player.region === 0 ? neighbors() : ''}<g id="walker">${companion}<g id="facing">${oval(0, 0, 35, 8, '#25151c66')}${at(0, 0, rig(person(player.style, player.gear)), 'scale(.36)')}</g></g></svg>`,
   };
 }
 function canStand(x, y) {
   if (x < 38 || x > 1064 || y < 78 || y > 761) return false;
-  if (player.region !== 1 && x > 688 && x < 842 && Math.abs(y - 430) > 45) return false;
+  if (player.region === 3 && x > 540 && x < 720 && (needsClue() || Math.abs(y - 430) > 29))
+    return false;
+  if ((player.region === 0 || player.region === 2) && x > 688 && x < 842 && Math.abs(y - 430) > 45)
+    return false;
   if ((player.q < 2 || (player.region === 2 && player.q === 14)) && x > 704) return false;
   if (player.region === 2 && player.q < 14 && x > 679) return false;
   if (
@@ -350,6 +461,19 @@ function stopWalk() {
   target = null;
   game.classList.remove('exploring');
 }
+function react(x, y) {
+  if (player.region !== 0) return;
+  const smith = $('#manea');
+  smith.classList.toggle('watching', Math.hypot(x - 427, y - 322) < 165);
+  smith.classList.toggle('leftward', x < 427);
+  $('#worried')?.classList.toggle('pointing', Math.hypot(x - 534, y - 401) < 190);
+  const sentry = $('#sentry');
+  if (sentry) {
+    const near = Math.hypot(x - 765, y - 430) < 185;
+    if (near && !sentry.classList.contains('alert')) sound('notice');
+    sentry.classList.toggle('alert', near);
+  }
+}
 function paint() {
   const { x, y } = player,
     { width: w, height: h } = field.viewport.getBoundingClientRect();
@@ -360,6 +484,7 @@ function paint() {
     );
   field.map.style.transform = `translate(${offset(x, w, 1100)}px,${offset(y, h, 800)}px) scale(${z})`;
   transform(field.walker, `translate(${x} ${y})`);
+  react(x, y);
   const dist = ([, a, b]) => Math.hypot(a - x, b - y);
   const near = field.nodes.filter((n) => dist(n) < 86).sort((a, b) => dist(a) - dist(b))[0];
   target = near?.[0];
@@ -373,6 +498,39 @@ function paint() {
   $('#use').disabled = !near;
   $('#use').textContent = near ? 'E · ' + siteLabel(near[0], near[3]) : 'E · Interacțiune';
 }
+function faceTravel(dx, dy) {
+  const facing = field.facing;
+  const direction = dx ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+  if (facing.dataset.direction === direction) return;
+  facing.dataset.direction = direction;
+  transform(facing, `scale(${dx < 0 ? -1 : 1} 1)`);
+  if (!reduced.matches) facing.animate([{ scale: '.84 1.03' }, { scale: '1 1' }], { duration: 110 });
+}
+// Each planted foot moves opposite the measured displacement for half a stride.
+function stride(dx, dy) {
+  const distance = Math.hypot(dx, dy);
+  const cycle = dx ? 64 : 40;
+  if (distance) field.travel = (field.travel + distance / cycle) % 1;
+  field.walker.classList.toggle('walking', !!distance);
+  for (const [i, leg] of field.legs.entries()) {
+    if (!distance || reduced.matches) {
+      leg.removeAttribute('transform');
+      continue;
+    }
+    const t = (field.travel + i * 0.5) % 1;
+    const offset = ((t < 0.5 ? 0.25 - t : t - 0.75) * cycle) / 0.36;
+    const lift = t < 0.5 ? 0 : Math.sin((t - 0.5) * Math.PI * 2) * 15;
+    const shift = (offset * Math.abs(dx)) / distance,
+      rise = (offset * dy) / distance - lift;
+    transform(leg, `matrix(1 0 ${shift / 66} ${1 + rise / 66} ${shift} ${rise})`);
+  }
+  if (distance && !reduced.matches)
+    transform(
+      field.body,
+      `translate(0 ${-7 * Math.abs(Math.sin(field.travel * Math.PI * 2))}) rotate(${Math.sin(field.travel * Math.PI * 2) * 3} 0 -70)`,
+    );
+  else field.body.removeAttribute('transform');
+}
 function move(now) {
   if (!field) return;
   const dt = Math.min(0.05, (now - field.time) / 1000);
@@ -384,24 +542,25 @@ function move(now) {
     dy += dirs[k][1];
   }
   const length = Math.hypot(dx, dy);
+  const oldX = player.x,
+    oldY = player.y;
   if (length) {
-    const step = (dt * 212) / length,
+    faceTravel(dx, dy);
+    const step = (dt * 182) / length,
       x = player.x + dx * step,
       y = player.y + dy * step;
     if (canStand(x, player.y)) player.x = x;
     if (canStand(player.x, y)) player.y = y;
-    if (dx) transform($('#facing'), `scale(${Math.sign(dx)} 1)`);
-    paint();
+    if (player.x !== oldX || player.y !== oldY) paint();
   }
-  if (field.moving !== !!length) {
-    field.moving = !!length;
-    field.walker.classList.toggle('walking', !!length);
-    if (!length) save();
-  }
+  const moved = oldX !== player.x || oldY !== player.y;
+  if (moved || field.moving) stride(player.x - oldX, player.y - oldY);
+  if (!moved && field.moving) save();
+  field.moving = moved;
   tickId = requestAnimationFrame(move);
 }
 function world() {
-  music(['village', 'woods', 'fort'][player.region]);
+  music(themes[player.region]);
   const map = makeMap();
   display(
     `<section class="valley"><header><span id="needle">➤</span><div><small>${regions[player.region]}</small><b>${task().title}</b></div>${button('journal', 'Jurnal' + (player.points ? ' +' + player.points : ''))}<button data-id="settings" aria-label="Sunet">♫</button></header><div class="viewport ${player.q === 4 ? 'dusk' : ''}">${map.html}</div><footer><div class="pad">${Object.keys(
@@ -421,6 +580,10 @@ function world() {
     map: $('.land'),
     viewport: $('.viewport'),
     walker: $('#walker'),
+    facing: $('#facing'),
+    body: $('#walker .body'),
+    travel: 0,
+    legs: [$('#walker .frontLeg'), $('#walker .backLeg')],
     time: performance.now(),
   };
   if (!canStand(player.x, player.y)) Object.assign(player, { x: 365, y: 430 });
@@ -430,7 +593,7 @@ function world() {
       b.setPointerCapture(e.pointerId);
       keys.add(b.dataset.dir);
     };
-    b.onlostpointercapture = () => keys.delete(b.dataset.dir);
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => keys.delete(b.dataset.dir);
   }
   paint();
   save();
@@ -447,7 +610,7 @@ window.addEventListener('keydown', (e) => {
   const k = shortcuts[e.key.toLowerCase()] || e.key;
   if (dirs[k]) {
     e.preventDefault();
-    keys.add(k);
+    if (!e.repeat) keys.add(k);
   }
   if (!e.repeat && e.key.toLowerCase() === 'e') use();
   if (!e.repeat && e.key.toLowerCase() === 'j') journal();

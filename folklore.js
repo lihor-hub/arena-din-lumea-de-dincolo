@@ -156,8 +156,8 @@ function opponent(i) {
     i
   ]();
 }
-function fitting(style, gear) {
-  return `<svg class="fitting" viewBox="-165 -311 330 341" aria-label="${styles[style]}" role="img">${oval(0, -153, 148, 148, '#e1aa64')}${oval(0, -153, 137, 137, '#ffe2a5')}${actor('model', person(style, gear), 0)}</svg>`;
+function fitting(style, gear, look = player.look) {
+  return `<svg class="fitting" viewBox="-165 -311 330 341" aria-label="${styles[style]}" role="img">${oval(0, -153, 148, 148, '#e1aa64')}${oval(0, -153, 137, 137, '#ffe2a5')}${actor('model', person(style, gear, false, false, look), 0)}</svg>`;
 }
 function terrain(i) {
   if (!i) return bridge();

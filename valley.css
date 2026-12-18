@@ -98,23 +98,62 @@ main.exploring:after {
 .mark {
   animation: bob 0.8s ease-in-out infinite alternate;
 }
-.walking .frontLeg,
-.walking .backLeg {
-  transform-origin: 0 -60px;
-  animation: pace 0.24s ease-in-out infinite alternate;
+#walker:not(.walking) .body {
+  animation: inhale 1.65s ease-in-out infinite alternate;
 }
-.walking .backLeg {
-  animation-direction: alternate-reverse;
-}
-.walking .body {
-  animation: bob 0.24s ease-out infinite alternate;
-}
-@keyframes pace {
-  from {
-    transform: rotate(-30deg);
-  }
+@keyframes inhale {
   to {
-    transform: rotate(30deg);
+    transform: translateY(-4px) rotate(2deg);
+  }
+}
+#walker .rear,
+#walker .front {
+  display: none;
+}
+#facing[data-direction='up'] .rear,
+#facing[data-direction='down'] .front {
+  display: inline;
+}
+#facing:is([data-direction='up'], [data-direction='down']) .head {
+  display: none;
+}
+#sentry,
+#sentry .arm,
+#sentry .wrist,
+#worried .point,
+#manea {
+  transition: transform 0.19s ease-out;
+}
+#sentry:not(.alert) {
+  transform: scaleX(-1);
+}
+#sentry.alert .arm {
+  transform: rotate(-51deg);
+}
+#sentry.alert .wrist {
+  transform: rotate(32deg);
+}
+#worried .point {
+  transform: rotate(71deg);
+}
+#worried.pointing .point {
+  transform: rotate(6deg);
+}
+#manea.leftward {
+  transform: scaleX(-1);
+}
+#manea:not(.watching) {
+  transform: scaleX(-0.83) rotate(-8deg);
+}
+#manea.watching {
+  filter: drop-shadow(0 1px 3px #ffd78c);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #hora > g > g {
+    animation: bob 0.38s ease-in-out infinite alternate;
+  }
+  #hora > g:nth-child(2) > g {
+    animation-delay: -0.35s;
   }
 }
 @keyframes bob {
@@ -176,9 +215,14 @@ main.exploring:after {
 }
 @media (prefers-reduced-motion: reduce) {
   .mark,
-  .walking .frontLeg,
-  .walking .backLeg,
-  .walking .body {
+  #walker:not(.walking) .body {
     animation: none;
+  }
+  #sentry,
+  #sentry .arm,
+  #sentry .wrist,
+  #worried .point,
+  #manea {
+    transition: none;
   }
 }

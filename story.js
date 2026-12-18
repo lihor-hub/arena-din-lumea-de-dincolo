@@ -23,21 +23,16 @@ const tasks = [
   },
   {
     at: 'bridge',
-    title: 'Ajută-l pe Luca',
-    hint: 'Zmeul a plecat. Vorbește cu băiatul de pe pod.',
-    speaker: 'Luca',
-    words:
-      'Am fugit după doi călăreți. Unul avea în desagă ceva greu, învelit în cârpă. Mă duci înapoi la fierărie?',
-    next: 'Ia-l cu tine',
+    title: 'Eliberează-l pe Luca',
   },
   {
     at: 'forge',
-    title: 'Du-l pe Luca la fierărie',
-    hint: 'Înapoi spre apus, apoi la hornul din dreapta pieței.',
-    speaker: 'Manea, fierarul',
+    title: 'Vorbește cu Luca la fierărie',
+    hint: 'Luca s-a întors la Manea. Mergi spre apus, apoi la hornul din dreapta pieței.',
+    speaker: 'Luca, ucenicul',
     words:
-      'Luca! Pune cărbuni în vatră, băiete. Se lasă seara și văd o lumină între cruci, dincolo de pod. Ia-ți ceva bun de la mine înainte să pleci.',
-    next: 'Deschide fierăria',
+      'Am aprins iar focul! Ți-am pregătit un scut ferecat și un talisman ușor. Dincolo de pod am văzut o lumină printre cruci. Ai grijă la amurg.',
+    next: 'Vezi ce a făurit Luca',
   },
   {
     at: 'grave',
@@ -142,10 +137,10 @@ const tasks = [
     speaker: 'Ilinca',
     words:
       'Piatra se potrivește aici! Acesta-i jurământul adevărat: „Nicio lume să nu ia de la cealaltă fără învoire.” Nici lemn, nici bronz, nici oameni.',
-    next: 'Așază piatra de hotar',
+    next: 'Așază piatra și treci dincolo',
   },
   {
-    at: 'gate',
+    at: 'throne',
     title: 'Înfruntă-l pe Zmeul cel Bătrân',
     hint: 'Vorbește cu străjerul de la poarta de aramă. Când se înfurie, schimbă ritmul.',
     speaker: 'Zmeul cel Bătrân',
@@ -154,7 +149,7 @@ const tasks = [
     boss: 5,
   },
   {
-    at: 'gate',
+    at: 'throne',
     title: 'Hotărăște soarta trecerii',
     hint: 'Atinge piatra de la poartă. Alegerea va rămâne scrisă.',
     speaker: 'Ilinca',
@@ -179,19 +174,64 @@ const tasks = [
       'Jurământul e împlinit. Nu vorbesc în numele tatălui meu, ci pentru mine. Mi-ar plăcea să ne căsătorim. Îți dorești și tu asta?',
   },
 ];
-const task = () => tasks[player.q];
+const clues = {
+  7: {
+    at: 'ruts',
+    title: 'Cercetează făgașele de la răscruce',
+    hint: 'La est de conac, vezi care urmă se adâncește. Un car plin apasă greu.',
+    speaker: 'La răscruce',
+    words:
+      'Spre izvor se văd copite ușoare. Către brazi sunt două șanțuri adânci și boabe de grâu. Pe unde a trecut carul?',
+    next: 'Pe urmele adânci',
+    wrong: 'Pe urmele de copite',
+    retry: 'La izvor găsești doar un cerb. Caută semnele roților încărcate.',
+  },
+  12: {
+    at: 'plume',
+    title: 'Găsește semnul celor trei pene',
+    hint: 'Mergi spre răsărit de la foișor. Ilinca îți arată unde începe poteca.',
+    speaker: 'Ilinca',
+    words:
+      'Ții minte ce scria pe piatră? Sub cele trei pene e o treaptă ascunsă. Întoarce semnul spre cuib.',
+    next: 'Spre miazăzi',
+    wrong: 'Spre miazănoapte',
+    retry: 'Miazănoaptea e spre cetate. Cuibul stă pe stânca din sud.',
+  },
+  16: {
+    at: 'ford',
+    title: 'Cere trecere peste Apa Umbrelor',
+    hint: 'La răsărit de poartă, oprește-te la vad. Amintește-ți jurământul citit de Ilinca.',
+    speaker: 'Glasul apei',
+    words: 'Pietrele mele nu sunt ale voastre. Ce le spuneți înainte să pășiți?',
+    next: 'Ne dați voie să trecem?',
+    wrong: 'Dați-ne drumul!',
+    retry: 'Apa înghite lespezile. Ilinca îți amintește: „Nimic fără învoire.”',
+  },
+};
+function needsClue() {
+  return !!clues[player.q] && player.clue !== player.q;
+}
+const task = () => (needsClue() ? clues[player.q] : tasks[player.q]);
+function solve() {
+  player.clue = player.q;
+  sound('win');
+  world();
+}
+function reconsider() {
+  talk(task().speaker, task().retry);
+}
 function chapter() {
   return chapters[player.q < 6 ? 0 : player.q < 10 ? 1 : player.q < 15 ? 2 : 3];
 }
 function areaFor(q) {
-  return q < 6 || q >= 18 ? 0 : q < 10 ? 1 : 2;
+  return q < 6 || q >= 18 ? 0 : q < 10 ? 1 : q >= 16 ? 3 : 2;
 }
 function validJourney(p) {
   return (
     p.q === undefined ||
     (inRange(p.q, tasks.length - 1) &&
       tasks.slice(0, p.q).filter((t) => t.boss !== undefined).length === p.level &&
-      inRange(p.region, p.q < 6 ? 0 : p.q < 10 ? 1 : 2) &&
+      inRange(p.region, p.q < 6 ? 0 : p.q < 10 ? 1 : p.q === 16 || p.q === 17 ? 3 : 2) &&
       Number.isFinite(p.x) &&
       Number.isFinite(p.y) &&
       (p.q < 10 || typeof p.shared === 'boolean') &&
@@ -205,6 +245,7 @@ function resume() {
     player.shared = false;
     home();
   }
+  if (player.q === 2) player.q = 3;
   if (player.married !== undefined) return epilogue();
   world();
 }
@@ -226,7 +267,10 @@ function journal() {
       .join(
         '',
       )}</ol></details><div class="wallet">${styles[player.style]} · ${player.gold} galbeni · Puncte libere: ${player.points}</div><div class="grid">${attributes.map((a, j) => button('stat' + j, `${a}: ${player.stats[j]}<small>${effects[j]}</small>`, false, !player.points)).join('')}</div><details><summary>Echipament și însușiri</summary>${player.gear.map(itemName).join(' · ')}<p>${s.map((v, j) => `${labels[j]}: ${v}`).join(' · ')}</p></details>`,
-    button('title', 'Meniu') + button('settings', 'Sunet') + button('world', 'Înapoi pe drum', true),
+    button('title', 'Meniu') +
+      button('settings', 'Sunet') +
+      button('dress', 'Schimbă înfățișarea') +
+      button('world', 'Înapoi pe drum', true),
   );
 }
 function settings() {
@@ -250,6 +294,8 @@ function talk(label, text, actions = '') {
 function interact(id) {
   const t = task();
   if (id === t.at && t.speaker) {
+    if (needsClue())
+      return talk(t.speaker, t.words, button('solve', t.next, true) + button('reconsider', t.wrong));
     if (t.boss !== undefined) {
       sound('notice');
       talk(t.speaker, t.words, button('fight', 'Începe duelul', true));
@@ -285,6 +331,11 @@ function interact(id) {
     return;
   }
   switch (id) {
+    case 'ruts':
+    case 'plume':
+    case 'ford':
+    case 'throne':
+      return talk('Ilinca', t.hint);
     case 'forge':
       if (player.q < 4)
         return talk('Fierăria închisă', 'Pe ușă, un bilet: „Am plecat după Luca. Manea.”');
@@ -303,10 +354,11 @@ function interact(id) {
       return world();
     case 'west':
       player.region--;
-      player.x = 997;
-      player.y = 430;
+      player.x = player.region === 2 ? 946 : 997;
+      player.y = player.region === 2 ? 321 : 430;
       return world();
     case 'cart':
+      if (player.q === 7 && needsClue()) return talk('Pădurea deasă', t.hint);
       return talk(
         'Luminișul',
         player.q < 7
@@ -324,6 +376,10 @@ function interact(id) {
         'Carul e acasă. Le-am dus merinde pădurarilor și am pus securile sub cheie.',
       );
     case 'gate':
+      if (areaFor(player.q) === 3) {
+        Object.assign(player, { region: 3, x: 160, y: 430 });
+        return world();
+      }
       return talk(
         'Poarta de Aramă',
         player.decision === 'seal'
@@ -371,6 +427,7 @@ function enterForge() {
 function advance(choice) {
   const old = player.q;
   if (old === 9) player.shared = choice === 'share';
+  if (old === 15) Object.assign(player, { region: 3, x: 160, y: 430 });
   if (old === 17) {
     player.decision = choice;
     home();

@@ -15,7 +15,7 @@ function weapon(kind, carved = false) {
   const handle = path('#93482c', 'M-6 24V-40H6V24Z') + oval(0, 20, 9, 7, gold);
   if (kind === 'bow')
     return (
-      line(ivory, 2, 'M-12-79V76') +
+      `<path class="string" fill="none" stroke="${ivory}" stroke-width="3" d="M-12-79V76"/>` +
       line(ink, 14, 'M-12-79Q42 1-12 76') +
       line(carved ? gold : '#cc7531', 7, 'M-12-79Q42 1-12 76') +
       (carved ? path('#44ce92', 'M-12-79 13-84 5-57Z M-12 76 16 84 6 54Z') : '') +
@@ -44,27 +44,55 @@ function weapon(kind, carved = false) {
     oval(0, -25, 7, 7, '#c52d2c')
   );
 }
-function face(skin, horn, old, style) {
-  const hair = old ? '#e4e6d3' : '#54281e';
-  const helmet = horn
-    ? path(old ? '#c16b2f' : '#46618a', 'M-52-7Q-57-61-4-60Q38-58 45-19L-19-3-31 21-55 14Z') +
-      path(gold, 'M-54-16 46-26 49-14-52-4Z') +
-      path(ivory, 'M-41-22Q-77-33-66-72Q-54-46-27-48Z M22-48Q51-53 53-75Q68-45 38-31Z') +
-      (old ? path(gold, 'M-30-39-33-81-11-62 0-90 13-65 31-80 30-42Z') : '')
-    : style === 1
-      ? path('#20725c', 'M-39 37Q-76 9-50-47L-66-70Q27-66 48-18Q-43-34-22 29Z')
+const hairColors = ['#3c2532', '#a13e24', '#ecad38'];
+const skinColors = ['#ffcf97', '#ce8254', '#80452f'];
+const coatColors = ['#cb322c', '#177959', '#7141ab', '#195ba1', '#ed8321'];
+function hairdo(index, cloth, style) {
+  const c = hairColors[index];
+  const cut = [
+    path(c, 'M-49-3Q-68-22-48-42L-57-61-27-55-39-79 4-64 23-81 19-64Q59-62 41-24L-28-12Z') +
+      line('#825262', 4, 'M-31-35-41-48M-15-41-24-60M6-39 14-57'),
+    path(c, 'M-41 7Q-69-27-35-57Q22-89 46-37L23-30Q8-57-21-19Z') +
+      repeat(4, (j) => oval(-51 - j * 4, -18 + j * 19, 13 - j, 14, c)) +
+      path(gold, 'M-76 38H-52L-55 49-73 47Z') +
+      path(c, 'M-72 47-57 49-57 79-82 68Z'),
+    path(
+      c,
+      'M-50 30Q-73 26-61 0Q-81-18-58-34Q-64-60-35-62Q-28-90-4-76Q20-91 35-65Q65-58 45-27L26-19-28-10-24 18-40 40Z',
+    ) + line('#ffe798', 5, 'M-43-42Q-28-59-19-44M-6-52Q9-68 23-52'),
+  ][index];
+  const crest =
+    style === 1
+      ? path('#a5e5bb', 'M-33-23Q-86-45-83-99L-57-80-57-62-49-71Z')
       : style === 2
-        ? path('#623e8f', 'M-56-14-38-79 13-89 0-66 40-24 59-15-40-3Z') + line(gold, 6, 'M-42-21 25-30')
-        : path('#35212a', 'M-53-11Q-68-51-37-64L-40-75Q-11-65 18-68Q42-65 35-27Z') +
-          path('#d33126', 'M-53-22 37-36 45-22-51-8Z') +
-          path(gold, 'M-7-22 3-32 13-23 4-15Z');
+        ? path('#75f9e4', 'M0-17-12-36 0-58 12-36Z')
+        : path(gold, 'M-9-24 1-35 12-25 2-16Z');
+  return cut + path(cloth, 'M-48-27 39-38 45-24-45-12Z') + crest;
+}
+function face(skin, horn, old, style, look) {
+  const hair = look ? hairColors[look.hair] : old ? '#e4e6d3' : '#54281e';
+  const helmet = look
+    ? hairdo(look.hair, coatColors[look.coat], style)
+    : horn
+      ? path(old ? '#c16b2f' : '#46618a', 'M-52-7Q-57-61-4-60Q38-58 45-19L-19-3-31 21-55 14Z') +
+        path(gold, 'M-54-16 46-26 49-14-52-4Z') +
+        path(ivory, 'M-41-22Q-77-33-66-72Q-54-46-27-48Z M22-48Q51-53 53-75Q68-45 38-31Z') +
+        (old ? path(gold, 'M-30-39-33-81-11-62 0-90 13-65 31-80 30-42Z') : '')
+      : style === 1
+        ? path('#20725c', 'M-39 37Q-76 9-50-47L-66-70Q27-66 48-18Q-43-34-22 29Z')
+        : style === 2
+          ? path('#623e8f', 'M-56-14-38-79 13-89 0-66 40-24 59-15-40-3Z') +
+            line(gold, 6, 'M-42-21 25-30')
+          : path('#35212a', 'M-53-11Q-68-51-37-64L-40-75Q-11-65 18-68Q42-65 35-27Z') +
+            path('#d33126', 'M-53-22 37-36 45-22-51-8Z') +
+            path(gold, 'M-7-22 3-32 13-23 4-15Z');
   return (
     path(hair, 'M-52 27-45 4-62 9Q-57-61-8-48L-13 30Z') +
     path(
       skin,
       'M-38-18Q-10-49 37-27L43-2 55 10 43 15 37 40Q29 53-4 43L-33 20Q-58 20-54 1Q-53-9-35-4Z',
     ) +
-    flat(path(horn ? '#397866' : '#dc7345', 'M-33 3Q-19 38 35 33Q26 57-3 41L-32 20Z')) +
+    flat(path(horn ? '#397866' : '#69211555', 'M-33 3Q-19 38 35 33Q26 57-3 41L-32 20Z')) +
     oval(31, -3, 10, 14, '#fff') +
     oval(6, 0, 15, 16, '#fff') +
     flat(oval(12, 1, 6, 9, ink) + oval(35, -2, 5, 8, ink) + oval(14, -3, 2, 3, 'white')) +
@@ -81,9 +109,9 @@ function face(skin, horn, old, style) {
     helmet
   );
 }
-function person(style, gear, horn = false, old = false) {
-  const skin = horn ? '#79c37c' : '#ffb16b',
-    cloth = horn ? (old ? '#962f2a' : '#384b85') : ['#c73028', '#208060', '#6c42a0'][style];
+function person(style, gear, horn = false, old = false, look = horn ? null : player.look) {
+  const skin = horn ? '#79c37c' : skinColors[look.skin],
+    cloth = horn ? (old ? '#962f2a' : '#384b85') : coatColors[look.coat];
   const armor = horn || gear[1] !== 1,
     metal = old || gear[1] === 7 ? '#d58437' : '#729bb3';
   const kind = horn
@@ -111,8 +139,10 @@ function person(style, gear, horn = false, old = false) {
   const shield = at(
     0,
     0,
-    oval(0, 0, 34, 48, armor ? metal : '#a64429') +
-      oval(0, 0, 26, 38, cloth) +
+    (gear[1] === 4
+      ? path('#afe5ee', 'M-43-44 0-65 43-44 38 21 0 66-38 21Z') +
+        path('#245078', 'M-32-37 0-51 32-37 27 16 0 48-27 16Z')
+      : oval(0, 0, 34, 48, armor ? metal : '#a64429') + oval(0, 0, 26, 38, cloth)) +
       path(gold, 'M0-31 8-9 23 0 8 9 0 31-8 9-23 0-8-9Z') +
       oval(0, 0, 9, 11, ivory),
   );
@@ -157,7 +187,10 @@ function person(style, gear, horn = false, old = false) {
                   ? path(ivory, 'M-8-7H11Q10 10-10 23Q-4 8-8-7Z')
                   : line('#81ae48', 6, 'M0 0-5 14M0 0 7 11'),
             )) +
-        at(1, -187, joint('head', face(skin, horn, old, style))) +
+        at(1, -187, joint('head', face(skin, horn, old, style, look))) +
+        (!horn
+          ? `<g class="rear" display="none">${path(cloth, 'M-48-141Q-9-160 39-139L58-48Q0-17-61-48Z') + line(gold, 6, 'M-49-55 0-45 47-55') + oval(0, -182, 50, 53, hairColors[look.hair]) + at(0, -183, hairdo(look.hair, cloth, style))}</g><g class="front" display="none">${at(0, -187, oval(0, 0, 45, 48, skin) + [-18, 18].map((x) => oval(x, 2, 12, 15, ivory) + oval(x, 5, 5, 8, ink)).join('') + path(hairColors[look.hair], 'M0 20Q-11 13-27 28Q-7 34 0 27Q7 34 27 28Q11 13 0 20Z') + hairdo(look.hair, cloth, style))}</g>`
+          : '') +
         at(
           -27,
           -130,
