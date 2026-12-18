@@ -1,6 +1,6 @@
 # Arena din Lumea de Dincolo — Jurământul celor Trei Clopote
 
-Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ziua de Sânziene. Clopotul a amuțit, iar Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 16 locuri de cercetat, trei indicii, șase dueluri și trei hotărâri care schimbă deznodământul.
+Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ziua de Sânziene. Clopotul a amuțit, iar Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 20 de locuri de cercetat și șase dueluri. Pe urmele omului cu glugă cenușie vei trece pe la moară, izvor, troiță și turn. Cele patru fire noi adaugă 20 de pași poveștii, printre care patru ghicitori, patru probe de memorie și patru hotărâri care se adaugă celor trei din povestea de bază.
 
 ## Pornire
 
@@ -13,18 +13,22 @@ Nu ai nevoie de Blender, extensii sau conexiune la internet ca să joci ediția 
 
 ## Primii pași
 
-Alege numele, meșteșugul, culoarea straielor, părul și tenul. Numai meșteșugul influențează lupta. Pornește în sat, caută rombul auriu și apropie-te de Toader. Poți apăsa **Spațiu** pentru a merge pe jos spre țintă și **E** pentru a vorbi. După duelul de pe pod, eliberează-l pe Luca înainte de a te întoarce la fierărie.
+Alege numele, meșteșugul, culoarea straielor, părul și tenul. Numai meșteșugul influențează lupta. Pornește în sat, caută rombul auriu și apropie-te de Toader. Poți apăsa **Spațiu** pentru a merge pe jos spre țintă și **E** pentru a vorbi. Înainte de a ajunge la pod, ajut-o pe Safta să repornească moara. După duelul de pe pod, eliberează-l pe Luca înainte de a te întoarce la fierărie.
 
 | În vale | Acțiune |
 | --- | --- |
 | WASD / săgeți | Mergi în raport cu direcția camerei. |
 | Shift | Aleargă cât te ține suflul. |
-| Q / C sau glisare cu butonul drept | Rotește camera. Rotița schimbă distanța. |
+| Trage cu mouse-ul / rotiță | Privește din orice parte, de sus ori de jos / schimbă distanța. Merge și la alegerea eroului și la echipare. |
+| Q / C · PgUp / PgDn | Rotește camera în jurul eroului / schimbă înclinarea. |
+| R / V | Adu camera în spatele eroului / ascunde sau arată interfața. |
 | Clic pe drum / Spațiu | Mergi spre locul ales / spre obiectiv. Preiei controlul cu tastele de mers. |
 | E / Enter | Vorbește, cercetează sau continuă. Alege răspunsul cu 1 ori 2 sau prin clic. |
-| M / J | Harta drumurilor / jurnalul. Alegerea unui loc pe hartă nu te teleportează. |
+| M / J | Harta ilustrată / jurnalul. Alege o destinație pe hartă sau în legendă (clic ori Tab și Enter). Eroul merge pe jos; poți roti camera și pe drum. |
 | I / F | Echipament și straie / cumpărături lângă fierărie. |
 | Esc / F2 | Pauză sau înapoi / oprește sau pornește sunetul. |
+
+**La probele de memorie**, urmărește semnele luminoase și ascultă. Când îți vine rândul, repetă șirul prin clic sau cu tastele 1–4. R repetă exemplul, H arată sau ascunde soluția. Nu ai limită de timp și poți juca fără sunet.
 
 Fiecare victorie aduce 25 de galbeni, cât costă un obiect. Sabia mărește daunele, pieptarul îți apără viața și reduce efortul la parare, iar talismanul te ajută să refaci mana. Poți scoate și pune din nou obiectele cumpărate fără să plătești.
 
@@ -47,6 +51,8 @@ Camera se mută în lateral pentru a lăsa la vedere brațele, pașii și lamele
 
 ## Salvare
 
+Salvările ediției 3D anterioare păstrează obiectivul curent și deblochează noile probe din etapele viitoare. Pentru întreaga poveste, începe cu un erou nou. Aceasta înlocuiește aventura existentă după confirmare.
+
 Există un singur loc de salvare, `user://juramant.json`. Progresul, cumpărăturile, alegerile, înfățișarea și poziția se păstrează local. Se salvează la pașii poveștii, în timpul mersului și la pauză. Un duel întrerupt se reia de la provocare. Jocul cere confirmare înainte de a înlocui aventura cu una nouă. În browser, păstrează aceeași adresă și același profil; navigarea privată sau ștergerea datelor site-ului poate pierde progresul.
 
 ## Construcție și verificare
@@ -57,6 +63,7 @@ Din dosarul `godot/`, cu Godot 4.5.1 în `PATH`:
 godot --headless --editor --import
 godot --headless -s tests/duel_test.gd
 godot --headless -s tests/test_dress.gd
+godot --headless -s folk/test_folk.gd
 for stil in 0 1 2; do godot --headless -s tests/campaign_test.gd -- "$stil"; done
 ```
 
@@ -79,8 +86,10 @@ Modelele `.glb`, panorama SVG și înregistrările WAV sunt incluse. Pentru rege
 python art/heads.py
 python art/costumes.py
 python art/village.py
+python art/landmarks.py
 python art/dusk.py
 python art/music.py
+python art/chimes.py
 ```
 
 Luptătorii folosesc încă piese rigide articulate prin cod, nu schelete cu deformarea continuă a pielii. Unitatea scenei este metrul. În arenă, +X este direcția de atac a eroului, +Y în sus și +Z spre cameră. Păstrează numele componentelor din `art/costumes.py` și verifică poziția vârfului după orice modificare a lamei. Contactele se calculează pe traiectoriile animate la 120 de pași pe secundă. Pânza și ceața sunt decorative.

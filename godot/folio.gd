@@ -99,7 +99,7 @@ func open_panel(title: String, kicker: String) -> void:
 	text(kicker.to_upper(),91,70,460,30,16,GOLD)
 	text(title,90,100,474,60,39,BONE,true)
 
-func play_hud(task: Dictionary, gold: int, pause: Callable, journal: Callable) -> void:
+func play_hud(task: Dictionary, gold: int, pause: Callable, journal: Callable, atlas: Callable) -> void:
 	clear()
 	box(22,20,469,90,Color('121022df'))
 	text(task.get('chapter','Jurământul celor Trei Clopote').to_upper(),42,29,433,26,15,GOLD)
@@ -107,6 +107,7 @@ func play_hud(task: Dictionary, gold: int, pause: Callable, journal: Callable) -
 	box(932,20,144,50)
 	text('%d galbeni'%gold,935,20,138,50,19,GOLD,true,true)
 	button('Jurnal  J',1086,20,114,journal,false,50)
+	button('Hartă  M',802,20,117,atlas,false,50)
 	button('II',1210,20,48,pause,false,50)
 	box(492,22,295,58,Color('121022da'))
 	compass=Polygon2D.new()
@@ -117,7 +118,9 @@ func play_hud(task: Dictionary, gold: int, pause: Callable, journal: Callable) -
 	info=text('',542,25,237,50,18,BONE,true)
 	box(22,639,1236,59,Color('121022df'))
 	hint=text('',39,644,1202,48,19,BONE,false,true)
-	message=text('',245,572,790,56,24,GOLD,true,true)
+	message=text('',226,569,828,51,21,GOLD,true,true)
+	message.add_theme_stylebox_override('normal',frame(Color('121022df'),Color('735041')))
+	message.hide()
 	stamina=ProgressBar.new()
 	stamina.show_percentage=false
 	stamina.add_theme_stylebox_override('background',frame(INK,Color('705436')))
@@ -126,6 +129,7 @@ func play_hud(task: Dictionary, gold: int, pause: Callable, journal: Callable) -
 	stamina.hide()
 
 func toast(value: String) -> void:
+	message.show()
 	message.text=value
 	toast_left=3.0
 
@@ -137,10 +141,10 @@ func track(valley, place: String, near: String, dt:float) -> void:
 	stamina.value=valley.sprint
 	stamina.visible=valley.sprint<99.9
 	toast_left-=dt
-	if toast_left<=0: message.text=''
+	if toast_left<=0: message.hide()
 	if not near.is_empty():
 		hint.text='E   •   %s          %s          J   •   Jurnal          M   •   Hartă'%[near,'F   •   Fierărie' if valley.nearby=='forge' else 'I   •   Echipament']
 	elif not valley.route.is_empty():
 		hint.text='Pe drum   •   WASD pentru a prelua mersul          Shift   •   Aleargă          J   •   Jurnal'
 	else:
-		hint.text='WASD   •   Mers      Shift   •   Aleargă      Q / C   •   Cameră      Spațiu   •   Urmează drumul      M   •   Hartă      I   •   Echipament'
+		hint.text='WASD · Mers      Shift · Aleargă      Mouse · Cameră      R · Recentrează      Spațiu · Urmează drumul      I · Echipament'

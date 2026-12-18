@@ -5,6 +5,7 @@ const BROOK = preload('res://landscape/brook.gdshader')
 const SKY = preload('res://landscape/sky.gdshader')
 const MIST = preload('res://landscape/mist.gdshader')
 const FORD = preload('res://landscape/ford.gdshader')
+const MILLRACE = preload('res://landscape/millrace.gdshader')
 const MIN_X := -33.0
 const MAX_X := 33.0
 const MIN_Z := -62.0
@@ -28,12 +29,15 @@ var _road_widths: PackedFloat32Array = []
 var _root: Node3D
 var _festival: Node3D
 var _celebrating := false
+var _mill_wheel: Node3D
+var mill_running := true
 
 func build(sites: Dictionary) -> void:
 	if is_instance_valid(_root):
 		remove_child(_root)
 		_root.queue_free()
 	_festival = null
+	_mill_wheel = null
 	_sites = sites.duplicate()
 	_occluders.clear()
 	_solids.clear()
@@ -50,11 +54,17 @@ func build(sites: Dictionary) -> void:
 	_bridge()
 	_village()
 	_landmarks()
+	_new_landmarks()
 	_clues()
 	_bell()
+	_zone_dressing()
 	_scatter()
 	_flush(_root)
 	_festival_lights()
+
+func _process(dt: float) -> void:
+	if mill_running and is_instance_valid(_mill_wheel):
+		_mill_wheel.rotate_object_local(Vector3.RIGHT, dt*.64)
 
 func celebrate(on: bool) -> void:
 	_celebrating = on
@@ -139,8 +149,53 @@ func _shapes() -> void:
 		blades.add_vertex(foot + s)
 		blades.add_vertex(foot * 3.2 + Vector3.UP * (.57 + .11 * j))
 	_forms = {'box': BoxMesh.new(), 'beam': _cylinder(.5, .42, 6), 'spire': _cylinder(.5, .08, 7),
-		'pine': _cylinder(.5, .018, 6), 'rock': stone, 'grass': blades.commit(),
+		'pine': _pine_bough(), 'rock': stone, 'grass': blades.commit(), 'fern': _fern_mesh(),
 		'wheel': _cylinder(.5, .5, 12), 'amber': _cylinder(.5, .34, 6)}
+
+func _facet(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ink: Color) -> void:
+	surface.set_normal((c-a).cross(b-a).normalized())
+	surface.set_color(ink)
+	surface.add_vertex(a)
+	surface.add_vertex(b)
+	surface.add_vertex(c)
+
+func _pine_bough() -> Mesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hem := PackedVector3Array()
+	var crown := PackedVector3Array()
+	for i in 12:
+		var a := TAU*i/12.0
+		var radial := Vector3(cos(a),0,sin(a))
+		var fringe := .48 + .082*sin(i*2.39) - .09*(i%2)
+		hem.append(radial*fringe + Vector3.UP*(-.38 + .117*sin(i*2.2)))
+		crown.append(radial*(.225 + .04*cos(i*1.72)) + Vector3.UP*(-.01 + .055*cos(i)))
+	for i in 12:
+		var j := (i+1)%12
+		var light := Color.WHITE.darkened(.07 + .13 * (1.0-cos(i*2.1))*.5)
+		_facet(surface,hem[i],hem[j],crown[j],light.darkened(.10))
+		_facet(surface,hem[i],crown[j],crown[i],light)
+		_facet(surface,crown[i],crown[j],Vector3(.054,.50,-.019),light.lightened(.14))
+		_facet(surface,Vector3.DOWN*.43,hem[j],hem[i],light.darkened(.21))
+	return surface.commit()
+
+func _fern_mesh() -> Mesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 6:
+		var a := 2.4*i
+		var d := Vector3(cos(a),0,sin(a))
+		var wing := Vector3(-d.z,0,d.x)
+		var last := Vector3.ZERO
+		for j in range(1,5):
+			var frac := j/4.0
+			var stalk := d*frac*.58 + Vector3.UP*(.40*sin(frac*1.96))
+			var w := .17*(1.0-frac+.12)
+			for s in [-1,1]:
+				var tip: Vector3 = stalk+wing*s*w-d*w*.42+Vector3.UP*.021
+				_facet(surface,last,stalk,tip,Color('c3d2c1') if s==1 else Color('a6bbaa'))
+			last = stalk
+	return surface.commit()
 
 func _put(shape: String, p: Vector3, size: Vector3, tint: String, yaw := 0.0, pitch := 0.0, shadow := false) -> void:
 	_piece(shape, Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0)).scaled_local(size), p), tint, shadow)
@@ -177,7 +232,7 @@ func _flush(parent: Node3D) -> void:
 			batch.set_instance_color(i, entries[i][1])
 		var item := MultiMeshInstance3D.new()
 		item.multimesh = batch
-		item.material_override = glow if shape == 'amber' else (grass if shape == 'grass' else paint)
+		item.material_override = glow if shape == 'amber' else (grass if shape in ['grass','fern'] else paint)
 		if not key.ends_with('+'):
 			item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(item)
@@ -268,6 +323,20 @@ func _road_network() -> void:
 	_road([Vector2(0,-31), Vector2(-2.6,-31.9), Vector2(-5,-33)], 1.03)
 	_road([Vector2(.1,-29), Vector2(2.7,-29.6), Vector2(5,-32)], 1.06)
 	_road([Vector2(.6,-37), Vector2(4.4,-38.7), Vector2(9,-41)], .94)
+	for branch in [
+		['mill', [Vector2(-5.4,2.7),Vector2(-9.8,3.8),Vector2(-13.3,4.0),Vector2(-16.9,3.1)], 1.07],
+		['spring', [Vector2(.2,-20.3),Vector2(4.6,-21.6),Vector2(8.7,-23.6),Vector2(13.6,-23.9),Vector2(17.5,-22.3)], .98],
+		['shrine', [Vector2(-5.9,-24),Vector2(-10.2,-26),Vector2(-14.6,-29.4),Vector2(-17.1,-30.8)], .93],
+		['watch', [Vector2(0,-47.7),Vector2(4,-48.9),Vector2(8.6,-49.4),Vector2(13.7,-50.5)], .96],
+	]:
+		if _sites.has(branch[0]):
+			var points: Array[Vector2] = []
+			points.assign(branch[1])
+			var p := _site(branch[0])
+			points.append(Vector2(p.x,p.z))
+			var door_x := -1.32 if branch[0]=='mill' else (-2.20 if branch[0]=='shrine' else 0.0)
+			points.append(Vector2(p.x+door_x,p.z-2.65))
+			_road(points, branch[2])
 
 func _road(points: Array[Vector2], width: float) -> void:
 	var line := Curve2D.new()
@@ -428,7 +497,7 @@ func _village() -> void:
 	_fence([Vector3(-19,0,5),Vector3(-14.6,0,7.4),Vector3(-10.2,0,7.7),Vector3(-5.3,0,8.5)])
 	_fence([Vector3(5.2,0,8.5),Vector3(10,0,8.53),Vector3(14,0,7.23),Vector3(19,0,7.4)])
 	_fence([Vector3(15,0,-18.2),Vector3(16,0,-14.5),Vector3(17.2,0,-12.1),Vector3(21,0,-11.7)])
-	for p in [Vector3(-13,0,5.9), Vector3(-16,0,1.0), Vector3(14,0,6), Vector3(19,0,-2), Vector3(-12,0,-24.3)]:
+	for p in [Vector3(-13,0,5.9), Vector3(-15,0,1.0), Vector3(14,0,6), Vector3(19,0,-2), Vector3(-12,0,-24.3)]:
 		_haystack(p)
 
 func _building(kind: String, p: Vector3) -> void:
@@ -515,6 +584,7 @@ func _landmarks() -> void:
 		var h := _rng.randf_range(1.4,4.35)
 		_put('rock',p+Vector3.UP*h*.34,Vector3(2.05,h,1.93),_slate(),i*.41,.12*sin(i),true)
 		_solid(p,1.46,1.49)
+		_occluders.append(Rect2(p.x-1.26,p.z-1.26,2.52,2.52))
 	_north_gate()
 	_throne()
 
@@ -573,6 +643,149 @@ func _throne() -> void:
 		var h := .91+.39*(i%4)
 		_put('spire',post+Vector3.UP*h*.5,Vector3(.64,h,.53),_slate(),.19*i,.11*sin(i),true)
 		_solid(post,.6,.51)
+
+func _new_landmarks() -> void:
+	for kind in ['mill','spring','shrine','watch']:
+		if not _sites.has(kind):
+			continue
+		var site := _site(kind)
+		# The shrine sits a little west to leave the nest's approach unobstructed.
+		var p := site + Vector3(-2.20 if kind == 'shrine' else 0.0,0,-4.8)
+		var path := 'res://art/landmarks/%s.glb' % kind
+		var landmark: Node3D
+		if ResourceLoader.exists(path,'PackedScene'):
+			var asset := load(path) as PackedScene
+			landmark = asset.instantiate() as Node3D
+			landmark.position = p
+			landmark.scale.z *= .85
+			_root.add_child(landmark)
+		else:
+			var h := 4.1 if kind == 'watch' else (2.6 if kind == 'mill' else 1.1)
+			var body := p + Vector3.LEFT * (1.24 if kind == 'mill' else 0.0)
+			var width := 2.88 if kind == 'mill' else 3.9
+			_put('box',body+Vector3.UP*h*.5,Vector3(width,h,3.0),'515264' if kind in ['shrine','watch'] else '6b5b54',0,0,true)
+			_put('spire',body+Vector3.UP*(h+.42),Vector3(width+1.04,.95,4.6),'494454',PI/4,0,true)
+		# 6 x 5 m at 85% depth leaves the interaction radius in front clear.
+		_solid(p,6.0,4.25)
+		_occluders.append(Rect2(p.x-3.13,p.z-2.27,6.26,4.54))
+		match kind:
+			'mill': _mill(p,landmark)
+			'spring': _spring(p,site)
+			'shrine': _shrine(p,site)
+			'watch': _watch(p,site)
+
+func _mill(p: Vector3, landmark: Node3D) -> void:
+	if is_instance_valid(landmark):
+		_mill_wheel = landmark.find_child('MillWheel',true,false) as Node3D
+	if not is_instance_valid(_mill_wheel):
+		_mill_wheel = _fallback_wheel(p+Vector3(1.55,1.50,.425))
+		_mill_wheel.rotation.y = deg_to_rad(-34.0)
+	var hub := to_local(_mill_wheel.global_position)
+	var water := SurfaceTool.new()
+	water.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var start := hub.z+1.18
+	var finish := minf(hub.z-.90,_waterline(hub.x)+_waterwidth(hub.x)-.27)
+	for i in 12:
+		for step in [Vector2i(0,0),Vector2i(1,0),Vector2i(0,1),Vector2i(1,0),Vector2i(1,1),Vector2i(0,1)]:
+			var t: float = (i+step.y)/12.0
+			var z := lerpf(start,finish,t)
+			var width := .75 + .57 * sin(PI*t)
+			var x: float = hub.x + (step.x*2-1)*width+.22*sin(t*4.3)
+			var y := .022 + .09*sin(PI*t) - .55*smoothstep(.82,1.0,t)
+			water.set_uv(Vector2(step.x,t))
+			water.set_normal(Vector3.UP)
+			water.add_vertex(Vector3(x,y,z))
+	_show(water.commit(),_shaded(MILLRACE))
+	for i in 5:
+		var t := (i+.5)/5.0
+		var q := Vector3(hub.x+.22*sin(t*4.3),0,lerpf(start,finish,t))
+		var w := .60+.42*sin(PI*t)
+		if not _near_site(q,3.75):
+			_solid(q,2.0*w,absf(start-finish)/5.0)
+		for s in [-1,1]:
+			var rim := q+Vector3(s*(w+.25),.07,0)
+			_put('rock',rim,Vector3(.55,.23,.69),_slate(),i*.28)
+			_put('grass',rim+Vector3(0,0,.28),Vector3(.58,.93,.58),'7a8050',i*.43)
+	for i in 3:
+		var bag := p+Vector3(-3.2-.34*(i%2),.21,1.46+i*.45)
+		_put('rock',bag,Vector3(.61,.47,.51),'a58c64',i*.88)
+		_put('rock',bag+Vector3.UP*.22,Vector3(.14,.08,.14),'765c42')
+	_lamp(p+Vector3(-3.47,0,2.66),true)
+
+func _fallback_wheel(p: Vector3) -> Node3D:
+	var hub := Node3D.new()
+	hub.name = 'MillWheel'
+	hub.position = p
+	_root.add_child(hub)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color('765d48')
+	paint.roughness = .92
+	var lip := TorusMesh.new()
+	lip.inner_radius = 1.06
+	lip.outer_radius = 1.28
+	lip.rings = 24
+	lip.ring_segments = 8
+	var rims := MultiMesh.new()
+	rims.transform_format = MultiMesh.TRANSFORM_3D
+	rims.mesh = lip
+	rims.instance_count = 2
+	for i in 2:
+		rims.set_instance_transform(i,Transform3D(Basis(Vector3.BACK,PI/2),Vector3((i-.5)*.51,0,0)))
+	var treads := MultiMesh.new()
+	treads.transform_format = MultiMesh.TRANSFORM_3D
+	treads.mesh = BoxMesh.new()
+	treads.instance_count = 26
+	for i in 26:
+		var a := TAU * float(i%20)/20.0 if i<20 else TAU * float(i-20)/6.0
+		var spin := Basis(Vector3.RIGHT,a)
+		var size := Vector3(.66,.20,.27) if i<20 else Vector3(.21,1.20,.12)
+		treads.set_instance_transform(i,Transform3D(spin.scaled_local(size),spin*Vector3(0,1.14 if i<20 else .60,0)))
+	for batch in [rims,treads]:
+		var item := MultiMeshInstance3D.new()
+		item.multimesh = batch
+		item.material_override = paint
+		hub.add_child(item)
+	return hub
+
+func _spring(p: Vector3, site: Vector3) -> void:
+	for side in [-1,1]:
+		var planter := p+Vector3(side*3.4,0,1.72)
+		_put('rock',planter+Vector3.UP*.20,Vector3(.70,.40,.73),'6c796d',side*.8)
+		for i in 6:
+			var leaf := planter+Vector3(.60*sin(i*2.31),0,.68*cos(i*2.31))
+			_put('fern',leaf,Vector3(.86,.95,.86),'6f9a77',i*.61)
+	for i in 7:
+		var tile := site+Vector3(.34*sin(i*.80),.022,-.35-i*.35)
+		_put('rock',tile,Vector3(.89,.083,.32),'838287',i*.22)
+	for q in [p+Vector3(2.94,0,2.45),p+Vector3(3.48,0,2.82)]:
+		_put('rock',q+Vector3.UP*.24,Vector3(.35,.52,.36),'9e694a')
+		_put('beam',q+Vector3.UP*.476,Vector3(.20,.10,.20),'ac805d')
+	_lamp(p+Vector3(-3.58,0,2.68),true)
+
+func _shrine(p: Vector3, site: Vector3) -> void:
+	for side in [-1,1]:
+		var q := site+Vector3(side*2.95,0,-2.14)
+		_put('rock',q+Vector3.UP*.22,Vector3(.88,.45,.69),'716671',side*.46)
+		for i in 4:
+			var base := q+Vector3((i-1.5)*.15,.42,.07*sin(i))
+			_put('beam',base+Vector3.UP*.082,Vector3(.046,.16,.046),'e6c6a0')
+			_put('amber',base+Vector3.UP*.182,Vector3(.036,.071,.036),'ffbb6e')
+	var cloth := p+Vector3(-3.38,0,1.42)
+	_timber(cloth,cloth+Vector3.UP*2.46,.096,'58433e')
+	for i in 3:
+		var tip := cloth+Vector3(.64,.07*sin(i)-.03,0)+Vector3.UP*(2.19-i*.26)
+		_timber(tip-Vector3.RIGHT*.63,tip,.093,['ad5748','b79662','805678'][i],false,'box')
+
+func _watch(p: Vector3, site: Vector3) -> void:
+	for side in [-1,1]:
+		var q := site+Vector3(side*3.25,0,-2.21)
+		_put('box',q+Vector3.UP*.18,Vector3(.77,.37,.69),'504c62',.17,0,true)
+		_put('spire',q+Vector3.UP*.61,Vector3(.48,.62,.47),'63586b',.37,0,true)
+		_put('amber',q+Vector3.UP*.96,Vector3(.21,.045,.21),'9fb6da')
+	for i in 4:
+		var q := p+Vector3(3.52+(i%2)*.40,0,-.7+i*.59)
+		_put('beam',q+Vector3.UP*.48,Vector3(.21,.96,.20),'51475a',i*.43,.24)
+		_put('rock',q+Vector3.UP*.09,Vector3(.65,.23,.49),'525066',i*.52)
 
 func _clues() -> void:
 	if _sites.has('ruts'):
@@ -698,6 +911,53 @@ func _festival_lights() -> void:
 	_flush(_festival)
 	celebrate(_celebrating)
 
+func _zone_dressing() -> void:
+	var well := Vector3(-4.81,0,9.43)
+	for course in 2:
+		for i in 12:
+			var a := TAU*(i+.48*course)/12.0
+			var q := well+Vector3(cos(a)*.62,.14+course*.22,sin(a)*.62)
+			_put('box',q,Vector3(.32,.213,.25),_slate(),-a-PI/2,0,true)
+	_put('wheel',well+Vector3.UP*.18,Vector3(.99,.06,.99),'365257')
+	_timber(well+Vector3(-.69,.06,0),well+Vector3(-.69,1.52,0),.121,'674a39',true,'box')
+	_timber(well+Vector3(.69,.06,0),well+Vector3(.69,1.52,0),.121,'674a39',true,'box')
+	_timber(well+Vector3(-.79,1.50,0),well+Vector3(.79,1.50,0),.115,'77583d',true,'box')
+	_timber(well+Vector3(0,1.46,0),well+Vector3(0,.63,0),.028,'bc9867')
+	_put('beam',well+Vector3.UP*.60,Vector3(.28,.29,.28),'826450')
+	_solid(well,1.59,1.59)
+	# Burnished reed banks, clustered undergrowth, and silvered herbs past the gate.
+	for i in 230:
+		var x := _rng.randf_range(-32.8,32.8)
+		var z := _rng.randf_range(-61.7,13.8)
+		if i<64:
+			z = _waterline(x) + (1.0 if i%2 else -1.0)*_rng.randf_range(1.95,2.60)
+		var p := Vector3(x,0,z)
+		if not can_stand(p) or _near_site(p,2.78) or _on_road(p,.31):
+			continue
+		for j in 3:
+			var q := p+Vector3(.40*sin(i*.27+j*2.39),0,.41*cos(i*.27+j*2.39))
+			var s := _rng.randf_range(.45,.94)
+			var ink: String = ['687b5d','789268','697e67'][j] if z>-43 else ['78849a','6b7b8e','869093'][j]
+			_put('fern',q,Vector3(s,s,s),ink,j*2.39+i*.32)
+			if i<64 and j!=0:
+				var stalk := q+Vector3(.034,.65*s,.042)
+				_timber(q,stalk,.024,'7e8156')
+				_timber(stalk-Vector3.UP*.11,stalk+Vector3.UP*.035,.052,'ac9269')
+	var haze := _shaded(MIST)
+	for i in 3:
+		var sheet := PlaneMesh.new()
+		sheet.size = Vector2(18.5-i*2.2,3.8)
+		_show(sheet,haze,Vector3((i-1)*7.0,.38+i*.09,-51.8-i*3.23))
+	for side in [-1,1]:
+		for i in 4:
+			var q := Vector3(side*(4.25 + .54*sin(i*2.14)),0,-48.9-i*2.48)
+			if _near_site(q,3.42) or _on_road(q,.55) or not can_stand(q):
+				continue
+			var h := .55+.21*i
+			_put('spire',q+Vector3.UP*h*.5,Vector3(.53,h,.55),_slate(),.51*i,.21*sin(i+side),true)
+			_put('amber',q+Vector3.UP*h*.82+Vector3.BACK*.13,Vector3(.083,.18,.061),'83b6c4')
+			_solid(q,.48,.48)
+
 func _scatter() -> void:
 	for i in 428:
 		var p := Vector3(_rng.randf_range(-42,42),0,_rng.randf_range(-73,22))
@@ -712,7 +972,7 @@ func _scatter() -> void:
 			# Keep the approach to the judge and forge clear of foreground conifers.
 			if absf(p.x)<9 and p.z>0:
 				p.x=signf(p.x)*(13.5+absf(p.x))
-				if not can_stand(p): continue
+				if not can_stand(p) or _near_site(p,3.35) or _on_road(p,1.36): continue
 			_tree(p,s,i)
 			_solid(p,s*.51,s*.51)
 			_occluders.append(Rect2(p.x-s,p.z-s,2*s,2*s))
@@ -773,4 +1033,4 @@ func _tree(p: Vector3, scale: float, seed: int) -> void:
 			var cp := p+Vector3.UP*h*(.43+i*.163)+lean*(i*.24)
 			var w := (2.38-i*.46)*scale
 			var c: String = ['333d49','3c4855','48545f','54606a'][i] if p.z < -34 else ['354a48','3d5650','486252','526b58'][i]
-			_put('pine',cp,Vector3(w,h*.44,w*.94),c,a+i*.27,.045*sin(i+a),true)
+			_put('pine',cp,Vector3(w,h*.44,w*.94),c,a+i*.61,.075*sin(i+a),true)

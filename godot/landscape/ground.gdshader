@@ -23,11 +23,16 @@ void fragment() {
 	float north = smoothstep(25.0, 52.0, -p.y);
 	vec3 meadow = mix(vec3(0.064, 0.125, 0.099), vec3(0.222, 0.243, 0.104), basin);
 	vec3 heath = mix(vec3(0.072, 0.091, 0.128), vec3(0.153, 0.156, 0.204), basin);
-	vec3 soil = mix(meadow, heath, north * 0.92) * (0.68 + 0.52 * brush + 0.13 * grain);
+	float moor = smoothstep(44.0, 51.5, -p.y);
+	float veins = noise(p * vec2(0.27, 0.83) + vec2(brush * 0.7));
+	vec3 silver = mix(vec3(0.073, 0.088, 0.151), vec3(0.155, 0.187, 0.221), veins);
+	vec3 soil = mix(mix(meadow, heath, north * 0.92), silver, moor * 0.78);
+	soil *= 0.68 + 0.52 * brush + 0.13 * grain;
 	vec2 path = texture(routes, (p - vec2(-33.0, -62.0)) / vec2(66.0, 76.0)).rg;
 	float edge = smoothstep(0.04, 0.63, path.r + (brush - 0.5) * 0.29);
 	float rut = (1.0 - smoothstep(0.035, 0.13, abs(path.g - 0.47))) * 0.18;
 	vec3 clay = mix(vec3(0.294, 0.203, 0.132), vec3(0.205, 0.189, 0.191), north);
+	clay = mix(clay, vec3(0.167, 0.165, 0.201) + vec3(0.046, 0.046, 0.050) * veins, moor * 0.64);
 	clay *= 0.77 + 0.35 * brush + 0.11 * grain - rut;
 	float gravel = smoothstep(0.69, 0.86, grain) * smoothstep(0.42, 0.69, brush);
 	clay += gravel * vec3(0.063, 0.052, 0.034);

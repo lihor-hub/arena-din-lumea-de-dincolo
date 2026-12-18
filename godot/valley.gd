@@ -20,8 +20,14 @@ var trail := AStarGrid2D.new()
 var route: Array[Vector3] = []
 var goal := ''
 var nearby := ''
+const DEFAULT_PITCH := .29
 var yaw := 0.0
+var face_route := false
+var pitch := DEFAULT_PITCH
 var zoom := 5.2
+var portrait_yaw := 0.0
+var portrait_pitch := .054
+var portrait_zoom := 3.15
 var boom_length := 5.2
 var seconds := 0.0
 var active := false
@@ -44,10 +50,12 @@ func build(journey: Journey) -> void:
 	lens.near=.08
 	lens.far=195
 	lens.current=true
-	for id in ['toader','forge','manor','fort','ilinca']:
+	for id in ['toader','forge','manor','fort','ilinca','mill','spring','shrine','watch']:
 		_add_person(id,Journey.SITES[id]+Vector3(0,0,-.7))
 	_add_person('luca',Journey.SITES.forge+Vector3(-1.25,0,-.35))
 	_add_person('villager',Vector3(-2.2,0,6.6))
+	_add_person('ionut',Journey.SITES.mill+Vector3(0,0,-.7))
+	_add_person('costea',Journey.SITES.manor+Vector3(0,0,-.7))
 	_add_person('child',Vector3(2.4,0,5))
 	add_child(marker)
 	for i in 4:
@@ -70,8 +78,17 @@ func _add_person(id: String, p: Vector3) -> void:
 func set_task(journey: Journey) -> void:
 	var q: int = journey.data.q
 	goal=journey.goal()
+	ground.mill_running=q>1 or (q==1 and journey.data.arc>=2)
 	show_marker=not journey.task().is_empty()
 	marker.visible=show_marker and not portrait
+	var speaker:String=journey.task().get('speaker','')
+	villagers.ionut.visible=speaker.begins_with('Ionuț')
+	villagers.mill.visible=not villagers.ionut.visible
+	villagers.costea.visible=speaker=='Vătaful Costea'
+	if villagers.costea.visible: villagers.costea.position=Journey.SITES[goal]+Vector3(0,0,-.7)
+	var groom:=speaker=='Grăjdarul conacului'
+	villagers.manor.visible=not groom and not (villagers.costea.visible and goal=='manor')
+	villagers.villager.position=Journey.SITES.manor+Vector3(0,0,-.7) if groom else Vector3(-2.2,0,6.6)
 	villagers.luca.visible=q>=2
 	villagers.luca.position = Journey.SITES.bridge+Vector3(-.9,0,-.4) if q==2 else Journey.SITES.forge+Vector3(-1.25,0,-.35)
 	villagers.ilinca.position=Journey.SITES.ilinca+Vector3(0,0,-.7)
@@ -95,22 +112,51 @@ func set_task(journey: Journey) -> void:
 			guardian.attacks_enabled=false
 			Bestiary.dress(guardian,boss,null)
 	route.clear()
+	face_route=false
 	_navigate(false)
 
 func set_portrait(on: bool) -> void:
 	portrait=on
 	marker.visible=show_marker and not on
 	if on:
+		portrait_yaw=0
+		portrait_pitch=.054
+		portrait_zoom=3.15
 		hero.position=Journey.START
 		hero.rotation.y=-1.05
 	else:
 		hero.rotation.y=PI/2
 	_update_camera(1)
 
+func orbit(delta: Vector2) -> void:
+	face_route=false
+	if portrait:
+		portrait_yaw=wrapf(portrait_yaw-delta.x,-PI,PI)
+		portrait_pitch=clampf(portrait_pitch+delta.y,-.2,.72)
+	else:
+		yaw=wrapf(yaw-delta.x,-PI,PI)
+		pitch=clampf(pitch+delta.y,-.105,.98)
+
+func dolly(amount:float) -> void:
+	if portrait: portrait_zoom=clampf(portrait_zoom+amount*.5,1.45,3.83)
+	else: zoom=clampf(zoom+amount,2.7,9)
+
+func recenter() -> void:
+	face_route=false
+	if portrait:
+		portrait_yaw=0
+		portrait_pitch=.054
+		portrait_zoom=3.15
+	else:
+		yaw=hero.rotation.y-PI/2
+		pitch=DEFAULT_PITCH
+		zoom=5.2
+
 func _process(dt: float) -> void:
 	seconds+=dt
 	if portrait:
 		hero.walk(Vector3.ZERO,dt)
+		_update_camera(dt)
 		return
 	marker.position=Journey.SITES[goal]+Vector3(0,2.77+.09*sin(seconds*3),0)
 	marker.rotation.y=yaw+.28*sin(seconds*2)
@@ -120,34 +166,41 @@ func _process(dt: float) -> void:
 		guardian.guard_lift=move_toward(guardian.guard_lift,1 if offset.length()<4 else 0,dt*2)
 		guardian.pose(dt)
 	if not active: return
+	if face_route:
+		var delta:=hero.position-destination
+		if delta.length_squared()>2:
+			yaw=lerp_angle(yaw,atan2(delta.x,delta.z),1-exp(-4*dt))
+		face_route=not route.is_empty()
 	_update_camera(dt)
 
 func _update_camera(dt: float) -> void:
 	var p := hero.position
 	if portrait:
-		lens.position=p+Vector3(.32,1.26,3.15)
-		lens.look_at(p+Vector3(-1.12,1.09,0))
+		var focus := p+Vector3.UP*lerpf(1.09,1.55,clampf((3.15-portrait_zoom)/1.7,0,1))
+		var arm := Vector3(.10,sin(portrait_pitch),cos(portrait_pitch)).rotated(Vector3.UP,portrait_yaw)
+		lens.position=focus+arm*portrait_zoom
+		lens.look_at(focus+Vector3.LEFT.rotated(Vector3.UP,portrait_yaw)*portrait_zoom*.355)
 		return
 	var boom := Vector3(sin(yaw),0,cos(yaw))
-	var distance := zoom
+	var distance := zoom*cos(pitch)
 	# Retract immediately at walls, then ease back out. Tilt from above in tight corners.
-	for i in range(1,ceili(zoom*4)+1):
+	for i in range(1,ceili(distance*4)+1):
 		if not ground.clear_view(p+boom*(i*.25)):
 			distance=maxf(.06,i*.25-.48)
 			break
 	boom_length=minf(distance,lerpf(boom_length,distance,minf(dt*5,1)))
-	var tight := 1.0-smoothstep(.15,3.8,boom_length)
-	lens.position=p+boom*boom_length+Vector3.UP*(2.76+tight*1.1)
-	lens.look_at(p+Vector3.UP*1.22-boom*lerpf(.85,.12,tight))
+	var tight := 1.0-smoothstep(.1,2.65,boom_length)
+	var height := lerpf(1.21+zoom*sin(pitch),maxf(3.9,1.21+zoom*sin(pitch)),tight)
+	lens.position=p+boom*boom_length+Vector3.UP*height
+	lens.look_at(p+Vector3.UP*1.18-boom*lerpf(.72,.12,tight))
 
 func _physics_process(dt: float) -> void:
 	if not active or portrait: return
-	var turn := int(Input.is_key_pressed(KEY_Q))-int(Input.is_key_pressed(KEY_C))
-	yaw+=turn*dt*2.35
 	var dx := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	var dz := int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
 	var direction := Vector3(dx,0,dz).normalized().rotated(Vector3.UP,yaw)
 	if direction!=Vector3.ZERO:
+		face_route=false
 		route.clear()
 	elif not route.is_empty():
 		while not route.is_empty() and hero.position.distance_to(route.front())<.12: route.pop_front()
@@ -195,8 +248,9 @@ func _navigate(allow_arrival: bool) -> void:
 		if destination==Journey.SITES[goal]: route.clear()
 		arrival.emit()
 
-func plot(end: Vector3) -> bool:
+func plot(end: Vector3, follow:=false) -> bool:
 	if not ground.can_stand(end): return false
+	face_route=follow
 	if trail.region!=AREA:
 		trail.region=AREA
 		trail.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -222,10 +276,20 @@ func plot(end: Vector3) -> bool:
 	return not route.is_empty()
 
 func click(screen: Vector2) -> void:
+	if marker.visible and not lens.is_position_behind(marker.position) and lens.unproject_position(marker.position).distance_to(screen)<32:
+		plot(Journey.SITES[goal])
+		return
+	var nearest: String=''
+	var radius:=43.0
 	for id in Journey.SITES:
 		var point: Vector3 = Journey.SITES[id]+Vector3.UP
-		if not lens.is_position_behind(point) and lens.unproject_position(point).distance_to(screen)<43:
-			plot(Journey.SITES[id])
-			return
+		if lens.is_position_behind(point): continue
+		var distance:=lens.unproject_position(point).distance_to(screen)
+		if distance<radius:
+			radius=distance
+			nearest=id
+	if not nearest.is_empty():
+		plot(Journey.SITES[nearest])
+		return
 	var target = Plane(Vector3.UP,0).intersects_ray(lens.project_ray_origin(screen),lens.project_ray_normal(screen))
 	if target!=null: plot(target)

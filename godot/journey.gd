@@ -1,9 +1,11 @@
 extends RefCounted
 
 const Tale = preload('res://tale.gd')
+const Threads = preload('res://threads.gd')
 const Outfit = preload('res://outfit.gd')
 const SLOT := 'user://juramant.json'
 const SITES := {
+	'mill':Vector3(-19,0,1), 'spring':Vector3(20,0,-22), 'shrine':Vector3(-19,0,-31), 'watch':Vector3(17,0,-51),
 	'square':Vector3(0,0,6), 'toader':Vector3(-6,0,2), 'forge':Vector3(7,0,2),
 	'bridge':Vector3(0,0,-7), 'grave':Vector3(-12,0,-14), 'manor':Vector3(11,0,-15),
 	'cart':Vector3(-6,0,-24), 'fort':Vector3(5,0,-32), 'ilinca':Vector3(-5,0,-33),
@@ -11,6 +13,7 @@ const SITES := {
 	'throne':Vector3(0,0,-57), 'ruts':Vector3(1,0,-20), 'plume':Vector3(-9,0,-36), 'ford':Vector3(0,0,-52)
 }
 const PLACES := {
+	'mill':'Moara din luncă', 'spring':'Izvorul Tămăduirii', 'shrine':'Troița din munte', 'watch':'Turnul de veghe',
 	'square':'Piața satului', 'toader':'Judele Toader', 'forge':'Fierăria lui Manea',
 	'bridge':'Podul de Piatră', 'grave':'Cimitirul', 'manor':'Conacul lui Radu',
 	'cart':'Carul din codru', 'fort':'Cetatea lui Mircea', 'ilinca':'Ilinca',
@@ -25,12 +28,19 @@ func _init() -> void:
 
 func create(hero_name: String, style: int, coat: int) -> void:
 	data = {'name':hero_name.strip_edges().left(20), 'style':style, 'coat':coat, 'q':0,
-		'hair':0, 'skin':0, 'clue':false, 'gold':0, 'owned':0, 'weapon':0, 'armor':0, 'charm':0, 'choices':{}, 'x':START.x,'z':START.z}
+		'arc':0, 'decisions':{}, 'hair':0, 'skin':0, 'clue':false, 'gold':0, 'owned':0, 'weapon':0, 'armor':0, 'charm':0, 'choices':{}, 'x':START.x,'z':START.z}
 	if data.name.is_empty(): data.name = 'Toma'
 
+func in_arc() -> bool:
+	return Threads.ARCS.has(data.q) and data.arc<Threads.ARCS[data.q].size()
+
 func task() -> Dictionary:
+	if in_arc():
+		var step := Threads.adapt(Threads.ARCS[data.q][data.arc],data.decisions)
+		step.chapter=Tale.STEPS[data.q].chapter
+		return step
 	if not data.clue and Tale.CLUES.has(data.q): return Tale.CLUES[data.q]
-	return Tale.STEPS[data.q] if data.q<Tale.STEPS.size() else {}
+	return Threads.adapt(Tale.STEPS[data.q],data.decisions) if data.q<Tale.STEPS.size() else {}
 
 func goal() -> String:
 	return task().get('at','square')
@@ -38,6 +48,13 @@ func goal() -> String:
 func advance(answer := 0) -> void:
 	var step := task()
 	if step.is_empty(): return
+	if in_arc():
+		if step.has('correct'):
+			if step.correct!=answer: return
+		elif step.has('choices'): data.decisions[str(data.q)]=answer
+		data.arc+=1
+		return
+	data.arc=0
 	if step.has('correct'):
 		data.clue=step.correct==answer
 		return
@@ -85,6 +102,19 @@ static func valid(d: Dictionary) -> bool:
 		if int(d[key])!=d[key] or d[key]<0: return false
 		d[key] = int(d[key])
 	if d.q>Tale.STEPS.size() or d.style>=Outfit.STYLES.size() or d.coat>=Outfit.COATS.size() or d.owned>7: return false
+	# Previous saves keep their current objective; later chapters still open the new paths.
+	var length: int=Threads.ARCS.get(d.q,[]).size()
+	if not d.has('arc') and not d.has('decisions'):
+		d.arc=length
+		d.decisions={}
+	if not d.get('decisions') is Dictionary or typeof(d.get('arc')) not in [TYPE_INT,TYPE_FLOAT]: return false
+	if d.arc<0 or d.arc>length or int(d.arc)!=d.arc: return false
+	d.arc=int(d.arc)
+	for key in d.decisions:
+		var v=d.decisions[key]
+		if not key in ['1','6','10','15'] or int(key)>d.q: return false
+		if typeof(v) not in [TYPE_INT,TYPE_FLOAT] or (v!=0 and v!=1): return false
+		d.decisions[key]=int(v)
 	if d.hair>=Outfit.HAIR.size() or d.skin>=Outfit.SKIN.size(): return false
 	if d.clue and not Tale.CLUES.has(d.q): return false
 	if absf(d.x)>33 or d.z< -62 or d.z>14: return false

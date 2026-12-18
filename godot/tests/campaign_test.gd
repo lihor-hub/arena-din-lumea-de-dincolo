@@ -29,13 +29,66 @@ func run() -> void:
 	game._feature('hair')
 	game._feature('skin')
 	game._cycle_coat(2)
+	var valley:=game.valley
+	var front:=valley.lens.position
+	valley.orbit(Vector2(PI,.15))
+	valley._update_camera(1)
+	check(valley.lens.position.distance_to(front)>5,'portrait rear view')
 	game._begin()
-	game.valley.set_physics_process(false)
+	valley.set_physics_process(false)
+	valley.orbit(Vector2(PI,.25))
+	valley.dolly(-1)
+	valley._update_camera(1)
+	check(valley.lens.position.z<valley.hero.position.z and valley.lens.position.y>3,'orbit and pitch')
+	valley.recenter()
+	valley._process(1)
+	valley.click(valley.lens.unproject_position(valley.marker.position))
+	check(valley.destination==Journey.SITES.toader and not valley.route.is_empty(),'click visible objective')
+	var remaining:=valley.route.size()
+	game._map()
+	game._walk()
+	check(valley.route.size()==remaining,'map keeps active route')
 	var play := game.story
 	var restored := Journey.new()
 	check(not play.equip(0,true),'insufficient gold')
 	for q in Tale.STEPS.size():
 		if not check(play.data.q==q,'progress at '+str(q)): break
+		if play.in_arc():
+			var legacy:=play.data.duplicate(true)
+			legacy.erase('arc')
+			legacy.erase('decisions')
+			check(Journey.valid(legacy) and legacy.arc==Journey.Threads.ARCS[q].size(),'legacy objective preserved')
+		for index in Journey.Threads.ARCS.get(q,[]).size():
+			var step:=play.task()
+			game._route(step.at)
+			for tick in 5200:
+				if game.valley.nearby==step.at: break
+				game.valley._physics_process(DT)
+			if not check(game.valley.nearby==step.at,'reach '+step.at): break
+			game._interact()
+			if step.has('trial'):
+				game.ui.actions[0].pressed.emit()
+				var trial:=game.echoes
+				for tick in 18: trial._process(1)
+				trial.press(1 if trial.sequence[0]!=1 else 2)
+				check(trial.progress==0 and not trial.playing,'retry trial')
+				trial.reveal()
+				for n in trial.sequence: trial.press(n)
+				var escape:=InputEventKey.new()
+				escape.keycode=KEY_ESCAPE
+				escape.pressed=true
+				game._unhandled_key_input(escape)
+				check(game.mode=='trial' and trial.back.disabled,'cannot lose solved trial')
+				trial._process(1)
+				if q==1: check(game.valley.ground.mill_running,'wheel restarted')
+			elif step.has('correct'):
+				game._advance(1-step.correct)
+				check(play.data.arc==index,'retry riddle')
+				game._walk()
+				game._interact()
+				game._advance(step.correct)
+			else: game._advance(style%2)
+			if not check(restored.resume(SLOT) and restored.data.arc==index+1 and restored.data.decisions==play.data.decisions,'arc save '+step.title): break
 		if play.task().has('correct'):
 			var clue := play.task()
 			game._route(clue.at)
@@ -93,6 +146,7 @@ func run() -> void:
 		check(restored.resume(SLOT) and restored.data.q==q+1 and restored.data.coat==2 and restored.data.hair==1 and restored.data.skin==1 and restored.data.style==style,'save at '+str(q))
 		print('STEP ',q,' ',id,' -> ',play.data.q)
 	check(game.mode=='ending' and play.data.gold==125,'ending and ledger')
+	check(play.data.decisions.size()==4,'four additional choices')
 	var alternate := {'9':0,'17':1,'19':1} if style!=1 else {'9':1,'17':0,'19':0}
 	check(Tale.ending(play.data.choices)!=Tale.ending(alternate),'different ending')
 	check(Tale.ending(play.data.choices)==Tale.ending(restored.data.choices),'ending survives reload')

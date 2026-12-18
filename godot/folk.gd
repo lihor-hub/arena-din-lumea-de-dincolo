@@ -18,8 +18,24 @@ const LOOKS := {
 		'legs': 'f4ede0', 'belt': 'd1243a', 'hat': 'flowers', 'hat_color': 'e8394b', 'hair': '3a2116', 'beard': 'none', 'prop': 'basket', 'skirt': true, 'apron': '1e2033', 'braid': true, 'bulk': .86},
 	'villager': {'height': 1.82, 'skin': 'd49c76', 'shirt': 'eee5d0', 'stitch': '2b4f8f', 'stitch2': 'b5202b', 'vest': '8a6a48', 'trim': 'f1e6cc',
 		'legs': 'e6dcc6', 'belt': '2b4f8f', 'hat': 'caciula', 'hat_color': '3d332b', 'hair': '4a3220', 'beard': 'mustache', 'prop': 'none'},
+	'ionut': {'height':1.62, 'skin':'dfac83', 'shirt':'f5ead6', 'stitch':'39667a', 'stitch2':'c38741', 'vest':'546e79', 'trim':'efd499',
+		'legs':'c3b399', 'belt':'844238', 'hat':'none', 'hair':'814734', 'beard':'none', 'prop':'none', 'bulk':.9},
+	'costea': {'height':1.87, 'skin':'bd825f', 'shirt':'635456', 'stitch':'aa482b', 'stitch2':'bea27a', 'vest':'362c37', 'trim':'bc8141',
+		'legs':'352934', 'belt':'772e32', 'hat':'hood', 'hat_color':'68616a', 'hair':'291f23', 'beard':'goatee', 'prop':'scroll', 'cloak':'514f5d', 'coat':true, 'fur':'57464b'},
 	'child': {'height': 1.22, 'skin': 'efc29d', 'shirt': 'fbf6ea', 'stitch': 'e1343e', 'stitch2': '2a63b8', 'vest': 'c63a2b', 'trim': 'f6d65a',
 		'legs': 'f1e9d8', 'belt': 'e1343e', 'hat': 'none', 'hair': 'b77834', 'beard': 'none', 'prop': 'none', 'kid': true, 'bulk': .92},
+	'mill': {'height': 1.74, 'skin': 'd99670', 'shirt': 'f3e4bf', 'stitch': 'a63d33', 'stitch2': '34606a', 'vest': '784233', 'trim': 'e0af69',
+		'legs': 'dbba91', 'belt': '8f4135', 'hat': 'marama', 'hat_color': 'edc067', 'hair': '34211e', 'beard': 'none', 'prop': 'sieve',
+		'skirt': true, 'apron': '37686a', 'skirt_color': 'a04d38', 'bulk': 1.11, 'iris': '5a3b2b', 'lip': 'a25a55'},
+	'spring': {'height': 1.79, 'skin': 'b98164', 'shirt': 'c8c0ac', 'stitch': '59796f', 'stitch2': '563c58', 'vest': '45425e', 'trim': 'bca47d',
+		'legs': '4f5355', 'belt': '593748', 'hat': 'hood', 'hat_color': '414460', 'hair': 'cdc7b7', 'beard': 'goatee', 'prop': 'flask',
+		'coat': true, 'cloak': '32364d', 'fur': '6b6574', 'stoop': .16, 'bulk': .91, 'iris': '627765'},
+	'shrine': {'height': 1.71, 'skin': 'e7ad89', 'shirt': 'f4ebd0', 'stitch': '637d47', 'stitch2': '9c4847', 'vest': '69734b', 'trim': 'e3bd78',
+		'legs': 'efe0b8', 'belt': 'a0494a', 'hat': 'wreath', 'hair': '623622', 'beard': 'none', 'prop': 'crook', 'skirt': true,
+		'apron': '4c5c45', 'skirt_color': 'ddd1a9', 'bulk': .89, 'iris': '42666c', 'lip': 'ad6665'},
+	'watch': {'height': 1.97, 'skin': 'c59372', 'shirt': '9babae', 'stitch': 'ad543d', 'stitch2': '374c60', 'vest': '34495c', 'trim': 'c89961',
+		'legs': '3a3b4a', 'belt': '4e332e', 'hat': 'strajer', 'hat_color': '3d343a', 'hair': '543c2e', 'beard': 'mustache', 'prop': 'lantern',
+		'coat': true, 'fur': '84716b', 'bulk': 1.18, 'iris': '47555b'},
 }
 
 static var _materials := {}
@@ -36,6 +52,8 @@ var elbows: Array[Node3D] = []
 var legs: Array[Node3D] = []
 var prop := Node3D.new()
 var tail: Node3D
+var prop_detail: Node3D
+var eyes: Array[Node3D] = []
 var near := false
 var warmth := 0.0
 var clock := 0.0
@@ -54,10 +72,11 @@ func build(who: String) -> void:
 	clock = randf() * 9.0
 	next_gesture = 2.0 + randf() * 3.0
 	body.add_child(hips)
-	hips.position.y = .55 if kid else .93
+	hips.position.y = _stance_height()
 	_legs(bulk, kid)
 	hips.add_child(torso)
 	_torso(bulk, kid)
+	_role_clothes()
 	torso.add_child(head)
 	head.position.y = (.42 if kid else .62)
 	_head(kid)
@@ -70,6 +89,10 @@ func build(who: String) -> void:
 func react(is_near: bool) -> void:
 	if is_near and not near: greet = 1.0
 	near = is_near
+
+func _stance_height() -> float:
+	if look.get('kid', false): return .55
+	return .88 if id in ['mill', 'spring', 'shrine', 'watch'] else .93
 
 # ---------- anatomy ----------
 
@@ -86,16 +109,29 @@ func _legs(bulk: float, kid: bool) -> void:
 		_part(leg, 'cyl', Vector3(0, -length * .74, 0), Vector3(.105, length * .42, .105), look.legs)
 		for i in 3:
 			_part(leg, 'box', Vector3(0, -length * (.62 + i * .1), .002), Vector3(.115, .016, .115), '5a3a26', false, Vector3(0, 0, side * .35))
-		_part(leg, 'ball', Vector3(0, -length + .035, .045), Vector3(.12, .07, .22), '5b3a24')
+		_part(leg, 'ball', Vector3(0, -length + .035, .045), Vector3(.15 if id == 'watch' else .12, .07, .22), '443335' if id == 'watch' else '5b3a24')
+		if id == 'watch':
+			_part(leg, 'cone', Vector3(0,-.725,0), Vector3(.132,.24,.135),'443335',false,Vector3.ZERO,1.08)
+			_part(leg, 'cyl', Vector3(0,-.607,0), Vector3(.147,.045,.147),'77645c')
 		if skirt: leg.scale = Vector3(.85, 1, .85)
 	if skirt:
 		# poale skirt, dark catrinta wrapped over it with stripes
-		_part(hips, 'cone', Vector3(0, -.34, 0), Vector3(.5, .64, .44), look.shirt)
-		_part(hips, 'box', Vector3(0, -.36, .19), Vector3(.36, .56, .04), look.apron, false, Vector3(-.2, 0, 0))
+		_part(hips, 'cone', Vector3(0, -.34, 0), Vector3(.5, .64, .44), look.get('skirt_color', look.shirt))
+		var drape := Node3D.new()
+		hips.add_child(drape)
+		drape.position = Vector3(0,-.36,.19)
+		drape.rotation.x = -.20
+		_part(drape,'box',Vector3.ZERO,Vector3(.36,.56,.04),look.apron)
 		for i in 4:
-			_part(hips, 'box', Vector3(0, -.15 - i * .12, .205 + i * .025), Vector3(.37, .025, .03), look.stitch if i % 2 == 0 else look.trim, true, Vector3(-.2, 0, 0))
+			_part(drape,'box',Vector3(0,.202-i*.119,.024),Vector3(.354,.022,.012),look.stitch if i%2 == 0 else look.trim,true)
 		for i in 7:
-			_diamond(hips, Vector3(-.21 + i * .07, -.6, .27), .028, look.stitch)
+			_diamond(drape,Vector3(-.15+i*.05,-.225,.027),.024,look.stitch)
+		if id == 'mill':
+			# Flour-dusted teatowel tucked into the apron.
+			var tilt := Vector3(0,0,-.17)
+			_part(drape,'box',Vector3(-.099,.116,.033),Vector3(.134,.26,.025),'e8d8ae',false,tilt)
+			for i in 3:
+				_part(drape,'box',Vector3(-.114,.035-i*.018,.047),Vector3(.126,.010,.008),'995249',true,tilt)
 
 func _torso(bulk: float, kid: bool) -> void:
 	var h := .42 if kid else .6
@@ -104,8 +140,9 @@ func _torso(bulk: float, kid: bool) -> void:
 	_part(torso, 'cyl', Vector3(0, h * .5, 0), Vector3(w, h, w * .68), look.shirt)
 	if not look.get('skirt', false):
 		_part(torso, 'cone', Vector3(0, -.05, 0), Vector3(w * 1.12, .22, w * .78), look.shirt)
-		for i in 9:
-			_diamond(torso, Vector3(-w * .46 + i * w * .115, -.14, w * .37), .022, look.stitch)
+		for i in range(-4,5):
+			var x := i*.097
+			_diamond(torso,Vector3(w*x,-.14,w*(.367-.62*x*x)),.020,look.stitch)
 	# chest embroidery: altita-like vertical bands of diamonds
 	for col in [-1, 0, 1]:
 		for i in (4 if kid else 6):
@@ -113,7 +150,7 @@ func _torso(bulk: float, kid: bool) -> void:
 	# brau: wide woven belt with three stripes
 	_part(torso, 'cyl', Vector3(0, .07, 0), Vector3(w * 1.04, .13, w * .72), look.belt)
 	for i in 3:
-		_part(torso, 'box', Vector3(0, .03 + i * .04, w * .36), Vector3(w * .9, .012, .01), look.trim if i != 1 else look.stitch2, true)
+		_part(torso,'cyl',Vector3(0,.03+i*.04,0),Vector3(w*1.055,.011,w*.731),look.trim if i != 1 else look.stitch2,true)
 	# vest (pieptar) or coat, open at the front
 	var coat: bool = look.get('coat', false)
 	var vlen := h * (.95 if coat else .72)
@@ -139,18 +176,62 @@ func _torso(bulk: float, kid: bool) -> void:
 		_part(tail, 'box', Vector3(0, -1.03, -.025), Vector3(w * 1.46, .04, .04), look.trim, true)
 	_part(torso, 'cyl', Vector3(0, h + .05, 0), Vector3(.1, .1, .1), look.skin)
 
+func _role_clothes() -> void:
+	match id:
+		'spring':
+			for i in 3:
+				var a := Vector3(-.163+.043*i,.117,.169)
+				_rod(torso,a,a+Vector3(-.11,-.115+i*.022,.022),.013,'8a7648')
+				_part(torso,'ball',a+Vector3(-.103,-.113+i*.022,.029),Vector3(.073,.035,.032),['89914e','587458','8b7b66'][i],false,Vector3(0,0,.4))
+			_part(torso,'ball',Vector3(.13,-.056,.164),Vector3(.14,.20,.127),'716046')
+			_diamond(torso,Vector3(-.082,.42,.154),.068,'b9b081')
+		'shrine':
+			# Lambswool shoulder wrap, over an embroidered green bodice.
+			_part(torso,'ball',Vector3(-.118,.498,-.009),Vector3(.24,.23,.33),'d4c29b')
+			for i in 5:
+				_part(torso,'ball',Vector3(-.176+i*.030,.433+sin(i)*.041,.133-i*.007),Vector3(.087,.077,.072),'eee2bf')
+			_rosette(torso,Vector3(-.073,.416,.160),'b55d59','dca960',.76)
+		'watch':
+			_part(torso,'box',Vector3(0,.307,.157),Vector3(.057,.48,.038),'75503b',false,Vector3(0,0,-.49))
+			_diamond(torso,Vector3(.071,.455,.167),.072,'cbb184')
+			_part(torso,'box',Vector3(.071,.455,.19),Vector3(.036,.036,.012),'60483f',false,Vector3(0,0,PI*.25))
+			for side in [-1,1]:
+				_part(torso,'ball',Vector3(side*.239,.516,-.011),Vector3(.24,.13,.299),'625759')
+				_part(torso,'ball',Vector3(side*.218,.507,.107),Vector3(.157,.055,.075),'a0836b')
+
 func _head(kid: bool) -> void:
 	var r := .13 if kid else .115
 	_part(head, 'ball', Vector3(0, .1, 0), Vector3(r * 2, r * 2.25, r * 2.05), look.skin)
-	_part(head, 'ball', Vector3(0, .09, r * .95), Vector3(.035, .05, .05), _shade(look.skin, .9))
+	_part(head, 'ball', Vector3(0, .09, r * 1.00), Vector3(.039, .05, .055), _shade(look.skin, .94))
 	for side in [-1, 1]:
-		_part(head, 'ball', Vector3(side * .042, .13, r * .86), Vector3(.026, .03, .016), '1a1414', true)
-		_part(head, 'box', Vector3(side * .045, .168, r * .86), Vector3(.05, .012, .02), look.hair, false, Vector3(0, 0, side * -.15))
-		_part(head, 'ball', Vector3(side * r * .98, .1, 0), Vector3(.03, .05, .04), look.skin)
-		if kid or id == 'ilinca':
-			_part(head, 'ball', Vector3(side * .06, .07, r * .8), Vector3(.035, .025, .01), 'e88a7a', true)
-	_part(head, 'ball', Vector3(0, .17, -.02), Vector3(r * 2.1, r * 1.5, r * 2.1), look.hair)
+		var eye := Node3D.new()
+		head.add_child(eye)
+		eye.position = Vector3(side * .041,.13,r*.95)
+		eye.rotation.y = side*.17
+		eyes.append(eye)
+		_part(eye,'ball',Vector3.ZERO,Vector3(.040,.024,.016),_shade(look.skin,.57))
+		_part(eye,'ball',Vector3(0,0,.005),Vector3(.033,.016,.013),'f1dfca')
+		_part(eye,'ball',Vector3(-side*.001,0,.011),Vector3(.014,.017,.007),look.get('iris','4b352d'))
+		_part(eye,'ball',Vector3(-.002,.0005,.014),Vector3(.007,.012,.004),'211b23')
+		_part(eye,'ball',Vector3(-.005,.004,.0155),Vector3(.005,.005,.003),'fff1cc',true)
+		var brow := .13 if id in ['mill','shrine'] else -.20
+		_part(head,'ball',Vector3(side*.045,.155,r*.94),Vector3(.047,.012,.022),look.hair,false,Vector3(0,side*.18,brow*side))
+		_part(head,'ball',Vector3(side*r*.98,.1,0),Vector3(.03,.05,.04),look.skin)
+		if kid or id in ['ilinca','mill','shrine']:
+			_part(head,'ball',Vector3(side*.063,.081,r*.845),Vector3(.038,.023,.013),_shade(look.skin,.85),true)
+	if look.beard in ['none','goatee']:
+		var lip: String = look.get('lip',_shade(look.skin,.62))
+		_part(head,'ball',Vector3(0,.047,r*.981),Vector3(.057,.010,.013),lip)
+		if id in ['mill','shrine']:
+			for side in [-1,1]:
+				_part(head,'ball',Vector3(side*.024,.050,r*.971),Vector3(.021,.009,.012),lip,false,Vector3(0,0,side*.29))
+	_part(head,'ball',Vector3(0,.174,-.030),Vector3(r*2.08,r*1.48,r*2.07),look.hair)
 	match look.beard:
+		'goatee':
+			for side in [-1,1]:
+				_part(head,'ball',Vector3(side*.066,.037,.087),Vector3(.06,.099,.053),look.hair,false,Vector3(0,0,side*-.3))
+			_part(head,'cone',Vector3(.005,-.059,.11),Vector3(.104,.154,.088),look.hair,false,Vector3(.13,0,PI),.12)
+			_part(head,'ball',Vector3(.003,-.012,.133),Vector3(.048,.080,.026),'e4d7bf')
 		'long':
 			_part(head, 'cone', Vector3(0, -.06, r * .62), Vector3(.2, .3, .12), look.hair, false, Vector3(.25 + PI, 0, 0))
 			_part(head, 'box', Vector3(0, .045, r * 1.02), Vector3(.12, .03, .03), look.hair)
@@ -181,6 +262,41 @@ func _head(kid: bool) -> void:
 			_part(head, 'cone', Vector3(0, .29, 0), Vector3(.27, .22, .27), look.hat_color, false, Vector3.ZERO, .2)
 			_part(head, 'cyl', Vector3(0, .2, 0), Vector3(.29, .04, .29), '5c606a')
 			_part(head, 'box', Vector3(0, .11, r + .015), Vector3(.022, .1, .02), look.hat_color)
+		'marama':
+			_part(head,'ball',Vector3(0,.179,-.035),Vector3(.287,.195,.267),look.hat_color)
+			_part(head,'ball',Vector3(0,.218,.092),Vector3(.222,.043,.107),'ac633d',false,Vector3(0,0,.13))
+			for i in range(-2,3):
+				_diamond(head,Vector3(i*.034,.224+i*.005,.142-absf(i)*.009),.021,'f5da92')
+			for side in [-1,1]:
+				_part(head,'ball',Vector3(side*.107,.075,-.023),Vector3(.095,.245,.201),look.hat_color,false,Vector3(0,0,-side*.14))
+			var knot := Vector3(-.106,-.005,-.05)
+			_part(head,'ball',knot,Vector3(.108,.083,.101),'e9aa56')
+			for i in 2:
+				_part(head,'cone',knot+Vector3(-.057-i*.029,-.081,-.010),Vector3(.076,.166,.049),'dab26a',false,Vector3(.13,0,-.43-i*.35),.47)
+		'hood':
+			_part(head,'ball',Vector3(0,.16,-.075),Vector3(.294,.341,.27),look.hat_color)
+			for side in [-1,1]:
+				_rod(head,Vector3(side*.106,.215,.060),Vector3(side*.147,.062,.051),.052,'615d78')
+				_rod(head,Vector3(side*.147,.062,.051),Vector3(side*.091,-.086,.072),.049,look.hat_color)
+			_part(head,'ball',Vector3(0,.232,.053),Vector3(.227,.101,.087),'595875')
+		'wreath':
+			_part(head,'cyl',Vector3(0,.201,0),Vector3(.252,.032,.257),'6f8147')
+			for i in 7:
+				var a := -1.53+i*.51
+				_rosette(head,Vector3(sin(a)*.126,.223+.013*sin(i*3),cos(a)*.127), ['e1bb68','f3e7ad','c67b81'][i%3],'b68537',.79)
+			for side in [-1,1]:
+				for i in 6:
+					var x: float = side*(.106+i*.011+sin(i*4)*.009)
+					_part(head,'ball',Vector3(x,.047-i*.055,.006+i*.017),Vector3(.067,.080,.058),['74432c','583221'][i%2],false,Vector3(0,0,side*.23))
+				_part(head,'ball',Vector3(side*.164,-.275,.108),Vector3(.054,.045,.048),'ad594e')
+		'strajer':
+			# Căciulă with ochre braid and winter earflaps.
+			_part(head,'cone',Vector3(0,.276,-.033),Vector3(.287,.192,.249),look.hat_color,false,Vector3(.08,0,-.055),.78)
+			_part(head,'cyl',Vector3(0,.208,-.008),Vector3(.319,.068,.282),'72605b')
+			_part(head,'cyl',Vector3(0,.223,-.008),Vector3(.323,.016,.285),'bb905c')
+			for side in [-1,1]:
+				_part(head,'ball',Vector3(side*.144,.144,-.027),Vector3(.081,.158,.147),'72605b',false,Vector3(0,0,side*.19))
+			_diamond(head,Vector3(0,.227,.14),.036,'dcb475')
 		'flowers':
 			# headband with a crown of red and white blossoms
 			_part(head, 'cyl', Vector3(0, .2, 0), Vector3(.25, .04, .25), look.stitch)
@@ -248,6 +364,60 @@ func _prop() -> void:
 			for i in 3:
 				_part(prop, 'ball', Vector3(-.08 + i * .08, -.02, .12 + (i % 2) * .04), Vector3(.07, .06, .07), ['d8323b', 'f2c94c', '7fb24a'][i], true)
 			_part(prop, 'cyl', Vector3(0, .06, .12), Vector3(.015, .26, .015), '8f5f2a', false, Vector3(0, 0, PI * .5))
+		'sieve':
+			var q := Vector3(-.14,.024,.051)
+			_part(prop,'cyl',q,Vector3(.371,.047,.298),'7d522e')
+			_part(prop,'cyl',q+Vector3(0,.026,0),Vector3(.356,.012,.287),'ae8454')
+			for i in 12:
+				var a := TAU*i/12
+				var b := TAU*(i+1)/12
+				_rod(prop,q+Vector3(cos(a)*.177,.036,sin(a)*.143),q+Vector3(cos(b)*.177,.036,sin(b)*.143),.023,'e2ad66')
+			for i in 13:
+				var a := 2.4*i
+				var d := sqrt(float(i)/13.0)
+				_part(prop,'ball',q+Vector3(cos(a)*.14*d,.033,sin(a)*.11*d),Vector3(.044,.018,.024),['e0bb71','f7df9e','c38c48'][i%3],true,Vector3(0,a,0))
+		'flask':
+			var q := Vector3(0,.034,.031)
+			_part(prop,'ball',q,Vector3(.111,.145,.105),'426d58')
+			_part(prop,'ball',q+Vector3(-.014,-.029,.023),Vector3(.083,.084,.075),'78966a')
+			_part(prop,'cyl',q+Vector3(0,.079,0),Vector3(.046,.065,.044),'84a888')
+			_part(prop,'cyl',q+Vector3(0,.113,0),Vector3(.052,.026,.050),'b78652')
+			_part(prop,'ball',q+Vector3(-.026,.03,.046),Vector3(.018,.056,.011),'c8d8a6',true)
+			_diamond(prop,q+Vector3(.022,-.033,.056),.033,'d9b36f')
+		'crook':
+			var bends := [Vector3(0,-.89,0),Vector3(0,.75,0),Vector3(.032,.88,0),
+				Vector3(.123,.937,0),Vector3(.227,.906,0),Vector3(.267,.811,0),Vector3(.234,.753,0)]
+			for i in range(bends.size()-1):
+				_rod(prop,bends[i],bends[i+1],.031,'926241')
+				_part(prop,'ball',bends[i+1],Vector3.ONE*.030,'926241')
+			for i in 4:
+				_part(prop,'cyl',Vector3(0,.18+i*.033,0),Vector3(.038,.015,.039),'d5b875' if i%2 else '899361')
+			prop_detail = Node3D.new()
+			prop.add_child(prop_detail)
+			prop_detail.position = Vector3(.222,.891,0)
+			_rod(prop_detail,Vector3.ZERO,Vector3(0,-.064,0),.015,'7e5133')
+			_part(prop_detail,'cone',Vector3(0,-.09,0),Vector3(.09,.091,.088),'cc8b46',false,Vector3.ZERO,.49)
+			_part(prop_detail,'cyl',Vector3(0,-.135,0),Vector3(.100,.015,.098),'e6b778')
+			_part(prop_detail,'ball',Vector3(0,-.148,0),Vector3(.024,.024,.024),'714531')
+		'lantern':
+			var lamp := Node3D.new()
+			prop.add_child(lamp)
+			lamp.position.z = .054
+			var handle := [Vector3(-.084,-.127,0),Vector3(-.062,-.035,0),Vector3(0,-.004,0),Vector3(.064,-.037,0),Vector3(.084,-.127,0)]
+			for i in 4: _rod(lamp,handle[i],handle[i+1],.021,'524047')
+			_part(lamp,'cone',Vector3(0,-.15,0),Vector3(.207,.088,.164),'a07455',false,Vector3.ZERO,.27)
+			_part(lamp,'box',Vector3(0,-.191,0),Vector3(.19,.035,.15),'65514c')
+			_part(lamp,'box',Vector3(0,-.376,0),Vector3(.188,.039,.159),'674848')
+			for x in [-1,1]:
+				for z in [-1,1]:
+					_rod(lamp,Vector3(x*.077,-.37,z*.058),Vector3(x*.077,-.187,z*.058),.018,'b38358')
+			_part(lamp,'cyl',Vector3(0,-.332,0),Vector3(.059,.061,.059),'b59061')
+			prop_detail = _part(lamp,'ball',Vector3(0,-.278,0),Vector3(.061,.098,.056),'ffd291',true)
+			var glow := _material('ffd291',true).duplicate() as StandardMaterial3D
+			glow.emission_enabled = true
+			glow.emission = Color('ff9239')
+			glow.emission_energy_multiplier = .68
+			(prop_detail as MeshInstance3D).material_override = glow
 
 # ---------- motion ----------
 
@@ -269,7 +439,9 @@ func _process(dt: float) -> void:
 	torso.position.y = breath * .006
 	torso.rotation = Vector3(stoop * (1.0 - w * .5) + breath * .01, sin(clock * .7) * .05, sin(clock * 1.05) * .02)
 	head.rotation = Vector3(-w * .12 + sin(clock * .6) * .03, sin(clock * .45 + 1.0) * .35 * (1.0 - w), sin(clock * .8) * .04)
-	hips.position.y = (.55 if look.get('kid', false) else .93) - absf(sin(clock * 1.4)) * .004
+	hips.position.y = _stance_height() - absf(sin(clock * 1.4)) * .004
+	var blink := absf(fposmod(clock+.38*sin(clock*.75),4.3)-.12)
+	for eye in eyes: eye.scale.y = lerpf(.12,1.0,smoothstep(.018,.086,blink))
 	if tail: tail.rotation.x = .12 + sin(clock * 1.7) * .05 + w * .06
 	var la := Vector3(0, 0, -.08)
 	var ra := Vector3(0, 0, .08)
@@ -321,6 +493,43 @@ func _process(dt: float) -> void:
 			la = Vector3(-g * .7 - 2.5 * w, 0, -.15 - .5 * w)
 			le = -.4 - g * .6 + wave * .5
 			head.rotation.z += .12 * w + sin(clock * 1.2) * .05
+		'mill':
+			# Sifts in short turns, then tips the tray and nods to the visitor.
+			var sift := sin(clock*10.0)*(.12+g*.88)*(1.0-w)
+			ra = Vector3(-.51+sift*.11,0,.065+sift*.09)
+			re = -.94+sift*.17-w*.15
+			la = Vector3(-.59-w*.45,0,.20)
+			le = -.82+wave*.15
+			torso.rotation.y += sift*.06
+			head.rotation.x += .20*(1.0-w)+.19*sin(greet*PI)
+			prop.rotation = Vector3(-ra.x-re+.31+sift*.19,w*.16,sift*.23)
+		'spring':
+			# Inspects the brew, then brings the flask forward with an open hand.
+			var inspect := g*(1.0-w)
+			ra = Vector3(-.38-.49*w-inspect*.22,0,.22)
+			re = -.73-.64*inspect+.12*w
+			la = Vector3(-.4-.72*w,0,-.24-.19*w)
+			le = -.39-.23*w
+			head.rotation = Vector3(.34*inspect-.09*w,.25*inspect,-.12*inspect+.06*w)
+			prop.rotation = Vector3(-ra.x-re+.31*inspect,.38*inspect,-.31*inspect+.09*w)
+		'shrine':
+			ra = Vector3(-.26-.26*g-.41*sin(greet*PI),0,.23)
+			re = -.75-.19*g
+			la = Vector3(-.28-.97*w,0,-.16-.37*w)
+			le = -.37+wave*.46
+			head.rotation.z += .14*w+.08*g
+			prop.rotation = Vector3(-ra.x-re,0,-ra.z-.1+.13*sin(greet*PI))
+			prop_detail.rotation = Vector3(sin(clock*4.4)*(.14*g+.27*greet),0,cos(clock*4.7)*(.14*g+.39*greet))
+		'watch':
+			# Holds the lantern at hip height; lifts it to see who's coming.
+			ra = Vector3(-.22-.61*w-.21*g,-.13*w,.14+.03*w)
+			re = -.31-.74*w
+			la = Vector3(-.19-.75*sin(greet*PI),0,-.08+.31*sin(greet*PI))
+			le = -.23-1.11*sin(greet*PI)
+			head.rotation.y = sin(clock*.59)*.47*(1.0-w)
+			head.rotation.x += .14*sin(greet*PI)
+			prop.rotation = Vector3(-ra.x-re+sin(clock*3.1)*(.09+greet*.24),0,-ra.z+cos(clock*3.7)*(.06+greet*.16))
+			prop_detail.scale.y = .098*(1.0+.12*sin(clock*11.3)+.09*sin(clock*19.7))
 		'child':
 			var hop := absf(sin(clock * (3.0 + 3.0 * w)))
 			body.position.y = hop * (.02 + .07 * w) + sin(greet * PI) * .12
@@ -346,6 +555,17 @@ func _process(dt: float) -> void:
 		legs[1].rotation.x = -sin(clock * 1.4) * .02
 
 # ---------- shared geometry ----------
+
+func _rod(parent: Node3D, a: Vector3, b: Vector3, width: float, color: String) -> void:
+	var m := _part(parent,'cyl',(a+b)*.5,Vector3(width,a.distance_to(b),width),color)
+	m.quaternion = Quaternion(Vector3.UP,(b-a).normalized())
+
+func _rosette(parent: Node3D, at: Vector3, color: String, center: String, size: float) -> void:
+	for i in 5:
+		var a := i*TAU/5.0
+		_part(parent,'ball',at+Vector3(cos(a),sin(a),0)*.023*size,Vector3(.034,.026,.022)*size,
+			color,true,Vector3(0,0,a))
+	_part(parent,'ball',at+Vector3(0,0,.013),Vector3(.025,.025,.018)*size,center,true)
 
 func _diamond(parent: Node3D, p: Vector3, s: float, color: String, rot := Vector3.ZERO) -> void:
 	var m := _part(parent, 'box', p, Vector3(s, s, s * .4), color, true, rot)
