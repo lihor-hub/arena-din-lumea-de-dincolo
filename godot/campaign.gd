@@ -75,6 +75,9 @@ var forging := false
 var choice_page := false
 var mountain_page:=false
 var forest_page:=false
+var oath_page:=false
+const Workshop=preload('res://workshop.gd')
+const Smith=preload('res://smith.gd')
 var woodsong:=preload('res://woodsong.gd').new()
 var return_to_title := false
 var echoes: Echoes
@@ -103,6 +106,9 @@ func _ready() -> void:
 	add_child(revel)
 	add_child(valley)
 	valley.build(story)
+	valley.hunt.cue.connect(audio.cue)
+	valley.hunt.cleared.connect(_quarry_down)
+	valley.hunt.retreated.connect(_retreat)
 	valley.footstep.connect(func(): audio.cue('step'))
 	valley.arrival.connect(func(): audio.cue('select'))
 	add_child(ui)
@@ -120,11 +126,12 @@ func _screen(next: String) -> void:
 	drag_button=0
 	ui.visible=true
 	if next in ['title','create','inventory','duel']: audio.water(0)
-	valley.active=next in ['walk','room']
+	valley.active=next in ['walk','room','hunt']
 	if not valley.active and next!='map': valley.route.clear()
 	choice_page=false
 	mountain_page=false
 	forest_page=false
+	oath_page=false
 	ui.clear()
 	if next=='title': _camera_hint()
 
@@ -237,6 +244,7 @@ func _begin() -> void:
 		story.data.name=story.data.name.strip_edges().left(20)
 		if story.data.name.is_empty(): story.data.name='Toma'
 	valley.hero.position=valley.ground.surface(Vector3(story.data.x,0,story.data.z))
+	valley.hunt.reset_run(story.data.hunts)
 	valley.yaw=0
 	valley.pitch=valley.DEFAULT_PITCH
 	valley.zoom=5.2
@@ -260,8 +268,9 @@ func _walk(note: String='') -> void:
 	door_button.hide()
 	if not story.mountain_task().is_empty():
 		ui.button('P   ·   Înapoi în vale' if story.data.tracking else 'P   ·   Dincolo de vale',22,175,250,_switch_path,false,40)
-	if not story.forest_task().is_empty():
-		ui.button('B   ·   Înapoi în vale' if story.data.woodland else 'B   ·   Intră în codru',22,221,250,_switch_forest,story.data.woodland,40)
+	if not story.forest_task().is_empty() or not story.oath_task().is_empty():
+		var label:='Intră în codru' if story.oath_task().is_empty() else 'Fier și sânge'
+		ui.button('B   ·   '+('Înapoi în vale' if story.data.woodland else label),22,221,250,_switch_forest,story.data.woodland,40)
 	if not from_map: valley.set_task(story)
 	valley.marker.visible=valley.show_marker
 	valley.lens.current=true
@@ -270,6 +279,48 @@ func _walk(note: String='') -> void:
 	revel.feast(dancing)
 	if dancing: audio.score('silent')
 	else: audio.score('night' if story.in_prologue() or story.data.q in [15,16,17] else 'village')
+
+func _draw_weapon() -> void:
+	if story.in_prologue() or valley.legend.escort:
+		ui.toast('Du-l pe Mihai acasă mai întâi.' if valley.legend.escort else 'Poți scoate arma după sărbătoare.')
+		return
+	valley.route.clear()
+	valley.face_route=false
+	valley.manual_velocity=Vector3.ZERO
+	if not valley.hunt.set_drawn(true,story.data): return
+	valley.marker.hide()
+	valley.face_quarry()
+	_hunt_screen()
+
+func _hunt_screen() -> void:
+	_screen('hunt')
+	valley.hunt.set_paused(false)
+	ui.hunt_hud(Smith.NAMES[story.data.arm])
+	ui.track_hunt(valley,0)
+
+func _rest_hunt() -> void:
+	valley.hunt.set_paused(true)
+	_screen('hunt_pause')
+	ui.open_panel('Vânătoare','Luptă întreruptă')
+	ui.text('Apropie-te și întoarce-te spre fiară. Lovește după ce atacul ei a trecut. Ca să pui arma în teacă, îndepărtează-te întâi.',91,177,456,160,20,ui.BONE)
+	ui.button('Continuă',91,382,456,_hunt_screen,true)
+	ui.button('Părăsește vânătoarea',91,465,456,_abandon)
+
+func _abandon() -> void:
+	valley.hunt.set_paused(false)
+	valley.hunt.set_drawn(false,{},true)
+	_retreat()
+
+func _retreat() -> void:
+	_walk('Te-ai retras din luptă. Apasă X când ești pregătit.')
+	_save()
+
+func _quarry_down(id:int) -> void:
+	if id in story.data.hunts: return
+	story.data.hunts.append(id)
+	audio.cue('coin')
+	if _save(): ui.toast('Vânătoare încheiată   ·   +20 XP   ·   +2 fier   ·   X: pune arma în teacă')
+	else: ui.toast('Nu am putut salva vânătoarea.')
 
 func _save() -> bool:
 	last_save=valley.outside_pose.origin if valley.room else valley.hero.position
@@ -280,7 +331,7 @@ func _save() -> bool:
 	return false
 
 func _process(dt:float) -> void:
-	var east:=smoothstep(27,48,valley.hero.position.x) if mode in ['walk','dialogue','map','journal','trial','forest_notes'] and not valley.room else 0.0
+	var east:=smoothstep(27,48,valley.hero.position.x) if mode in ['walk','hunt','dialogue','map','journal','trial','forest_notes'] and not valley.room else 0.0
 	var duck:=-11.0 if voice.playing else 0.0
 	woodsong.mix_forest(east,smoothstep(74,108,valley.hero.position.x),muted,duck)
 	audio.duck_db=move_toward(audio.duck_db,duck-east*14.0,dt*38)
@@ -292,6 +343,9 @@ func _process(dt:float) -> void:
 		var turn:=int(Input.is_key_pressed(KEY_C))-int(Input.is_key_pressed(KEY_Q))
 		var tilt:=int(Input.is_key_pressed(KEY_PAGEDOWN))-int(Input.is_key_pressed(KEY_PAGEUP))
 		if turn or tilt: valley.orbit(Vector2(turn,tilt*.55)*dt*2.35)
+	if mode=='hunt':
+		ui.track_hunt(valley,dt)
+		return
 	if mode=='room':
 		var item:=valley.nearby
 		inspect_button.disabled=item.is_empty()
@@ -307,6 +361,9 @@ func _process(dt:float) -> void:
 	water=minf(water,minf(absf(p.z+7),p.distance_to(Journey.SITES.ford)))
 	audio.water(1-smoothstep(1.0,8.0,water))
 	var near: String=Journey.PLACES.get(valley.nearby,'')
+	if not story.in_prologue() and valley.nearby in ['ruin','roots','altar']:
+		var id:=['ruin','roots','altar'].find(valley.nearby)
+		if id not in story.data.hunts: near+='    ·    X: '+Journey.Oath.HUNTS[id]
 	if valley.nearby=='forge' and story.data.q==3: near='Vorbește cu Luca'
 	ui.track(valley,Journey.PLACES[story.goal()],near,dt)
 	timer+=dt
@@ -321,7 +378,12 @@ func _interact() -> void:
 		return
 	var mountain:=story.mountain_task()
 	var forest:=story.forest_task()
-	if id==forest.get('at',''):
+	var oath:=story.oath_task()
+	if id==oath.get('at',''):
+		if oath.has('hunt') and oath.hunt not in story.data.hunts:
+			ui.toast('X   ·   Scoate arma și caută fiara din apropiere.')
+		else: _dialogue(oath)
+	elif id==forest.get('at',''):
 		_dialogue(forest)
 	elif id==mountain.get('at',''):
 		_dialogue(mountain)
@@ -355,6 +417,7 @@ func _dialogue(step:Dictionary, main:=true) -> void:
 	_screen('dialogue')
 	mountain_page=step.get('chapter','')=='Fagul despicat'
 	forest_page=step.get('chapter','')=='Codrul care șoptește'
+	oath_page=step.get('chapter','')=='Fier și sânge'
 	valley.conversation.begin(valley,step.speaker,valley.nearby)
 	if valley.conversation.actor:
 		ui.box(-8,-10,1296,44,Color('0e0a17'))
@@ -362,7 +425,7 @@ func _dialogue(step:Dictionary, main:=true) -> void:
 	ui.box(143,389,994,294)
 	ui.text(step.speaker if step.speaker else Journey.PLACES[valley.nearby],181,405,884,48,32,ui.GOLD,true)
 	var words:String=step.words
-	if main and not mountain_page and not forest_page and story.data.q==10 and not story.in_arc() and story.data.choices.get('9')==0:
+	if main and not mountain_page and not forest_page and not oath_page and story.data.q==10 and not story.in_arc() and story.data.choices.get('9')==0:
 		words='Am primit și scrisoarea judelui. '+words
 	ui.text(words,181,457,915,131,20 if words.length()>220 else 22,ui.BONE,true)
 	if step.has('dye'):
@@ -405,6 +468,12 @@ func _trial() -> void:
 	echoes.build(ui,'iele' if song else story.task().trial,_walk)
 
 func _advance(answer:=0) -> void:
+	if oath_page:
+		story.advance_oath(answer)
+		audio.cue('select' if story.data.woodland else 'bell')
+		_walk(story.oath_task().title if story.data.woodland else 'Jurământul a fost pecetluit. Citește urmările în jurnal.')
+		_save()
+		return
 	if forest_page:
 		var step:=story.forest_task()
 		if step.has('correct') and step.correct!=answer:
@@ -474,7 +543,7 @@ func _after_duel(won:bool) -> void:
 	_save()
 
 func _inventory(shop:=false) -> void:
-	if mode!='inventory':
+	if not valley.portrait:
 		saved_pose=valley.hero.transform
 		valley.set_portrait(true)
 	_screen('inventory')
@@ -495,6 +564,9 @@ func _inventory(shop:=false) -> void:
 	ui.text('Vopsele de descoperit: cătun, târg și curtea străjerilor.',91,535,460,38,15,ui.FADED)
 	ui.button('Înapoi în vale',91,579,456,_close_inventory,true)
 	ui.button('Însușiri   ·   %d XP'%Journey.experience(d),928,36,305,_talents)
+	ui.button('Arme   ·   %d fier'%Smith.iron(d),928,98,305,Workshop.weapons.bind(self,d.arm))
+	var points:=Smith.points(d,Journey.experience(d))
+	ui.button('Învățături   ·   '+('1 punct' if points==1 else '%d puncte'%points),928,160,305,Workshop.skills.bind(self))
 
 func _talents() -> void:
 	_screen('talents')
@@ -669,6 +741,16 @@ func _forest_notes() -> void:
 	elif story.data.forest>0: note=Journey.ForestTale.step(story.data.forest-1,story.data.answers).words
 	ui.text(note,91,254,455,186,20,ui.BONE)
 	if not page.is_empty(): ui.button('Reia drumul prin vale' if story.data.woodland else 'Urmează firul poveștii',91,479,456,_switch_forest,true)
+	else:
+		var task:=story.oath_task()
+		ui.box(625,53,605,602)
+		ui.text('Fier și sânge',655,87,525,60,37,ui.GOLD,true)
+		ui.text('Vânători: %d / 3    ·    Pași: %d / %d'%[story.data.hunts.size(),story.data.oath,Journey.Oath.STEPS.size()],655,158,525,44,20,ui.AQUA)
+		if task.is_empty(): ui.text(Journey.Oath.ending(story.data.pledges),655,230,525,180,22,ui.BONE,true)
+		else:
+			ui.text(task.title+'   ·   '+Journey.PLACES[task.at],655,216,525,85,23,ui.GOLD,true)
+			ui.text('X scoate arma. Caută fiarele lângă ruine, stejar și altar. Pune arma în teacă (X) înainte de a cerceta locul (E).',655,308,525,140,20,ui.BONE)
+			ui.button('Înapoi în vale' if story.data.woodland else 'Urmează jurământul',655,479,525,_switch_forest,true)
 	ui.button('Înapoi',91,578,456,_journal)
 
 func _switch_forest() -> void:
@@ -736,8 +818,11 @@ func _help() -> void:
 	return_to_title=mode=='title'
 	_screen('help')
 	ui.open_panel('Cum se joacă','Pe drum și în luptă')
-	ui.text('WASD: mergi. Shift: aleargă. Spațiu: urmează ținta. E / clic: interacțiune. Alt: cursor liber. T: intră ori ieși. În casă, 1–3 te duc la obiecte.\n\nMouse: privește în jur. Rotiță: zoom. B: codru. R: recentrează. V: ascunde interfața. P: munte sau vale. J: jurnal. M: hartă. I: echipament. F: fierărie.\n\nÎn duel: A/D: mers. Shift + direcție: pas iute. J sau clic: tai. W/S: sus/jos. K: lovitură grea. Ține L sau clic dreapta pentru gardă. Q: darul eroului. I: scut magic. U: arc (Arcaș). Esc: pauză. F2: sunet.',91,174,457,380,18,ui.BONE)
+	ui.text('WASD: mergi. Shift: aleargă. Spațiu: urmează ținta. E / clic: interacțiune. Alt: cursor liber. T: intră ori ieși. În casă: 1–3.\n\nMouse: privire. Rotiță: zoom. B: codru și jurământ. P: munte. J: jurnal. M: hartă. I: echipament și învățături. F: fierărie. G: observă animalele. X: scoate arma sau pune-o în teacă. R: privește spre fiară.\n\nÎn duel: A/D: mers. Shift + direcție: pas iute. J sau clic: tai. W/S: sus/jos. K: lovitură grea. Ține L sau clic dreapta pentru gardă. Q: darul eroului. I: scut magic. U: arc (Arcaș). Esc: pauză. F2: sunet.',91,174,457,380,18,ui.BONE)
 	ui.button('Înapoi',91,583,456,_title if return_to_title else _pause,true)
+	ui.box(625,53,605,602)
+	ui.text('Vânătoarea',655,92,530,61,34,ui.GOLD,true)
+	ui.text('După prolog, mergi la Satul fără fum, la Stejarul legământului sau la Altarul celor doi. Apasă X ca să vezi fiara. Cu R o ții în față până miști mouse-ul.\n\nÎnaintează cu W. Taie cu J sau clic, lovește greu cu K, de sus cu U ori de jos cu O. Ține L pentru gardă, apasă Shift în mers pentru eschivă sau I pentru scut.\n\nDupă luptă, apasă X, apoi E la semnul de pe hartă. Cu fierul câștigat poți făuri arme la Manea: F → Arme.',655,165,530,433,20,ui.BONE)
 
 func _ending() -> void:
 	_screen('ending')
@@ -751,7 +836,8 @@ func _ending() -> void:
 	if not promise.is_empty(): end+=' '+promise
 	if story.data.mountain==Journey.Mountain.STEPS.size(): end+=' '+Journey.Mountain.ending(story.data.bronze)
 	if story.data.forest==Journey.ForestTale.STEPS.size(): end+=' '+Journey.ForestTale.ending(story.data.answers)
-	ui.text(end,229,205,822,272,16 if end.length()>750 else (18 if end.length()>550 else 19),ui.BONE,true,true)
+	if story.data.oath==Journey.Oath.STEPS.size(): end+=' '+Journey.Oath.bells(story.data.pledges)
+	ui.text(end,229,205,822,272,15 if end.length()>900 else (16 if end.length()>750 else (18 if end.length()>550 else 19)),ui.BONE,true,true)
 	ui.button('Rămâi în sat',247,490,378,_walk,true)
 	ui.button('Meniu principal',654,490,379,_title)
 
@@ -765,16 +851,19 @@ func _pause_duel() -> void:
 		ui.button('Reia duelul   ·   Esc',424,371,432,_pause_duel,true)
 
 func _can_orbit() -> bool:
-	return mode in ['walk','room','create','inventory','title']
+	return mode in ['walk','room','hunt','create','inventory','title']
 
 func _direct() -> bool:
-	return mode in ['walk','room'] and not free_cursor
+	return mode in ['walk','room','hunt'] and not free_cursor
 
 func _sync_mouse() -> void:
 	if DisplayServer.get_name()=='headless': return
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if _direct() and not Input.is_key_pressed(KEY_ALT) else Input.MOUSE_MODE_VISIBLE
 
 func _input(event:InputEvent) -> void:
+	if mode=='hunt' and valley.hunt.handle_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if _direct():
 		if event is InputEventKey and event.keycode==KEY_ALT and not event.echo:
 			drag_button=0
@@ -793,7 +882,7 @@ func _input(event:InputEvent) -> void:
 					MOUSE_BUTTON_WHEEL_DOWN: valley.dolly(.48)
 					MOUSE_BUTTON_LEFT:
 						if mode=='walk': _interact()
-						else: _inspect()
+						elif mode=='room': _inspect()
 			return
 	# Capture a drag that began in the world even if it ends over a control.
 	if not drag_button: return
@@ -833,6 +922,7 @@ func _unhandled_key_input(event:InputEvent) -> void:
 	elif mode=='omen':
 		if key==KEY_ESCAPE: _finish_omen()
 	elif key==KEY_R and mode in ['dialogue','inspect']: _repeat()
+	elif key==KEY_R and mode=='hunt': valley.face_quarry()
 	elif key==KEY_R and _can_orbit(): valley.recenter()
 	elif key==KEY_V and mode=='walk':
 		ui.visible=not ui.visible
@@ -842,6 +932,11 @@ func _unhandled_key_input(event:InputEvent) -> void:
 		if key in [KEY_R,KEY_ENTER,KEY_SPACE]: echoes.replay()
 		elif key==KEY_H: echoes.reveal()
 		elif key>=KEY_1 and key<=KEY_4: echoes.press(key-KEY_0)
+	elif mode=='hunt':
+		if key==KEY_ESCAPE: _rest_hunt()
+		elif key==KEY_X and not valley.hunt.set_drawn(false):
+			_walk()
+			_save()
 	elif mode=='duel':
 		if key==KEY_ESCAPE: _pause_duel()
 	elif mode=='room':
@@ -859,12 +954,16 @@ func _unhandled_key_input(event:InputEvent) -> void:
 	elif mode=='walk':
 		match key:
 			KEY_T: _enter()
+			KEY_X: _draw_weapon()
+			KEY_G:
+				var sight:=valley.wildlife.observe(valley.hero.position)
+				ui.toast(sight if not sight.is_empty() else 'Nu zărești niciun animal prin preajmă.')
 			KEY_E,KEY_ENTER: _interact()
 			KEY_SPACE: _route(story.goal())
 			KEY_J: _journal()
 			KEY_M: _map()
 			KEY_B:
-				if not story.forest_task().is_empty(): _switch_forest()
+				if not story.forest_task().is_empty() or not story.oath_task().is_empty(): _switch_forest()
 				elif story.in_prologue(): ui.toast('Caută poarta codrului după zorii zilei.')
 				else: _forest_notes()
 			KEY_P:
@@ -880,7 +979,8 @@ func _unhandled_key_input(event:InputEvent) -> void:
 		match mode:
 			'create','confirm','slots': _title()
 			'inventory': _close_inventory()
-			'talents': _back_to_gear()
+			'talents','weapons','skills': _back_to_gear()
+			'hunt_pause': _hunt_screen()
 			'forest_notes': _journal()
 			'help':
 				if return_to_title: _title()

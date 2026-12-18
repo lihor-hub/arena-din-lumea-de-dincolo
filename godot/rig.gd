@@ -49,6 +49,10 @@ class Driver extends Node3D:
 	var hinges: Array[Node3D] = []
 	var hinge_bones := PackedInt32Array()
 	var hinge_rest: Array[Basis] = []
+	var supports := PackedInt32Array()
+	var support_rest: Array[Basis] = []
+	var shoulders: Array[Node3D] = []
+	var head: Node3D
 	var sword: Node3D
 	var bow: Node3D
 	var grip_index := -1
@@ -77,6 +81,13 @@ class Driver extends Node3D:
 
 		if not _bind('Torso', chest, 0.0, skeleton_to_fighter):
 			return false
+		for name in ['Pelvis','Ribcage','NeckTop','ClavicleNear','ClavicleFar']:
+			var support := skeleton.find_bone(name)
+			if support < 0:
+				push_warning('Missing hero skin support ' + name)
+				return false
+			supports.append(support)
+			support_rest.append((skeleton_to_fighter*skeleton.get_bone_global_rest(support)).basis)
 		for i in 2:
 			var side := 'Near' if i == 0 else 'Far'
 			var j := i * 3
@@ -96,9 +107,11 @@ class Driver extends Node3D:
 				return false
 			if not _bind_hinge('Elbow' + side, arms[j], arms[j + 1], skeleton_to_fighter):
 				return false
+			shoulders.append(arms[j])
 			if i == 0:
 				grip_index = bones.size() - 1
 		sword = fighter.get('sword') as Node3D
+		head = fighter.get('head') as Node3D
 		for i in skin_mesh.mesh.get_surface_count():
 			var material := skin_mesh.mesh.surface_get_material(i) as StandardMaterial3D
 			if material != null and DYES.has(material.resource_name):
@@ -159,6 +172,36 @@ class Driver extends Node3D:
 			var b := lower.basis.orthonormalized().get_rotation_quaternion()
 			var frame := Basis(a.slerp(b,.5)) * hinge_rest[i]
 			skeleton.set_bone_global_pose(hinge_bones[i], fighter_to_skeleton * Transform3D(frame,pivot))
+		_sync_supports(fighter)
+
+
+	func _sync_supports(fighter: Node) -> void:
+		var chest := pieces[0].transform
+		var rotation := chest.basis.orthonormalized()
+		var pelvis := Transform3D(Basis.IDENTITY,chest.origin)
+		if fighter.has_meta('tailor_pelvis'):
+			pelvis = fighter.get_meta('tailor_pelvis')
+		else:
+			pelvis.basis = Basis(Quaternion.IDENTITY.slerp(rotation.get_rotation_quaternion(),.39))
+		_set_support(0,pelvis)
+
+		var breath := float(fighter.get_meta('tailor_breath',0.0))
+		var expansion := Vector3(1+.024*breath,1+.012*breath,1+.019*breath)
+		var ribcage := Transform3D(rotation.scaled_local(expansion),
+			chest*Vector3(0,.34+.006*breath,0))
+		_set_support(1,ribcage)
+		_set_support(2,chest*head.transform)
+		for i in 2:
+			var arm := shoulders[i].transform
+			var end := arm.origin+.5*arm.basis.y
+			var a := rotation.get_rotation_quaternion()
+			var b := arm.basis.orthonormalized().get_rotation_quaternion()
+			_set_support(3+i,Transform3D(Basis(a.slerp(b,.40)),end))
+
+
+	func _set_support(i: int, pose: Transform3D) -> void:
+		pose.basis *= support_rest[i]
+		skeleton.set_bone_global_pose(supports[i],fighter_to_skeleton*pose)
 
 
 	func dye(color: Color) -> void:

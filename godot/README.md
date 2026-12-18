@@ -2,9 +2,36 @@
 
 Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ajunul Sânzienelor. În prologul jucabil „Noaptea de Sânziene”, alegi soarta unei cununi, iar la miezul nopții afli de ce s-a oprit hora. Dimineața, Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 29 de locuri pe hartă, trei case de cercetat și șase dueluri. Pe urmele omului cu glugă cenușie vei trece pe la moară, izvor, troiță și turn. Cele patru fire noi adaugă 20 de pași poveștii, printre care patru ghicitori, patru probe de memorie și patru hotărâri care se adaugă celor trei din povestea de bază.
 
+## Fier și sânge
+
+După prolog, poți lupta direct în codru, fără trecere în arena de duel. Lângă Satul fără fum pândește un moroi de lut, la Stejarul legământului un pricolici, iar lângă Altarul celor doi un vârcolac. Fiarele se arată numai când scoți arma. Ele te urmăresc pe o rază limitată și își vestesc atacurile. O înfrângere te retrage la adăpost. O pradă doborâtă rămâne înfrântă în salvarea ta.
+
+| La vânătoare | Acțiune |
+| --- | --- |
+| X | Scoate arma. După luptă sau după ce ai scăpat de urmăritori, pune-o în teacă. |
+| R | Îndreaptă camera spre fiara apropiată. Mișcarea mouse-ului îți redă controlul. |
+| WASD / săgeți · Shift + direcție | Mers / eschivă. |
+| J / K · U / O | Lovitură scurtă / grea · tăietură de sus / de jos. |
+| L / I | Ține garda / ridică scutul magic. |
+| Mouse cu privire directă | Stânga: atac scurt. Mijloc: greu. Dreapta: gardă. |
+| Esc | Întrerupe temporar lupta sau renunță la vânătoare. |
+
+După ce îl aduci pe Mihai acasă, **B** te duce la Petru pentru încă 11 pași de poveste. Ce a făcut vânătorul și de ce? Urmărește semnele de la stejar și fântână. Dacă ai învins o fiară mai devreme, cercetează locul indicat cu **E** după ce ai pus arma în teacă. Cele două hotărâri duc la patru epiloguri. În jurnal, **B** arată ambele povești.
+
+**La fierăria lui Manea: F → Arme.** Începi cu două bucăți de fier. Primești încă una la fiecare doi pași din povestea principală și la fiecare trei pași pe munte sau în prima poveste din codru. Fiecare dintre cele trei vânători aduce două bucăți de fier și 20 XP, o singură dată. În noua poveste primești 10 XP pe pas. Armele făurite se schimbă gratuit din **I → Arme** și modifică distanța de contact, viteza, pagubele sau costurile în ambele moduri de luptă.
+
+| Armă | Fier | De la mâner la vârf |
+| --- | ---: | ---: |
+| Sabie de brâu | 2 | 86 cm |
+| Bardă de hotar | 3 | 81 cm |
+| Buzdugan cu aripi | 4 | 72 cm |
+| Paloș de strajă | 5 | 130 cm |
+
+În **I → Învățături**, fiecare 45 XP aduc un punct, până la șapte. Poți împărți din nou punctele între Fier, Pas și Descântec, fără să pierzi experiență. Pe drum, **G** îți spune ce animale observi prin apropiere. [Studiul de anatomie și mișcare](../art/anatomy-research.md) descrie sursele, măsurătorile și limitele modelelor.
+
 ## Codrul care șoptește
 
-După prolog, apasă **B** ca să urmezi povestea din răsărit sau să revii la cea din vale. **M** deschide harta cu două foi și 37 de destinații. În cele 11 etape din codru, cauți copilul vânătorului Petru și descoperi ce au jurat Fârtatul și Nefârtatul la facerea lumii. Ai de dezlegat o ghicitoare și de cântat la Lacul Ielelor. Două alegeri schimbă locurile și dau patru epiloguri. Jocul include 150 de replici și descrieri rostite.
+După prolog, apasă **B** ca să urmezi povestea din răsărit sau să revii la cea din vale. **M** deschide harta cu două foi și 37 de destinații. În cele 11 etape din codru, cauți copilul vânătorului Petru și descoperi ce au jurat Fârtatul și Nefârtatul la facerea lumii. Ai de dezlegat o ghicitoare și de cântat la Lacul Ielelor. Două alegeri schimbă locurile și dau patru epiloguri. Jocul include 170 de replici și descrieri rostite, cu tot cu „Fier și sânge”.
 
 Primești experiență pentru pașii poveștii principale (15), cei din munte și codru (10), deciziile din Taina Morii (15) și încheierea cercetării răbojului (25). La fiecare 50 de puncte câștigi 5 puncte de suflu pe drum, până la +20. De la 50 de puncte, în **I → Însușiri**, poți schimba oricând avantajul pentru duel: +20 viață, +24 suflu sau +25 mană.
 
@@ -104,6 +131,12 @@ godot --headless -s tests/secrets_test.gd
 godot --headless -s tests/houses_test.gd
 godot --headless -s tests/mountain_test.gd
 godot --headless -s tests/forest_test.gd
+godot --headless -s tests/anatomy_test.gd
+godot --headless -s tests/arsenal_test.gd
+godot --headless -s tests/wildlife_test.gd
+godot --headless -s tests/skirmish_test.gd
+godot --headless -s tests/oath_test.gd
+godot --headless -s tests/fier_test.gd
 godot --headless -s tests/voice_lines.gd -- /tmp/replici.json
 godot --headless -s tests/voice_test.gd -- /tmp/replici.json
 for stil in 0 1 2; do godot --headless -s tests/campaign_test.gd -- "$stil"; done

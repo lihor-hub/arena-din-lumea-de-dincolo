@@ -17,6 +17,35 @@ const COST := [25,25,25]
 const BRASS := 'e5a749'
 
 # Use overrides rather than editing the shared imported Blender materials.
+# The scabbard is part of the travel rig, never part of a hit sweep.
+static func carry(hero,arm:int) -> void:
+	var mount:=hero.sword.get_node_or_null('Carried') as Node3D
+	if not mount:
+		mount=Node3D.new()
+		mount.name='Carried'
+		hero.sword.add_child(mount)
+	for child in mount.get_children(): child.free()
+	for child in hero.sword.get_children():
+		if child is MeshInstance3D and child.name!='Sword': child.visible=arm==0
+	if arm==0: return
+	var item:=preload('res://arsenal.gd').preview(arm)
+	mount.add_child(item)
+	# Belt loop holds short hafted weapons by the head; long blades slope behind the hip.
+	if arm in [2,3]:
+		item.rotation.z=PI
+		item.position.y=.56
+	elif arm==4:
+		item.rotation.z=-.42
+	F.taper(mount,Vector3.DOWN*.02,Vector3.UP*.075,.052,.056,'78442d')
+	F.taper(mount,Vector3.UP*.06,Vector3.UP*.083,.057,.058,BRASS)
+
+static func equip_arm(hero,data:Dictionary) -> void:
+	var arm:=int(data.get('arm',0))
+	preload('res://arsenal.gd').dress(hero,arm)
+	if hero.sword.get_parent()==hero.chest: carry(hero,arm)
+	var pommel:=hero.sword.get_node_or_null('Sunsteel') as Node3D
+	if pommel: pommel.visible=bool(data.weapon) and arm==0
+
 static func dress(hero, data: Dictionary) -> void:
 	if not hero.has_meta('dressed'):
 		preload('res://rig.gd').attach(hero)
@@ -62,7 +91,7 @@ static func dress(hero, data: Dictionary) -> void:
 		F.taper(pommel,Vector3.UP*.092,Vector3.UP*.157,.077,.064,BRASS)
 		F.round_part(pommel,Vector3.DOWN*.171,Vector3.ONE*.142,BRASS)
 		F.round_part(pommel,Vector3.DOWN*.197,Vector3.ONE*.121,'83e3ff',true)
-	pommel.visible=bool(data.weapon)
+	equip_arm(hero,data)
 	if data.weapon:
 		F.taper(gear,Vector3(.136,.51,.22),Vector3(.25,.32,.052),.043,.038,'713424')
 		F.taper(gear,Vector3(.25,.32,.052),Vector3(.163,.088,-.142),.038,.036,'713424')

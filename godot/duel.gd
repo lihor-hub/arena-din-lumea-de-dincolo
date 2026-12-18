@@ -155,6 +155,8 @@ func _configure_fighters() -> void:
 		hero.max_mana += 16.0
 		hero.mana_rate += 2.0
 		hero.ward_cost -= 4.0
+	preload('res://smith.gd').apply(hero,campaign)
+	preload('res://arsenal.gd').dress(hero,int(campaign.get('arm',0)))
 	foe.max_hp = profile.hp
 	foe.max_stamina = profile.stamina
 	foe.max_mana = profile.mana

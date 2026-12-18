@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Mountain = preload('res://mountain_tale.gd')
+const Oath = preload('res://oath_tale.gd')
+const Smith = preload('res://smith.gd')
 const ForestTale = preload('res://forest_tale.gd')
 const TALENTS := ['Inimă de zimbru   ·   +20 viață','Pas de cerb   ·   +24 suflu','Harul apei   ·   +25 mană']
 const Tale = preload('res://tale.gd')
@@ -46,6 +48,7 @@ func create(hero_name: String, style: int, coat: int) -> void:
 	data = {'name':hero_name.strip_edges().left(20), 'style':style, 'coat':coat, 'q':0,
 		'mountain':0, 'bronze':-1, 'tracking':false,
 		'forest':0, 'answers':[], 'woodland':false, 'talent':-1,
+		'oath':0, 'pledges':[], 'hunts':[], 'arm':0, 'forged':1, 'skills':[0,0,0],
 		'eve':0, 'vow':-1, 'dyes':0, 'secrets':{}, 'arc':0, 'decisions':{}, 'hair':0, 'skin':0, 'clue':false, 'gold':0, 'owned':0, 'weapon':0, 'armor':0, 'charm':0, 'choices':{}, 'x':START.x,'z':START.z}
 	if data.name.is_empty(): data.name = 'Toma'
 
@@ -86,6 +89,24 @@ func forest_task() -> Dictionary:
 	page.chapter='Codrul care șoptește'
 	return page
 
+func oath_task() -> Dictionary:
+	if data.forest!=ForestTale.STEPS.size(): return {}
+	var step:=Oath.step(data.oath,data.pledges,data.answers)
+	if not step.is_empty():
+		step.chapter='Fier și sânge'
+		if step.has('hunt') and step.hunt in data.hunts: step.title='Cercetează locul luptei'
+	return step
+
+func advance_oath(answer:int) -> void:
+	var page:=oath_task()
+	if page.is_empty() or (page.has('hunt') and page.hunt not in data.hunts): return
+	if page.has('choices'):
+		if answer not in [0,1]: return
+		data.pledges.append(answer)
+	data.oath+=1
+	data.tracking=false
+	data.woodland=data.oath<Oath.STEPS.size()
+
 func advance_forest(answer:int) -> void:
 	var page:=forest_task()
 	if page.is_empty(): return
@@ -98,10 +119,10 @@ func advance_forest(answer:int) -> void:
 
 # Derive rewards from completed objectives so old saves get credit and repeat visits never farm XP.
 static func experience(d:Dictionary) -> int:
-	return d.q*15+d.mountain*10+d.forest*10+d.decisions.size()*15+(25 if d.secrets.get('solved',false) else 0)
+	return d.q*15+d.mountain*10+d.forest*10+d.get('oath',0)*10+d.get('hunts',[]).size()*20+d.decisions.size()*15+(25 if d.secrets.get('solved',false) else 0)
 
 func tracked() -> Dictionary:
-	if data.woodland: return forest_task()
+	if data.woodland: return forest_task() if data.forest<ForestTale.STEPS.size() else oath_task()
 	return mountain_task() if data.tracking else task()
 
 func goal() -> String:
@@ -234,7 +255,7 @@ static func valid(d: Dictionary) -> bool:
 		if typeof(d.get(key)) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(d[key]) or int(d[key])!=d[key]: return false
 		d[key]=int(d[key])
 	if d.forest<0 or d.forest>ForestTale.STEPS.size(): return false
-	if d.woodland and (d.tracking or d.forest==ForestTale.STEPS.size()): return false
+	if d.woodland and d.tracking: return false
 	if d.eve<Midsummer.STEPS.size() and (d.woodland or d.forest>0): return false
 	var count:=0
 	for i in d.forest:
@@ -244,6 +265,31 @@ static func valid(d: Dictionary) -> bool:
 	for i in count:
 		if typeof(d.answers[i]) not in [TYPE_INT,TYPE_FLOAT] or (d.answers[i]!=0 and d.answers[i]!=1): return false
 		d.answers[i]=int(d.answers[i])
+	if not d.has('oath'):
+		for key in ['pledges','hunts','arm','forged','skills']:
+			if d.has(key): return false
+		d.merge({'oath':0,'pledges':[],'hunts':[],'arm':0,'forged':1,'skills':[0,0,0]})
+	if typeof(d.oath) not in [TYPE_INT,TYPE_FLOAT] or d.oath!=int(d.oath) or d.oath<0 or d.oath>Oath.STEPS.size(): return false
+	d.oath=int(d.oath)
+	if d.oath>0 and d.forest!=ForestTale.STEPS.size(): return false
+	if d.woodland and d.oath==Oath.STEPS.size(): return false
+	if not d.get('hunts') is Array or not d.get('pledges') is Array or d.hunts.size()>3: return false
+	if d.eve<Midsummer.STEPS.size() and not d.hunts.is_empty(): return false
+	for i in d.hunts.size():
+		var id=d.hunts[i]
+		if typeof(id) not in [TYPE_INT,TYPE_FLOAT] or id!=int(id) or id<0 or id>=3: return false
+		d.hunts[i]=int(id)
+		if d.hunts.find(int(id))!=i: return false
+	count=0
+	for i in d.oath:
+		var step:Dictionary=Oath.STEPS[i]
+		if step.has('hunt') and step.hunt not in d.hunts: return false
+		if step.has('choices'): count+=1
+	if d.pledges.size()!=count: return false
+	for i in count:
+		if typeof(d.pledges[i]) not in [TYPE_INT,TYPE_FLOAT] or (d.pledges[i]!=0 and d.pledges[i]!=1): return false
+		d.pledges[i]=int(d.pledges[i])
+	if not Smith.valid(d,experience(d)): return false
 	if d.talent< -1 or d.talent>=TALENTS.size() or (d.talent>=0 and experience(d)<50): return false
 	var balance := 0
 	for q in d.q:

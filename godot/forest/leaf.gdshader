@@ -11,7 +11,7 @@ void vertex() {
 }
 void fragment() {
 	// Let the camera pass under low boughs without filling the view with leaves.
-	if (length(VERTEX) < 1.65) { discard; }
+	if (length(VERTEX) < 2.85) { discard; }
 	float stipple=sin(world.x*14.53+sin(world.z*13.9))*cos(world.z*16.07+world.y*21.1);
 	float wash=sin(world.x*3.17+world.z*2.01)*sin(world.y*3.92-world.z*1.71);
 	float veins=smoothstep(0.19,0.84,stipple*0.68+0.32*wash);

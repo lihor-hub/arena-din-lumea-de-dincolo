@@ -79,9 +79,15 @@ var head := Node3D.new()
 var arms: Array[Node3D] = []
 var elbows: Array[Node3D] = []
 var legs: Array[Node3D] = []
+var knees: Array[Node3D] = []
+var soles: Array[Node3D] = []
+var wrists: Array[Node3D] = []
 var prop := Node3D.new()
 var tail: Node3D
 var aura: OmniLight3D
+var shoulder_rest: Array[Vector3] = []
+var elder := 0.0
+var sway_seed := 0.0
 var prop_detail: Node3D
 var eyes: Array[Node3D] = []
 var pupils: Array[Node3D] = []
@@ -113,7 +119,15 @@ func build(who: String) -> void:
 	add_child(body)
 	var bulk: float = look.get('bulk', 1.0)
 	var kid: bool = look.get('kid', false)
-	body.scale = Vector3.ONE * float(look.height) / (1.52 if kid else 1.86)
+	elder = clampf((float(look.get('stoop', 0.0)) - .05) / .12, 0.0, 1.0)
+	sway_seed = float(hash(who) % 1000) * .01
+	arms.clear()
+	elbows.clear()
+	legs.clear()
+	knees.clear(); soles.clear()
+	wrists.clear()
+	shoulder_rest.clear()
+	body.scale = Vector3.ONE * float(look.height) / (1.24 if kid else 1.80)
 	clock = randf() * 9.0
 	next_gesture = 2.0 + randf() * 3.0
 	body.add_child(hips)
@@ -124,6 +138,7 @@ func build(who: String) -> void:
 	_role_clothes()
 	torso.add_child(head)
 	head.position.y = (.42 if kid else .62)
+	if kid: head.scale = Vector3.ONE * 1.13
 	_head(kid)
 	_arms(bulk, kid)
 	_prop()
@@ -160,17 +175,30 @@ func _legs(bulk: float, kid: bool) -> void:
 	for side in [-1, 1]:
 		var leg := Node3D.new()
 		hips.add_child(leg)
-		leg.position.x = side * .1 * bulk
+		leg.position.x = side * (.108 if skirt else .1) * bulk
 		legs.append(leg)
+		# knee at a quarter of body height (floor to knee = knee to hip, Vitruvian canon)
+		var knee := Node3D.new()
+		leg.add_child(knee)
+		# ANSUR II tibial landmark height is ~25-28% of stature: put the knee at 27% for adults
+		var drop := hips.position.y - (.27 * 1.24 if kid else .265 * 1.80)
+		knee.position.y = -drop
+		knees.append(knee)
+		# sole markers (heel, toe) at the bottom of the shoe, used to keep the feet planted
+		for z in [-.075, .2]:
+			var mark := Node3D.new(); mark.name = 'Sole'; knee.add_child(mark)
+			# the tailored shoe sole sits at stance - .009 below the hip (Tailor._fit_leg)
+			mark.position = Vector3(0, drop - (_stance_height() - .009), z * (.8 if kid else 1.0))
+			soles.append(mark)
 		# itari: tight wool trousers, with opinci laced to the knee
-		_part(leg, 'cyl', Vector3(0, -length * .3, 0), Vector3(.13 * bulk, length * .6, .13 * bulk), look.legs)
-		_part(leg, 'cyl', Vector3(0, -length * .74, 0), Vector3(.105, length * .42, .105), look.legs)
+		_part(leg, 'cone', Vector3(0, -drop * .5, 0), Vector3(.14 * bulk, drop, .14 * bulk), look.legs, false, Vector3.ZERO, 1.3)
+		_part(knee, 'cone', Vector3(0, -(length - drop) * .5, 0), Vector3(.1, length - drop, .1), look.legs, false, Vector3.ZERO, 1.25)
 		for i in 3:
-			_part(leg, 'box', Vector3(0, -length * (.62 + i * .1), .002), Vector3(.115, .016, .115), '5a3a26', false, Vector3(0, 0, side * .35))
-		_part(leg, 'ball', Vector3(0, -length + .035, .045), Vector3(.15 if id == 'watch' else .12, .07, .22), '443335' if id == 'watch' else '5b3a24')
+			_part(knee, 'box', Vector3(0, drop - length * (.62 + i * .1), .002), Vector3(.115, .016, .115), '5a3a26', false, Vector3(0, 0, side * .35))
+		_part(knee, 'ball', Vector3(0, drop - length + .035, .045), Vector3(.15 if id == 'watch' else .12, .07, .22), '443335' if id == 'watch' else '5b3a24')
 		if id == 'watch':
-			_part(leg, 'cone', Vector3(0,-.725,0), Vector3(.132,.24,.135),'443335',false,Vector3.ZERO,1.08)
-			_part(leg, 'cyl', Vector3(0,-.607,0), Vector3(.147,.045,.147),'77645c')
+			_part(knee, 'cone', Vector3(0,drop-.725,0), Vector3(.132,.24,.135),'443335',false,Vector3.ZERO,1.08)
+			_part(knee, 'cyl', Vector3(0,drop-.607,0), Vector3(.147,.045,.147),'77645c')
 		if skirt: leg.scale = Vector3(.85, 1, .85)
 	if skirt:
 		# poale skirt, dark catrinta wrapped over it with stripes
@@ -347,9 +375,17 @@ func _arms(bulk: float, kid: bool) -> void:
 	for side in [-1, 1]:
 		var arm := Node3D.new()
 		torso.add_child(arm)
-		arm.position = Vector3(side * .2 * bulk, h - .05, 0)
+		# shoulder breadth and slope vary by build: broad men, narrower women, sloped elders
+		var female: bool = look.get('skirt', false)
+		var breadth: float = look.get('shoulders', (.96 if female else 1.0) * (.95 if elder > .3 else 1.0))
+		var slope := (.014 if female else .006) + elder * .02
+		# keep biacromial breadth inside the ANSUR II adult range (~20.8-25.3% of stature)
+		var half := .148 if kid else clampf(.2 * bulk * breadth, .19, .218)
+		var raise := 0.0 if kid else .006 + (.93 - _stance_height()) * .3
+		arm.position = Vector3(side * half, h - .05 - slope + raise, elder * .035)
 		arm.rotation.z = side * .08
 		arms.append(arm)
+		shoulder_rest.append(arm.position)
 		_part(arm, 'cone', Vector3(0, -upper * .5, 0), Vector3(.12 * bulk, upper + .04, .12 * bulk), look.shirt, false, Vector3.ZERO, .75)
 		# altita shoulder panel and increț bands
 		_part(arm, 'cyl', Vector3(0, -.05, 0), Vector3(.12 * bulk, .07, .12 * bulk), look.stitch)
@@ -363,13 +399,16 @@ func _arms(bulk: float, kid: bool) -> void:
 		# wide flared sleeve ending in embroidered cuff
 		_part(elbow, 'cone', Vector3(0, -lower * .45, 0), Vector3(.15 * bulk, lower * .9, .15 * bulk), look.shirt, false, Vector3.ZERO, .62)
 		_part(elbow, 'cyl', Vector3(0, -lower * .88, 0), Vector3(.148 * bulk, .025, .148 * bulk), look.stitch, true)
-		_part(elbow, 'ball', Vector3(0, -lower - .03, 0), Vector3(.075, .085, .075), look.skin)
+		var wrist := Node3D.new()
+		elbow.add_child(wrist)
+		wrist.position.y = -lower
+		wrists.append(wrist)
+		_part(wrist, 'ball', Vector3(0, -.05, .004), Vector3(.08, .11, .05), look.skin)
 
 func _prop() -> void:
-	var hand := elbows[1]
-	var lower := .2 if look.get('kid', false) else .28
+	var hand := wrists[1]
 	hand.add_child(prop)
-	prop.position.y = -lower - .03
+	prop.position.y = -.03
 	match look.prop:
 		'bow':
 			# longbow held upright with a fletched quiver across the back
@@ -643,16 +682,79 @@ func _process(dt: float) -> void:
 		head.rotation.y = lerpf(head.rotation.y,0.0,voice*.94)
 		head.rotation.z += .039*voice*sin(phrase_clock*2.7)
 		torso.rotation.y += voice*.042*sin(phrase_clock*2.4)
+	# relaxed greeting: forearm up, hand waving from the wrist instead of a flung arm
+	var hello := clampf(sin(greet * PI) * 1.7, 0.0, 1.0)
+	var wide := absf(la.z) > .45 or la.x < -1.5
+	if id != 'dance' and hello > 0.0 and wide:
+		la = la.lerp(Vector3(-.62, .12, -.3), hello)
+		le = lerpf(le, -1.95, hello)
+	if id != 'dance' and not look.get('kid', false):
+		# open, close-to-body arms when someone is near
+		la.z = clampf(la.z, -.48, .48)
+		if look.prop == 'none': ra.z = clampf(ra.z, -.48, .48)
+	_posture(la, ra)
 	arms[0].rotation = la
 	arms[1].rotation = ra
 	elbows[0].rotation.x = le
 	elbows[1].rotation.x = re
+	_joints(hello * (1.0 if wide else .35))
 	if look.prop in ['staff', 'spear', 'basket', 'tongs']:
 		# keep long props and the basket hanging upright whatever the arm does
 		prop.rotation = Vector3(-(ra.x + re), 0, -ra.z)
-	if not look.get('skirt', false):
-		legs[0].rotation.x = sin(clock * 1.4) * .02
-		legs[1].rotation.x = -sin(clock * 1.4) * .02
+
+func _plant(airborne: bool) -> void:
+	# After knee bend and hip sway, put the lowest sole point back on the ground (y=0).
+	# Hopping children and the floating Iele may rise, but never sink below the ground.
+	if soles.is_empty(): return
+	var low := INF
+	for mark in soles: low = minf(low, to_local(mark.global_position).y)
+	if airborne and low >= 0.0: return
+	hips.position.y -= low / maxf(body.scale.y, .01)
+
+func _joints(hello: float) -> void:
+	if knees.size() < 2 or wrists.size() < 2: return
+	var kid: bool = look.get('kid', false)
+	# Knees: the weight leg locks, the free leg softens (contrapposto); elders stand bent-kneed.
+	var shift := sin(clock * .37 + sway_seed) * (1.0 - .5 * elder)
+	if id == 'dance': shift = 0.0
+	for i in 2:
+		var free := maxf(0.0, shift if i == 0 else -shift)
+		var bend := .2 * free + .16 * elder + (.04 if kid else .02)
+		if kid: bend += .18 * absf(body.position.y) * 6.0
+		knees[i].rotation.x = bend
+		legs[i].rotation.x = (1.0 if i == 0 else -1.0) * sin(clock * 1.4) * .015 - bend * .55
+	hips.position.y -= .012 * maxf(absf(shift), elder)
+	_plant(kid or id == 'dance')
+	# Wrists: a relaxed hand hangs with soft flexion; the free hand waves from the wrist.
+	var free_hand := wrists[0]
+	free_hand.rotation = Vector3(-.14 - .18 * hello, 0, -.05 + .5 * hello * sin(clock * 8.5))
+	if voice > .001: free_hand.rotation.x += .16 * voice * sin(phrase_clock * 5.3)
+	var grip := wrists[1]
+	grip.rotation = Vector3.ZERO if look.prop != 'none' else Vector3(-.14, 0, .05)
+
+func _posture(la: Vector3, ra: Vector3) -> void:
+	# Natural standing: a slow weight shift with the torso counter-tilting (contrapposto),
+	# elders keep their gaze level while stooped, and shoulders rise as the arms lift.
+	var kid: bool = look.get('kid', false)
+	if id != 'dance' and not kid:
+		var shift := sin(clock * .37 + sway_seed) * (1.0 - .5 * elder)
+		hips.rotation.z = .032 * shift
+		torso.rotation.z -= .045 * shift
+		head.rotation.z += .02 * shift
+		body.position.x = .018 * shift
+	var stoop: float = look.get('stoop', 0.0)
+	# elders: rounded upper back and a forward-carried head (kyphosis), slightly lowered chin
+	torso.rotation.x += elder * .11
+	head.rotation.x -= stoop * .75 + elder * .06
+	head.position.z = elder * .07
+	hips.rotation.x = -elder * .05
+	var breath := sin(clock * 2.1) * (.6 if kid else 1.0)
+	for i in mini(arms.size(), shoulder_rest.size()):
+		var a: Vector3 = la if i == 0 else ra
+		var lift := clampf((-a.x - .9) / 1.4, 0.0, 1.0) + clampf((absf(a.z) - .55) / 1.1, 0.0, 1.0)
+		lift = minf(lift, 1.2)
+		var rest: Vector3 = shoulder_rest[i]
+		arms[i].position = Vector3(rest.x * (1.0 - .07 * lift), rest.y + .028 * lift + breath * .003, rest.z)
 
 func _face_motion(dt: float) -> float:
 	voice = move_toward(voice,1.0 if speaking else 0.0,dt*(6.8 if speaking else 5.2))

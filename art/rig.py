@@ -39,7 +39,8 @@ class Body:
     def __init__(self):
         self.vertices, self.faces, self.shades, self.weights = [], [], [], []
         self.pigment, self.smooth = [], []
-        self.bones = {"Torso": (0, .96, 0)}
+        self.bones = {"Torso": (0,.96,0), "Pelvis": (0,.96,0),
+                      "Ribcage": (0,1.30,0), "NeckTop": (.04,1.716,0)}
 
     def vertex(self, point, weights, tone=1):
         index = len(self.vertices)
@@ -177,24 +178,29 @@ def bell(x, center, width):
 
 def torso(m):
     hold = {"Torso": 1.0}
+    hips = {"Pelvis": 1.0}
+    ribs = {"Ribcage": 1.0}
 
     def chest_cut(y,a):
-        clavicle = .011*bell(y,1.404,.06)*max(0,cos(a))*sin(2*a)**2
+        clavicle = .014*bell(y,1.432,.043)*max(0,cos(a))*sin(2*a)**2
         waist = -.013*bell(y,1.055,.082)*cos(a)*(.65+.35*sin(a)**2)
-        return clavicle+waist, .008*sin(a)*bell(y,1.37,.092), 0
+        scapula = -.013*bell(y,1.372,.095)*max(0,-cos(a))*sin(2*a)**2
+        lift = -.012*sin(a)**2*bell(y,1.457,.083)
+        return clavicle+waist+scapula, .006*sin(a)*bell(y,1.37,.092),lift
 
     m.loft((0, 0), [
-        (.839, .238, .214, 0, hold), (.895, .216, .198, 0, hold),
-        (.965, .181, .176, .007, hold), (1.052, .177, .172, .016, hold),
-        (1.153, .187, .189, .021, hold), (1.279, .209, .202, .017, hold),
-        (1.397, .232, .229, .007, hold), (1.478, .190, .219, .018, hold),
-        (1.543, .122, .138, .033, hold), (1.571, .094, .104, .039, hold),
+        (.824,.209,.200,-.011,hips), (.885,.213,.198,-.013,hips),
+        (.948,.185,.175,-.006,hips), (1.042,.174,.169,.012,blend("Pelvis","Torso",.65)),
+        (1.153,.183,.182,.021,blend("Torso","Ribcage",.77)), (1.273,.202,.198,.019,ribs),
+        (1.382,.216,.213,.007,ribs), (1.456,.190,.205,.008,ribs),
+        (1.501,.156,.164,.017,blend("Ribcage","Torso",.35)),
+        (1.552,.100,.102,.033,hold),
     ], [COAT,COAT,COAT,CLOTH,CLOTH,CLOTH,CLOTH,COAT,"Coat shade"],36,.029,.032,chest_cut)
 
     def skirt(total):
         def at_side(_, z):
             bone = "ThighNear" if z >= 0 else "ThighFar"
-            return blend("Torso", bone, total * min(1.0, abs(z) * 1.55))
+            return blend("Pelvis", bone, total * min(1.0, abs(z) * 1.63))
         return at_side
 
     def hem(y,a):
@@ -202,48 +208,57 @@ def torso(m):
         return -.018*cos(a)*sin(a)**2*fall,.007*sin(a*5)*fall,fall*(.013*cos(a*3)+.008*sin(a*11))
 
     m.loft((0, 0), [
-        (.717, .263, .236, .004, skirt(.54)), (.739,.271,.239,.002,skirt(.51)),
-        (.753, .273, .240, .004, skirt(.44)), (.765, .276, .242, .003, skirt(.42)),
-        (.791, .270, .235, .006, skirt(.32)), (.850, .246, .222, .006, skirt(.17)),
-        (.922, .218, .205, .005, hold), (1.015, .204, .193, .012, hold),
+        (.729,.251,.227,-.007,skirt(.66)), (.743,.262,.233,-.005,skirt(.62)),
+        (.756,.268,.238,.003,skirt(.55)), (.769,.269,.239,.002,skirt(.48)),
+        (.797,.259,.233,.003,skirt(.37)), (.849,.239,.217,-.003,skirt(.22)),
+        (.922,.208,.200,-.004,hips), (1.015,.204,.189,.003,hips),
     ], ["Coat shade","Coat highlight","Woven gold","Coat shade",COAT,COAT,COAT],
         44,.092,.028,hem)
-    m.loft((.012, 0), [
-        (.947, .208, .196, 0, hold), (.96, .218, .207, 0, hold),
-        (1.019, .218, .206, 0, hold), (1.049, .197, .193, 0, hold),
+    m.loft((.009, 0), [
+        (.949,.206,.191,0,hips), (.959,.216,.201,0,hips),
+        (1.016,.214,.198,0,hips), (1.039,.195,.189,0,hips),
     ], ["Brasswork", HIDE, "Leather shadow"], 36,.012,.019)
-    m.loft((.038, 0), [
-        (1.529, .097, .099, 0, hold), (1.614, .083, .087, .003, hold),
-        (1.686, .092, .089, .007, hold),
-    ], ["Copper skin"] * 2, 30)
+
+    def neck_shape(y,a):
+        tendon = .010*bell(y,1.589,.069)*bell(abs(cos(a)),.63,.19)*max(0,cos(a))
+        return tendon-.010*bell(y,1.562,.066)*max(0,-cos(a)),0,0
+
+    m.loft((.030,0),[
+        (1.485,.121,.133,-.012,ribs), (1.525,.101,.108,-.004,hold),
+        (1.561,.083,.090,.002,blend("Torso","NeckTop",.21)),
+        (1.604,.075,.080,.003,blend("Torso","NeckTop",.60)),
+        (1.654,.079,.084,.006,blend("Torso","NeckTop",.88)),
+        (1.702,.094,.084,.015,{"NeckTop":1.0}),
+    ],["Copper skin"]*5,32,0,.020,neck_shape)
 
     # Folded wool collar, leather vest edges, and stitched diamond rows.
     m.loft((.006, 0), [
-        (1.422, .247, .245, 0, hold), (1.449, .248, .246, 0, hold),
-        (1.486, .231, .241, -.011, hold), (1.536, .143, .160, .007, hold),
-    ], ["Coat shade", COAT, COAT], 36,.067,.028)
+        (1.419,.219,.225,0,ribs), (1.442,.225,.232,0,ribs),
+        (1.471,.198,.210,-.011,blend("Ribcage","Torso",.23)),
+        (1.521,.129,.143,.007,hold),
+    ], ["Coat shade",COAT,COAT],36,.062,.025,chest_cut)
     for side in (-1, 1):
         for x in (-.122, .122):
             points = [(x - .034, 1.032, side * .161), (x + .035, 1.032, side * .163),
                       (x + .058, 1.372, side * .195), (x - .015, 1.420, side * .200)]
-            m.patch(points, "Leather", "Torso", side)
+            m.patch(points, "Leather", "Ribcage", side)
             m.patch([(u + .017, y, z * 1.011) for u, y, z in
                      [points[0], (x - .020, 1.032, side * .166),
                       (x + .004, 1.418, side * .203), points[3]]],
-                    "Woven gold", "Torso", side)
+                    "Woven gold", "Ribcage", side)
         for i in range(5):
             y = 1.110 + .060 * i
             z = side * (.187 + .011 * i)
-            m.diamond(.030, y, z, .028, .023, "Coat")
-            m.diamond(.030, y, z * 1.014, .012, .011, "Woven gold")
-        m.diamond(.089, .994, side * .206, .070, .061, "Brasswork")
-        m.diamond(.089, .994, side * .209, .047, .041, "Woven gold")
-        m.diamond(.089, .994, side * .212, .026, .025, "Leather shadow")
+            m.diamond(.030,y,z,.028,.023,"Coat","Ribcage")
+            m.diamond(.030,y,z*1.014,.012,.011,"Woven gold","Ribcage")
+        m.diamond(.084,.991,side*.202,.061,.055,"Brasswork","Pelvis")
+        m.diamond(.084,.991,side*.205,.044,.040,"Woven gold","Pelvis")
+        m.diamond(.084,.991,side*.208,.026,.025,"Leather shadow","Pelvis")
 
     # Cross-stitch on the breast that also reads when the portrait turns front-on.
     for row in range(5):
         y = 1.114 + row * .061
-        rx = .196 + .009 * row
+        rx = .182 + .009 * row
         for side in (-1, 1):
             z = .058 * side
             border = [(y, z - .023), (y - .026, z), (y, z + .023), (y + .027, z)]
@@ -254,14 +269,14 @@ def torso(m):
                     v = y + (v - y) * size
                     x = .021 + (rx + (v - y) * .19) * sqrt(1 - (u / .202) ** 2) + offset
                     outline.append((x, v, u))
-                m.patch(outline, shade, "Torso")
+                m.patch(outline, shade, "Ribcage")
 
     # Worked leather waist, chest braid and a stitched lozenge on the front placket.
     for angle in [tau*i/20 for i in range(20)]:
-        x=.012+.222*cos(angle)
-        z=.210*sin(angle)
+        x=.009+.218*cos(angle)
+        z=.202*sin(angle)
         m.cord([((x,.978,z),.003,.003),((x,.994,z),.008,.007),
-                ((x,1.009,z),.003,.003)],"Brasswork",hold,6)
+                ((x,1.009,z),.003,.003)],"Brasswork",hips,6)
     for side in (-1,1):
         back=[]
         for i in range(11):
@@ -270,19 +285,19 @@ def torso(m):
             z=side*(.057+.057*t)
             x=.195+.043*t-.027*t*t
             back.append(((x,y,z),.004,.003))
-        m.cord(back,"Woven gold",hold,6)
+        m.cord(back,"Woven gold",ribs,6)
         for i in range(14):
             t=(i+1)/15
             z=side*(.063+.060*t+.004*sin(i*2.7))
             y=1.061+.367*t
             x=.196+.041*t-.028*t*t
             m.cord([((x,y-.006,z-.004),.003,.003),((x+.001,y+.005,z+.004),.003,.003)],
-                   "Coat shade",hold,5)
+                   "Coat shade",ribs,5)
         for i in range(9):
             t=i/8
             a=side*(.15+.90*t)
             y=.806+.015*cos(i*pi)
-            p=(.006+.275*cos(a),y,.242*sin(a))
+            p=(.003+.261*cos(a),y,.232*sin(a))
             w=skirt(.30)(cos(a),sin(a))
             m.cord([((p[0],y-.008,p[2]),.003,.004),((p[0],y+.008,p[2]),.004,.003)],
                    "Woven gold",w,5)
@@ -321,9 +336,9 @@ def leg(m, label, side):
         (.554, .103, .103, .005, blend(knee,thigh,.49)),
         (.585, .113, .107, -.001, blend(knee,thigh,.88)),
         (.628, .122, .110, -.007, t), (.704,.140,.118,-.006,t),
-        (.772, .144, .126, -.009, t), (.856, .138, .121, -.010, blend(thigh, "Torso", .18)),
-        (.933, .126, .111, -.006, blend(thigh, "Torso", .74)),
-        (.972, .116, .103, 0, blend(thigh, "Torso", .96)),
+        (.772,.137,.118,-.012,t), (.856,.134,.114,-.013,blend(thigh,"Pelvis",.22)),
+        (.933,.124,.108,-.010,blend(thigh,"Pelvis",.74)),
+        (.972,.112,.101,-.004,blend(thigh,"Pelvis",.96)),
     ], ["Iron","Leather shadow","Oiled leather",HIDE,HIDE,"Leather shadow","Leather",
         "Oiled leather",HIDE,HIDE,HIDE,"Leather shadow","Brasswork","Leather shadow",
         "Oiled leather",CLOTH,"Linen fold",CLOTH,CLOTH,CLOTH,CLOTH,CLOTH,CLOTH,CLOTH],
@@ -345,18 +360,21 @@ def leg(m, label, side):
 def arm(m, label, side):
     upper, lower, glove = ("Sleeve" + label, "Bracer" + label, "Glove" + label)
     elbow = "Elbow" + label
-    x, z = .004, .187 * side
+    clavicle = "Clavicle" + label
+    x,z = .004,.176*side
     wrist = .770
     m.bones.update({upper: (x,1.255,z),lower: (x,.930,z),glove: (x,wrist,z),elbow: (x,1.09,z)})
+    m.bones[clavicle] = (x,1.42,z)
     u, l, g = ({name: 1.0} for name in (upper, lower, glove))
 
     def shoulder(y,a):
         dome=bell(y,1.390,.093)
         sleeve=bell(y,1.234,.132)
-        return .011*dome*cos(a)-.008*sleeve*cos(a*3), .018*side*dome, .007*sleeve*sin(6*a+41*y)
+        anterior=.008*dome*max(0,cos(a))
+        return anterior-.008*sleeve*cos(a*3), .006*side*dome, .006*sleeve*sin(6*a+41*y)
 
     def root(amount):
-        return lambda _,v: blend(upper,"Torso",amount*(.63-.37*v*side))
+        return lambda _,v: mix_weights({upper:1.0},blend(clavicle,"Ribcage",.30-.26*v*side),amount)
 
     m.loft((x,z),[
         (.699,.046,.048,.009,g),(.719,.062,.060,.005,g),
@@ -371,11 +389,11 @@ def arm(m, label, side):
         (1.113,.104,.102,.006,blend(elbow,upper,.42)),
         (1.137,.109,.106,.010,blend(elbow,upper,.71)),
         (1.172,.108,.107,.009,u),(1.205,.122,.115,.008,u),
-        (1.263,.132,.122,.002,u),(1.312,.128,.120,-.008,u),
-        (1.345,.128,.122,-.014,root(.13)),(1.361,.137,.129,-.018,root(.21)),
-        (1.373,.133,.125,-.016,root(.29)),(1.396,.124,.119,-.011,root(.41)),
-        (1.425,.114,.106,-.009,root(.53)),(1.465,.094,.091,-.006,root(.77)),
-        (1.491,.065,.074,-.005,root(.92)),
+        (1.263,.125,.113,.002,u),(1.312,.118,.112,-.007,root(.10)),
+        (1.345,.122,.115,-.011,root(.22)),(1.361,.124,.120,-.014,root(.34)),
+        (1.373,.120,.117,-.012,root(.42)),(1.396,.113,.113,-.009,root(.56)),
+        (1.425,.104,.101,-.008,root(.68)),(1.462,.081,.090,-.007,root(.88)),
+        (1.488,.058,.068,-.006,root(.96)),
     ],["Leather shadow",HIDE,HIDE,"Leather shadow","Oiled leather","Leather shadow","Brasswork",
         "Oiled leather",HIDE,HIDE,"Brasswork","Leather shadow","Linen fold",CLOTH,
         "Linen fold",CLOTH,CLOTH,CLOTH,CLOTH,CLOTH,"Coat shade","Coat highlight","Woven gold",
@@ -383,19 +401,20 @@ def arm(m, label, side):
     # Four curved finger pads sit in the grip around its Y-axis. The thumb overlaps
     # the index pad, and the rounded palm underneath keeps the wrist continuous.
     for k in range(4):
-        y=wrist+.035-k*.028
-        width=.016 if k<3 else .014
+        y=wrist+.037-k*.026
+        width=.0148 if k<3 else .0128
         m.cord([
-            ((x-.041,y+.005,z+side*.043),width,.014),
-            ((x-.013,y+.002,z+side*.064),width,.017),
-            ((x+.028,y,z+side*.060),width*.94,.016),
-            ((x+.056,y-.004,z+side*.029),width*.84,.014),
-            ((x+.057,y-.004,z-side*.005),width*.56,.009),
+            ((x-.040,y+.006,z+side*.040),width,.014),
+            ((x-.010,y+.004,z+side*.059),width,.016),
+            ((x+.024,y+.001,z+side*.056),width*.96,.015),
+            ((x+.049,y-.006,z+side*.028),width*.84,.013),
+            ((x+.051,y-.007,z-side*.008),width*.60,.010),
         ],"Oiled leather" if k<2 else "Leather",g,10)
-    m.cord([((x-.043,wrist+.017,z-side*.041),.026,.018),
-            ((x-.032,wrist+.047,z-side*.044),.025,.022),
-            ((x+.006,wrist+.057,z-side*.046),.022,.020),
-            ((x+.035,wrist+.048,z-side*.028),.012,.013)],"Leather",g,12)
+    m.cord([((x-.043,wrist+.019,z-side*.033),.025,.020),
+            ((x-.029,wrist+.049,z-side*.043),.024,.022),
+            ((x+.009,wrist+.057,z-side*.044),.022,.020),
+            ((x+.035,wrist+.045,z-side*.034),.017,.014),
+            ((x+.044,wrist+.028,z-side*.022),.010,.011)],"Leather",g,12)
     for face in (-1, 1):
         for i in range(4):
             y=.883+i*.028
@@ -412,7 +431,7 @@ def arm(m, label, side):
             if sin(a)*face < 0:
                 continue
             y=1.374+.008*cos(a)
-            p=(x-.012+.133*cos(a),y,z+side*.013+.128*sin(a))
+            p=(x-.012+.121*cos(a),y,z+side*.006+.118*sin(a))
             m.cord([(p,.0034,.0034),((p[0],y+.012,p[2]),.003,.003)],
                    "Brasswork",root(.29)(cos(a),sin(a)),6)
 

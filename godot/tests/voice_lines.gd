@@ -85,6 +85,10 @@ func _initialize() -> void:
 				if page.has('retry'): add(page.speaker,page.retry)
 
 	# Interiors across every quest state that changes a page.
+	for i in Journey.Oath.STEPS.size():
+		for a in 2: for b in 2: for c in 2: for d in 2:
+			var page:=Journey.Oath.step(i,[a,b],[c,d])
+			add(page.speaker,page.words)
 	var all := Secrets.CLUES.values()
 	for state in [{}, {'clues': all}, {'clues': all, 'solved': true},
 			{'clues': all, 'solved': true, 'choice': 0}, {'clues': all, 'solved': true, 'choice': 1}]:

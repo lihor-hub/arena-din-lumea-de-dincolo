@@ -14,6 +14,10 @@ var message: Label
 var hint: Label
 var stamina: ProgressBar
 var toast_left := 0.0
+var gauges:Array[ColorRect]=[]
+var readings:Array[Label]=[]
+var quarry:Label
+var tell:Label
 
 func _ready() -> void:
 	layer=4
@@ -126,6 +130,53 @@ func play_hud(task: Dictionary, gold: int, pause: Callable, journal: Callable, a
 	put(stamina,531,624,218,8)
 	stamina.hide()
 
+func hunt_hud(weapon:String) -> void:
+	box(22,20,356,147)
+	text(weapon,38,27,320,36,23,GOLD,true,true)
+	box(902,20,356,116)
+	quarry=text('',914,25,332,36,22,GOLD,true,true)
+	tell=text('',915,92,330,37,17,AQUA,false,true)
+	gauges.clear()
+	readings.clear()
+	for i in 4:
+		var x:=925 if i==3 else 45
+		var y:=68 if i==3 else 68+i*30
+		var track_bar:=ColorRect.new()
+		track_bar.color=Color('100f19')
+		put(track_bar,x,y,310,21)
+		var fill:=ColorRect.new()
+		fill.color=[Color('a83342'),Color('9a7137'),Color('315785'),Color('9e3044')][i]
+		put(fill,x,y,310,21)
+		gauges.append(fill)
+		readings.append(text('',x,y-4,310,29,16,BONE,false,true))
+	box(22,637,1236,61,Color('121022df'))
+	text('R · Țintește    J / clic · Taie    K · Greu    U / O · Sus / jos    L / clic dreapta · Gardă    Shift · Eschivă    I · Scut    X · Teacă',33,641,1214,51,17,BONE,false,true)
+	hint=text('',225,515,830,44,22,GOLD,true,true)
+	make_toast()
+
+func track_hunt(world,dt:float) -> void:
+	var hunt=world.hunt
+	var f=hunt.held
+	var target=hunt.target()
+	var values:=[f.hp,f.stamina,f.mana,0]
+	var caps:=[f.max_hp,f.max_stamina,f.max_mana,1]
+	if target:
+		values[3]=target.hp
+		caps[3]=target.max_hp
+		var delta:Vector3=target.global_position-world.hero.global_position
+		var side:=delta.rotated(Vector3.UP,-world.yaw)
+		var dir:='în spate' if side.z>absf(side.x) else ('stânga' if side.x<0 else 'dreapta') if absf(side.x)>absf(side.z) else 'în față'
+		quarry.text='%s   ·   %.1f m'%[target.title,delta.length()]
+		tell.text=target.hint if not target.hint.is_empty() else dir
+	else:
+		quarry.text='Nicio fiară în apropiere'
+		tell.text='Caută lângă ruine, stejar sau altar.'
+	for i in 4:
+		gauges[i].size.x=310.0*clampf(float(values[i])/caps[i],0,1)
+		readings[i].text='' if i==3 and not target else '%s    %d / %d'%[['Viață','Suflu','Mană','Viață'][i],values[i],caps[i]]
+	hint.text=hunt.notice
+	age_toast(dt)
+
 func make_toast() -> void:
 	message=text('',226,569,828,51,21,GOLD,true,true)
 	message.add_theme_stylebox_override('normal',frame(Color('121022df'),Color('735041')))
@@ -154,4 +205,4 @@ func track(valley, place: String, near: String, dt:float) -> void:
 	elif not valley.route.is_empty():
 		hint.text='Pe drum   •   WASD pentru a prelua mersul          Shift   •   Aleargă          J   •   Jurnal'
 	else:
-		hint.text='WASD · Mers     Shift · Aleargă     Alt · Cursor     R · Recentrează     Spațiu · Urmează drumul     I · Echipament'
+		hint.text='WASD · Mers    Shift · Aleargă    X · Armă    G · Observă    Alt · Cursor    Spațiu · Urmează drumul    I · Echipament'

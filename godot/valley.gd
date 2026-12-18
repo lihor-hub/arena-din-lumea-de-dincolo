@@ -14,6 +14,9 @@ const Bestiary = preload('res://enemies.gd')
 const AREA := Rect2i(-170,-124,461,153)
 const Legend = preload('res://legend.gd')
 var legend:=Legend.new()
+var hunt:=preload('res://skirmish.gd').new()
+var wildlife:=preload('res://wildlife.gd').new()
+var oath_art:=preload('res://oath_art.gd').new()
 var manual_velocity:=Vector3.ZERO
 var forest_paths:Dictionary={}
 var endurance:=100.0
@@ -95,6 +98,12 @@ func build(journey: Journey) -> void:
 	_add_person('child',Vector3(2.4,0,5))
 	ground.woods.add_child(legend)
 	legend.build(ground)
+	ground.woods.add_child(oath_art)
+	oath_art.build(ground)
+	ground.add_child(wildlife)
+	wildlife.build(ground)
+	add_child(hunt)
+	hunt.build(self)
 	ground.add_child(summer)
 	summer.build(self,Tailor.fit)
 	add_child(marker)
@@ -121,7 +130,8 @@ func set_task(journey: Journey) -> void:
 	manual_velocity=Vector3.ZERO
 	endurance=100.0+minf(4,floorf(Journey.experience(journey.data)/50.0))*5.0
 	legend.restore(journey)
-	var dancer_at:String='lake' if journey.data.forest in [5,9] else 'dance'
+	oath_art.restore(journey.data)
+	var dancer_at:String='lake' if journey.data.forest in [5,9] or journey.data.oath==9 else 'dance'
 	villagers.dance.position=ground.surface(Journey.SITES[dancer_at]+Vector3(0,0,-.82))
 	goal=journey.goal()
 	var main_site:String=journey.task().get('at','square')
@@ -252,6 +262,7 @@ func set_portrait(on: bool) -> void:
 
 func orbit(delta: Vector2) -> void:
 	face_route=false
+	hunt.focused=false
 	if portrait:
 		portrait_yaw=wrapf(portrait_yaw-delta.x,-PI,PI)
 		portrait_pitch=clampf(portrait_pitch+delta.y,-.2,.72)
@@ -262,6 +273,32 @@ func orbit(delta: Vector2) -> void:
 func dolly(amount:float) -> void:
 	if portrait: portrait_zoom=clampf(portrait_zoom+amount*.5,1.45,3.83)
 	else: zoom=clampf(zoom+amount,2.7,9)
+
+func face_quarry() -> void:
+	var foe:=hunt.target()
+	if not foe:
+		recenter()
+		return
+	var away:=hero.global_position-foe.global_position
+	var center:=atan2(away.x,away.z)
+	pitch=.28
+	zoom=4.8
+	var best:=-INF
+	# Frame both fighters from an unobstructed shoulder, then leave mouse-look free.
+	for offset in [.22,-.22,0.0,.42,-.42]:
+		var angle:float=center+offset
+		var arm:=Vector3(sin(angle),tan(pitch),cos(angle))
+		var score:=-absf(absf(offset)-.22)*3.0
+		for i in range(1,20):
+			var point:=hero.position+Vector3.UP*1.18+arm*i*.25
+			if ground.height(point)+.28>point.y: break
+			if not ground.clear_view(point) and (i>10 or Landscape.WoodArt.blocked(point)): break
+			score+=.25
+		if score>best:
+			best=score
+			yaw=angle
+	hunt.focused=true
+	_update_camera(1)
 
 func recenter() -> void:
 	face_route=false
@@ -279,7 +316,9 @@ func _process(dt: float) -> void:
 	if summer.active: return
 	summer.forest_light(hero.position.x)
 	ground.woods.visible=hero.position.x> -32
-	if not room and active: legend.follow(hero.position,dt)
+	if not room and active:
+		legend.follow(hero.position,dt)
+		wildlife.update_world(hero.position,dt)
 	if not active: manual_velocity=Vector3.ZERO
 	if portrait:
 		hero.walk(Vector3.ZERO,dt)
@@ -299,6 +338,12 @@ func _process(dt: float) -> void:
 		guardian.guard_lift=move_toward(guardian.guard_lift,1 if offset.length()<4 else 0,dt*2)
 		guardian.pose(dt)
 	if not active: return
+	if hunt.drawn and hunt.focused:
+		var foe:=hunt.target()
+		if foe:
+			var away:=hero.global_position-foe.global_position
+			yaw=lerp_angle(yaw,atan2(away.x,away.z)+.32,1-exp(-5*dt))
+		else: hunt.focused=false
 	if face_route:
 		var delta:=hero.position-destination
 		delta.y=0
@@ -332,6 +377,8 @@ func _update_camera(dt: float) -> void:
 			if ground.height(sample)+.28>sample.y or (sample.x<0 and Landscape.Uplands.obscures(sample)):
 				distance=maxf(.06,i*.25-.48)
 				break
+		# Near foliage is cut away by the shaders; don't crush the camera against the hero.
+		if sample.x>Landscape.MAX_X and i<=10 and not Landscape.WoodArt.blocked(sample): continue
 		if not (room.clear_view(sample) if room else ground.clear_view(sample)):
 			distance=maxf(.06,i*.25-.48)
 			break
@@ -347,6 +394,9 @@ func _update_camera(dt: float) -> void:
 
 func _physics_process(dt: float) -> void:
 	if not active or portrait: return
+	if hunt.drawn:
+		hunt.tick(dt)
+		return
 	var dx := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	var dz := int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
 	var direction := Vector3(dx,0,dz).normalized().rotated(Vector3.UP,yaw)
