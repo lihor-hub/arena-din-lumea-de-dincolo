@@ -1,0 +1,483 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --gold: #ffcf80;
+  --ink: #281915;
+  --cream: #fff0cc;
+  --wood: #40251b;
+}
+body {
+  margin: 0;
+  background: #07191e;
+  color: var(--cream);
+  font:
+    17px/1.45 Georgia,
+    'Times New Roman',
+    serif;
+}
+main {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  padding: 30px 4%;
+  outline: none;
+}
+main:after {
+  content: '';
+  position: fixed;
+  inset: 12px;
+  border: 1px solid #d6aa6377;
+  outline: 1px solid #d6aa6344;
+  outline-offset: 4px;
+  pointer-events: none;
+  background:
+    linear-gradient(45deg, transparent 42%, #daa858 42% 58%, transparent 58%) 0 0/12px 12px no-repeat,
+    linear-gradient(45deg, transparent 42%, #daa858 42% 58%, transparent 58%) 100% 100%/12px 12px
+      no-repeat;
+}
+.world,
+.veil {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.veil {
+  background: #031419ae;
+  z-index: -1;
+}
+main:has(.title) .veil {
+  background:
+    linear-gradient(90deg, #03131bec, #071b24a1 37%, transparent 66%),
+    linear-gradient(transparent 72%, #041117ad);
+}
+.title {
+  text-align: center;
+  width: 55%;
+  justify-self: start;
+  text-shadow: 0 3px 8px #06141a;
+}
+.eyebrow,
+small,
+b,
+button,
+label,
+aside,
+.meters,
+.intent,
+.wallet {
+  font-family: system-ui, sans-serif;
+}
+.eyebrow {
+  font-size: 0.76rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--gold);
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 0.65em;
+}
+h1 {
+  font-size: clamp(64px, 10.6vw, 180px);
+  line-height: 1;
+  font-weight: normal;
+  letter-spacing: -0.055em;
+  margin: 0.1em 0 0.21em;
+  text-shadow:
+    0 3px #714628,
+    0 6px 18px #011;
+}
+h1 span {
+  display: block;
+  font-size: 0.29em;
+  letter-spacing: 0;
+  font-style: italic;
+  line-height: 1.55;
+  color: #ffe1a3;
+}
+h2 {
+  font-size: clamp(27px, 4vw, 47px);
+  line-height: 1.1;
+  margin: 0.23em 0 0.48em;
+}
+h3 {
+  font-size: 22px;
+  margin: 0.6em 0 0.35em;
+}
+.trim {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--gold);
+  margin: 14px auto 28px;
+  width: min(78%, 380px);
+}
+.trim:before,
+.trim:after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: currentColor;
+  opacity: 0.7;
+}
+.trim svg {
+  width: 89px;
+  height: 26px;
+}
+button,
+input {
+  font-size: 1rem;
+  color: var(--cream);
+  border: 1px solid #bf9456;
+  background: linear-gradient(#483023, #291812);
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 4px;
+}
+button {
+  cursor: pointer;
+  font-weight: 650;
+  box-shadow:
+    inset 0 0 0 3px #1e100f80,
+    0 3px 0 #180e0c;
+  transition: filter 0.15s;
+}
+button:hover:not(:disabled) {
+  filter: brightness(1.23);
+}
+button:active:not(:disabled) {
+  transform: translateY(2px);
+}
+:focus-visible,
+input:focus-visible {
+  outline: 3px solid #ffb82d;
+  outline-offset: 3px;
+}
+button:disabled {
+  cursor: not-allowed;
+  background: #504a40;
+  color: #efe0c9;
+  border-color: #857058;
+  box-shadow: none;
+}
+.primary {
+  background: linear-gradient(#ad3828, #7e1a16);
+  border-color: #ffca73;
+  box-shadow:
+    inset 0 0 0 3px #761a15,
+    inset 0 0 0 4px #d99253,
+    0 3px 0 #2a120c;
+  padding-inline: 24px;
+}
+.title button {
+  display: block;
+  margin: 15px auto;
+  min-width: 222px;
+  font: bold 22px Georgia;
+  padding: 14px 26px;
+}
+.title .primary:before,
+.title .primary:after {
+  content: '✦';
+  font-size: 15px;
+  color: var(--gold);
+  margin: 0 13px;
+}
+.panel {
+  width: min(100%, 660px);
+  color: var(--ink);
+  background:
+    repeating-linear-gradient(86deg, #93541605 0 1px, transparent 1px 5px),
+    radial-gradient(ellipse, #fff1ce, #e6c58e);
+  padding: clamp(15px, 3vw, 34px);
+  border: 8px ridge #79452b;
+  box-shadow:
+    0 0 0 1px #e6b365,
+    0 14px 60px #0009,
+    inset 0 0 26px #79401045;
+  text-align: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.panel .eyebrow,
+.panel .trim {
+  color: #85291c;
+}
+.panel .trim {
+  margin: 0 auto 12px;
+}
+.panel p {
+  font-size: 19px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+input {
+  width: 100%;
+  background: #fff5da;
+  border-color: #825839;
+  color: var(--ink);
+  margin: 5px 0 12px;
+}
+label {
+  display: block;
+  text-align: left;
+  font-weight: bold;
+}
+.choices {
+  display: grid;
+  gap: 9px;
+}
+.choices button {
+  text-align: left;
+}
+.choices [aria-pressed='true'] {
+  background: #822619;
+  border-color: #ffdc81;
+}
+.choices [aria-pressed='true']:before {
+  content: '✓ ';
+}
+small {
+  font-size: 14px;
+  display: block;
+  font-weight: 400;
+  line-height: 1.35;
+  margin-top: 3px;
+}
+.camp {
+  width: min(100%, 1000px);
+}
+.wallet,
+.intent {
+  background: #392219;
+  color: #ffe6ad;
+  padding: 9px;
+  font-size: 15px;
+}
+.grid,
+.actions {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.grid button {
+  font-size: 15px;
+  padding: 9px;
+}
+.grid {
+  margin-top: 10px;
+}
+.grid article {
+  border: 1px solid #966e42;
+  padding: 10px;
+  background: #fff0c860;
+}
+.grid article button {
+  width: 100%;
+  margin-top: 8px;
+}
+main.duel {
+  align-items: start;
+  padding-top: clamp(20px, 4vh, 50px);
+}
+.arena {
+  width: min(100%, 980px);
+  text-align: center;
+  min-width: 0;
+}
+.arena h2 {
+  font-size: 27px;
+  margin: 0 0 9px;
+}
+.meters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6%;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.bar {
+  position: relative;
+  background: #170f0e;
+  border: 1px solid #cfa364;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: bold;
+  text-shadow: 1px 1px 2px black;
+}
+.bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #a33229;
+}
+.bar + .bar i {
+  background: #216859;
+}
+.bar span {
+  position: relative;
+}
+.stage {
+  position: relative;
+  margin: 10px 0;
+  border: 4px ridge #9c663a;
+  height: clamp(150px, 29vh, 320px);
+  background: #152c34;
+}
+.stage svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.stage b {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #231613dc;
+  padding: 3px 12px;
+  font-size: 14px;
+  color: var(--gold);
+}
+.intent {
+  border: 1px solid #d3914a;
+}
+.actions {
+  margin: 10px 0;
+}
+.actions button {
+  min-height: 72px;
+}
+.intent {
+  min-height: 62px;
+  display: grid;
+  align-content: center;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  gap: 6px;
+}
+.actions button {
+  padding: 9px 5px;
+}
+.log {
+  background: #f3dbac;
+  color: var(--ink);
+  padding: 7px 12px;
+  line-height: 1.3;
+}
+.log div + div {
+  border-top: 1px solid #ad8b59;
+  margin-top: 5px;
+  padding-top: 5px;
+}
+.tip {
+  margin: 9px auto 0;
+}
+aside {
+  position: sticky;
+  bottom: 0;
+  padding: 5px;
+  background: #792019;
+  text-align: center;
+  font-size: 14px;
+}
+@media (max-width: 720px) {
+  main {
+    padding: 20px 15px;
+  }
+  main:after {
+    inset: 7px;
+  }
+  .title {
+    width: 100%;
+    align-self: end;
+    padding-bottom: 5vh;
+  }
+  main:has(.title) .world {
+    width: 125%;
+    left: -12%;
+  }
+  main:has(.title) .veil {
+    background: linear-gradient(transparent 23%, #05171c99 46%, #041218fa 87%);
+  }
+  h1 {
+    font-size: clamp(78px, 21vw, 120px);
+  }
+  h1 span {
+    font-size: 0.31em;
+  }
+  .trim {
+    margin: 9px auto 16px;
+  }
+  .grid,
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .camp .grid {
+    grid-template-columns: 1fr;
+  }
+  .meters {
+    font-size: 13px;
+    gap: 3%;
+  }
+  .bar {
+    font-size: 12px;
+  }
+  .arena h2 {
+    font-size: 21px;
+  }
+  .stage {
+    height: clamp(108px, 19svh, 180px);
+    margin: 6px 0;
+  }
+  .stage b {
+    font-size: 12px;
+  }
+  .actions button {
+    font-size: 14px;
+    padding: 7px 3px;
+    min-height: 64px;
+  }
+  .intent {
+    display: block;
+    min-height: 54px;
+  }
+  .actions small,
+  .tip {
+    font-size: 12px;
+  }
+  .intent,
+  .log {
+    font-size: 14px;
+    padding: 6px;
+  }
+  .panel {
+    padding: 13px;
+  }
+  .eyebrow {
+    font-size: 11px;
+  }
+  .actions {
+    margin: 7px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}
