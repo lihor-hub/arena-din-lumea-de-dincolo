@@ -11,7 +11,12 @@ const Landscape = preload('res://landscape.gd')
 const F = preload('res://form.gd')
 const Fighter = preload('res://fighter.gd')
 const Bestiary = preload('res://enemies.gd')
-const AREA := Rect2i(-170,-124,237,153)
+const AREA := Rect2i(-170,-124,461,153)
+const Legend = preload('res://legend.gd')
+var legend:=Legend.new()
+var manual_velocity:=Vector3.ZERO
+var forest_paths:Dictionary={}
+var endurance:=100.0
 const HAIL := 2.45
 signal footstep
 signal arrival
@@ -60,6 +65,16 @@ func build(journey: Journey) -> void:
 	ground.build(Journey.SITES)
 	preload('res://painter.gd').apply(ground)
 	Landscape.Uplands.build(ground)
+	ground.build_woods()
+	for path in Landscape.Forest.TRAILS:
+		for i in range(1,path.size()):
+			var a:Vector2=path[i-1]
+			var b:Vector2=path[i]
+			var steps:=ceili(a.distance_to(b)*4)
+			for j in steps:
+				var cell:=Vector2i((a.lerp(b,float(j)/steps)*2).round())
+				for offset in [Vector2i.ZERO,Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+					forest_paths[cell+offset]=true
 	Landscape.HighlandArt.build(ground,Journey.SITES,ground.height)
 	bronze=ground.find_child('Bronze',true,false)
 	hero.terrain_height=ground.height
@@ -69,15 +84,17 @@ func build(journey: Journey) -> void:
 	add_child(lens)
 	lens.fov=52
 	lens.near=.08
-	lens.far=195
+	lens.far=265
 	lens.current=true
-	for id in ['toader','forge','manor','fort','ilinca','mill','spring','shrine','watch','hamlet','market','bailey','sheep','hermit','abbey']:
+	for id in ['toader','forge','manor','fort','ilinca','mill','spring','shrine','watch','hamlet','market','bailey','sheep','hermit','abbey','lodge','dance']:
 		_add_person(id,Journey.SITES[id]+Vector3(0,0,-.7))
 	_add_person('luca',Journey.SITES.forge+Vector3(-1.25,0,-.35))
 	_add_person('villager',Vector3(-2.2,0,6.6))
 	_add_person('ionut',Journey.SITES.mill+Vector3(0,0,-.7))
 	_add_person('costea',Journey.SITES.manor+Vector3(0,0,-.7))
 	_add_person('child',Vector3(2.4,0,5))
+	ground.woods.add_child(legend)
+	legend.build(ground)
 	ground.add_child(summer)
 	summer.build(self,Tailor.fit)
 	add_child(marker)
@@ -101,6 +118,11 @@ func _add_person(id: String, p: Vector3) -> void:
 
 func set_task(journey: Journey) -> void:
 	var q: int = journey.data.q
+	manual_velocity=Vector3.ZERO
+	endurance=100.0+minf(4,floorf(Journey.experience(journey.data)/50.0))*5.0
+	legend.restore(journey)
+	var dancer_at:String='lake' if journey.data.forest in [5,9] else 'dance'
+	villagers.dance.position=ground.surface(Journey.SITES[dancer_at]+Vector3(0,0,-.82))
 	goal=journey.goal()
 	var main_site:String=journey.task().get('at','square')
 	summer.restore(self,journey)
@@ -255,6 +277,10 @@ func recenter() -> void:
 func _process(dt: float) -> void:
 	seconds+=dt
 	if summer.active: return
+	summer.forest_light(hero.position.x)
+	ground.woods.visible=hero.position.x> -32
+	if not room and active: legend.follow(hero.position,dt)
+	if not active: manual_velocity=Vector3.ZERO
 	if portrait:
 		hero.walk(Vector3.ZERO,dt)
 		_update_camera(dt)
@@ -276,7 +302,7 @@ func _process(dt: float) -> void:
 	if face_route:
 		var delta:=hero.position-destination
 		delta.y=0
-		if destination.x<Landscape.MIN_X:
+		if absf(destination.x)>Landscape.MAX_X or hero.position.x>Landscape.MAX_X:
 			# Look down the next bend; at a site frame the landmark behind its marker.
 			if route.size()>10:
 				delta=hero.position-route[9]
@@ -301,9 +327,9 @@ func _update_camera(dt: float) -> void:
 	for i in range(1,ceili(distance*4)+1):
 		var sample:=p+boom*(i*.25)
 		if room: sample.y=clampf(1.21+i*.25*tan(pitch),.65,room.height-.48)
-		elif sample.x<Landscape.MIN_X:
+		elif absf(sample.x)>Landscape.MAX_X:
 			sample.y+=1.18+i*.25*tan(pitch)
-			if ground.height(sample)+.28>sample.y or Landscape.Uplands.obscures(sample):
+			if ground.height(sample)+.28>sample.y or (sample.x<0 and Landscape.Uplands.obscures(sample)):
 				distance=maxf(.06,i*.25-.48)
 				break
 		if not (room.clear_view(sample) if room else ground.clear_view(sample)):
@@ -312,6 +338,9 @@ func _update_camera(dt: float) -> void:
 	boom_length=minf(distance,lerpf(boom_length,distance,minf(dt*5,1)))
 	var tight := 1.0-smoothstep(.1,2.65,boom_length)
 	var height := lerpf(1.21+zoom*sin(pitch),maxf(3.9,1.21+zoom*sin(pitch)),tight)
+	# Keep the forest lens on the tested ray instead of lifting it into another crown.
+	if not room and p.x>Landscape.MAX_X:
+		height=maxf(1.21+boom_length*tan(pitch)+tight*1.35,ground.height(p+boom*boom_length)-p.y+.32)
 	if room: height=clampf(height,.65,room.height-.48)
 	lens.position=p+boom*boom_length+Vector3.UP*height
 	lens.look_at(p+Vector3.UP*1.18-boom*lerpf(.72,.12,tight))
@@ -321,6 +350,7 @@ func _physics_process(dt: float) -> void:
 	var dx := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	var dz := int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
 	var direction := Vector3(dx,0,dz).normalized().rotated(Vector3.UP,yaw)
+	var manual:=direction!=Vector3.ZERO
 	if direction!=Vector3.ZERO:
 		face_route=false
 		route.clear()
@@ -329,11 +359,17 @@ func _physics_process(dt: float) -> void:
 		while not route.is_empty() and planar.distance_to(route.front())<.12: route.pop_front()
 		if not route.is_empty(): direction=planar.direction_to(route.front())
 	running=not room and Input.is_key_pressed(KEY_SHIFT) and not winded and direction!=Vector3.ZERO
-	sprint=clampf(sprint+(-24 if running else 16)*dt,0,100)
+	sprint=clampf(sprint+(-24 if running else 16)*dt,0,endurance)
 	if sprint<=0: winded=true
 	if sprint>=28: winded=false
 	var before := hero.position
-	var change := direction*dt*(2.55 if room else (6.55 if running else 3.85))
+	var pace:=2.55 if room else (6.55 if running else 3.85)
+	if not running and Input.is_key_pressed(KEY_CTRL): pace=1.65
+	var change:=direction*dt*pace
+	if manual or (route.is_empty() and not manual_velocity.is_zero_approx()):
+		manual_velocity=manual_velocity.move_toward(direction*pace,dt*(30.0 if manual else 48.0))
+		change=manual_velocity*dt
+	else: manual_velocity=Vector3.ZERO
 	for axis in [Vector3.AXIS_X,Vector3.AXIS_Z]:
 		if not change[axis]: continue
 		var next := hero.position
@@ -407,15 +443,18 @@ func plot(end: Vector3, follow:=false) -> bool:
 		for x in range(AREA.position.x,AREA.end.x):
 			for z in range(AREA.position.y,AREA.end.y):
 				var cell:=Vector2i(x,z)
-				if not ground.can_stand(Vector3(x*.5,0,z*.5)): trail.set_point_solid(cell)
+				var p:=Vector3(x*.5,0,z*.5)
+				if not ground.can_stand(p) or _clips_tree(p): trail.set_point_solid(cell)
 				elif x< -66 and not Landscape.Uplands.path_cells.has(cell): trail.set_point_weight_scale(cell,2.4)
+				elif x>66 and not forest_paths.has(cell): trail.set_point_weight_scale(cell,1.9)
 	# NPCs can relocate after a quest. Refresh the few cells around their feet.
 	for actor in villagers.values():
 		if rebuild or not actor.has_meta('cell') or actor.get_meta('cell')!=actor.position or actor.get_meta('shown')!=actor.visible:
 			for p in [actor.get_meta('cell',actor.position),actor.position]:
 				for x in range(roundi(p.x*2)-2,roundi(p.x*2)+3):
 					for z in range(roundi(p.z*2)-2,roundi(p.z*2)+3):
-						trail.set_point_solid(Vector2i(x,z),not can_walk(Vector3(x*.5,0,z*.5)))
+						var point:=Vector3(x*.5,0,z*.5)
+						trail.set_point_solid(Vector2i(x,z),not can_walk(point) or _clips_tree(point))
 			actor.set_meta('cell',actor.position)
 			actor.set_meta('shown',actor.visible)
 	var a := Vector2i(roundi(hero.position.x*2),roundi(hero.position.z*2))
@@ -423,8 +462,29 @@ func plot(end: Vector3, follow:=false) -> bool:
 	if not AREA.has_point(a) or not AREA.has_point(b): return false
 	route.clear()
 	destination=end
-	for cell in trail.get_id_path(a,b,true): route.append(Vector3(cell.x*.5,0,cell.y*.5))
+	var start:=_outside_cell(a,hero.position)
+	var finish:=_outside_cell(b,end)
+	for cell in trail.get_id_path(start,finish): route.append(Vector3(cell.x*.5,0,cell.y*.5))
 	return not route.is_empty()
+
+# A curved trunk can clip the middle of a half-metre edge even with both endpoints clear.
+func _clips_tree(p:Vector3) -> bool:
+	if p.x<=33: return false
+	return Landscape.Forest.blocked(p+Vector3.RIGHT*.25) or Landscape.Forest.blocked(p+Vector3.BACK*.25)
+
+func _outside_cell(cell:Vector2i,p:Vector3) -> Vector2i:
+	if not trail.is_point_solid(cell): return cell
+	var best:=cell
+	var distance:=1.0
+	for y in range(cell.y-1,cell.y+2):
+		for x in range(cell.x-1,cell.x+2):
+			var option:=Vector2i(x,y)
+			if not AREA.has_point(option) or trail.is_point_solid(option): continue
+			var gap:=Vector2(p.x-x*.5,p.z-y*.5).length()
+			if gap<distance:
+				best=option
+				distance=gap
+	return best
 
 func _floor_cell(cell:Vector2i,p:Vector3) -> Vector2i:
 	if not indoor_trail.is_point_solid(cell): return cell
@@ -463,7 +523,7 @@ func click(screen: Vector2) -> void:
 	# Find the first terrain crossing, not the valley plane behind the slope.
 	var origin:=lens.project_ray_origin(screen)
 	var ray:=lens.project_ray_normal(screen)
-	for i in range(1,601):
+	for i in range(1,961):
 		var p:=origin+ray*(i*.25)
 		if p.y>ground.height(p): continue
 		var low:=p-ray*.25

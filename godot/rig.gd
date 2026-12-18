@@ -17,7 +17,7 @@ static func attach(fighter: Node3D) -> void:
 
 	var display := Driver.new()
 	display.name = DISPLAY_NAME
-	if not display.bind_body(chest, legs, arms):
+	if not display.bind_body(fighter, chest, legs, arms):
 		display.free()
 		return
 	fighter.add_child(display)
@@ -46,9 +46,15 @@ class Driver extends Node3D:
 	var bind_lengths := PackedFloat32Array()
 	var fighter_to_skeleton := Transform3D.IDENTITY
 	var dye_surfaces: Dictionary = {}
+	var hinges: Array[Node3D] = []
+	var hinge_bones := PackedInt32Array()
+	var hinge_rest: Array[Basis] = []
+	var sword: Node3D
+	var bow: Node3D
+	var grip_index := -1
 
 
-	func bind_body(chest: Node3D, legs: Array, arms: Array) -> bool:
+	func bind_body(fighter: Node3D, chest: Node3D, legs: Array, arms: Array) -> bool:
 		var model := BODY.instantiate() as Node3D
 		add_child(model)
 		var skeletons := model.find_children('*', 'Skeleton3D', true, false)
@@ -86,6 +92,13 @@ class Driver extends Node3D:
 				return false
 			if not _bind('Glove' + side, arms[j + 2], 0.0, skeleton_to_fighter):
 				return false
+			if not _bind_hinge('Knee' + side, legs[j], legs[j + 1], skeleton_to_fighter):
+				return false
+			if not _bind_hinge('Elbow' + side, arms[j], arms[j + 1], skeleton_to_fighter):
+				return false
+			if i == 0:
+				grip_index = bones.size() - 1
+		sword = fighter.get('sword') as Node3D
 		for i in skin_mesh.mesh.get_surface_count():
 			var material := skin_mesh.mesh.surface_get_material(i) as StandardMaterial3D
 			if material != null and DYES.has(material.resource_name):
@@ -107,18 +120,45 @@ class Driver extends Node3D:
 		return true
 
 
+	func _bind_hinge(bone_name: String, upper: Node3D, lower: Node3D,
+			skeleton_to_fighter: Transform3D) -> bool:
+		var index := skeleton.find_bone(bone_name)
+		if index < 0:
+			push_warning('Missing hero skin hinge ' + bone_name)
+			return false
+		hinges.append_array([upper, lower])
+		hinge_bones.append(index)
+		hinge_rest.append((skeleton_to_fighter * skeleton.get_bone_global_rest(index)).basis)
+		return true
+
+
 	func _process(_delta: float) -> void:
 		sync()
 
 
 	func sync() -> void:
+		var fighter := get_parent()
+		if bow == null:
+			bow = fighter.get('bow') as Node3D
+		var holding_sword := sword.get_parent() == fighter and (bow == null or not bow.visible)
 		for i in bones.size():
 			var target := pieces[i].transform
 			var segment_length := target.basis.y.length()
 			target.basis = target.basis.orthonormalized()
+			if i == grip_index and holding_sword:
+				target.basis = sword.basis.orthonormalized()
 			if bind_lengths[i] > 0.0:
 				target.basis.y *= maxf(.001, segment_length) / bind_lengths[i]
 			skeleton.set_bone_global_pose(bones[i], fighter_to_skeleton * target * bind_offsets[i])
+		for i in hinge_bones.size():
+			var upper := hinges[i * 2].transform
+			var lower := hinges[i * 2 + 1].transform
+			var pivot := ((upper.origin - upper.basis.y * .5)
+				+ (lower.origin + lower.basis.y * .5)) * .5
+			var a := upper.basis.orthonormalized().get_rotation_quaternion()
+			var b := lower.basis.orthonormalized().get_rotation_quaternion()
+			var frame := Basis(a.slerp(b,.5)) * hinge_rest[i]
+			skeleton.set_bone_global_pose(hinge_bones[i], fighter_to_skeleton * Transform3D(frame,pivot))
 
 
 	func dye(color: Color) -> void:

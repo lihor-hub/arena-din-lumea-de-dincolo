@@ -57,6 +57,14 @@ const LOOKS := {
 	'watch': {'height': 1.97, 'skin': 'c59372', 'shirt': '9babae', 'stitch': 'ad543d', 'stitch2': '374c60', 'vest': '34495c', 'trim': 'c89961',
 		'legs': '3a3b4a', 'belt': '4e332e', 'hat': 'strajer', 'hat_color': '3d343a', 'hair': '543c2e', 'beard': 'mustache', 'prop': 'lantern',
 		'coat': true, 'fur': '84716b', 'bulk': 1.18, 'iris': '47555b'},
+	# Vânătorul Petru: forester in a long green embroidered coat, felt hat, bow and quiver.
+	'lodge': {'height': 1.88, 'skin': 'c28a64', 'shirt': 'e8dcc2', 'stitch': '9b2a24', 'stitch2': 'd8a24a', 'vest': '3f5a3a', 'trim': 'c9a15c',
+		'legs': '4a3f33', 'belt': '6b3b26', 'hat': 'hunter', 'hat_color': '334a33', 'hair': '4a3424', 'beard': 'full', 'prop': 'bow',
+		'coat': true, 'fur': '7a5a3a', 'bulk': 1.06, 'stoop': .06, 'iris': '4f5f45'},
+	# Ileana Ielelor: otherworldly dancer, long silver braid, moonlit wreath, teal and white layered dress.
+	'dance': {'height': 1.84, 'skin': 'eed8c8', 'shirt': 'f6f8f4', 'stitch': '3aa6a0', 'stitch2': 'bfe8e4', 'vest': '2b7f86', 'trim': 'e6f2ee',
+		'legs': 'f2f4f0', 'belt': '58c0b6', 'hat': 'moonwreath', 'hat_color': 'dff4f0', 'hair': 'd9dde6', 'beard': 'none', 'prop': 'none',
+		'skirt': true, 'apron': '2b7f86', 'skirt_color': 'eaf4f2', 'cloak': '9fd8d2', 'braid': true, 'bulk': .84, 'iris': 'cfeaf5', 'lip': 'b98a94', 'glow': '9fe6ea'},
 }
 
 static var _materials := {}
@@ -73,6 +81,7 @@ var elbows: Array[Node3D] = []
 var legs: Array[Node3D] = []
 var prop := Node3D.new()
 var tail: Node3D
+var aura: OmniLight3D
 var prop_detail: Node3D
 var eyes: Array[Node3D] = []
 var pupils: Array[Node3D] = []
@@ -121,6 +130,15 @@ func build(who: String) -> void:
 	# soft contact shadow, cheaper than real shadows on the Web build
 	var shade := _part(body, 'disc', Vector3(0, .012, 0), Vector3(.62 * bulk, .01, .5), '000000', true)
 	shade.material_override = _shadow_material()
+	if look.has('glow'):
+		# Ileana's moonlight: a faint cool aura that also lights her eyes
+		aura = OmniLight3D.new()
+		aura.light_color = Color(look.glow)
+		aura.omni_range = 2.4
+		aura.light_energy = .16
+		aura.shadow_enabled = false
+		body.add_child(aura)
+		aura.position = Vector3(.26, 1.94, .72)
 
 func react(is_near: bool) -> void:
 	if is_near and not near: greet = 1.0
@@ -284,6 +302,24 @@ func _head(kid: bool) -> void:
 				_rod(head,Vector3(side*.106,.215,.060),Vector3(side*.147,.062,.051),.052,'615d78')
 				_rod(head,Vector3(side*.147,.062,.051),Vector3(side*.091,-.086,.072),.049,look.hat_color)
 			_part(head,'ball',Vector3(0,.232,.053),Vector3(.227,.101,.087),'595875')
+		'hunter':
+			# green felt hat with a cord band and a pheasant feather
+			_part(head, 'cyl', Vector3(0, .215, 0), Vector3(.40, .022, .40), look.hat_color)
+			_part(head, 'cone', Vector3(0, .285, 0), Vector3(.22, .13, .22), look.hat_color, false, Vector3.ZERO, .8)
+			_part(head, 'cyl', Vector3(0, .236, 0), Vector3(.224, .026, .224), look.stitch, true)
+			_part(head, 'cone', Vector3(-.1, .36, -.04), Vector3(.035, .26, .012), 'a8743a', false, Vector3(-.35, 0, .55), .1)
+			_part(head, 'cone', Vector3(-.095, .35, -.035), Vector3(.016, .2, .014), '2e2a26', false, Vector3(-.35, 0, .55), .1)
+		'moonwreath':
+			# pale wreath of moonflowers and silver leaves, faintly glowing
+			_part(head, 'cyl', Vector3(0, .205, 0), Vector3(.258, .03, .262), 'a9c8c0')
+			for i in 9:
+				var a := -1.75 + i * .44
+				var bloom := _part(head, 'ball', Vector3(sin(a) * .13, .226 + .014 * sin(i * 2.3), cos(a) * .131), Vector3(.05, .045, .05), 'f2fbf8' if i % 2 == 0 else look.get('glow', 'bfe8e4'), true)
+				bloom.material_override = _glow_material(look.get('glow', 'bfe8e4'))
+				_part(head, 'ball', Vector3(sin(a + .2) * .135, .214, cos(a + .2) * .136), Vector3(.05, .016, .03), '8fb3ab', true, Vector3(0, a, .4))
+			for k in 4:
+				var ribbon := _part(head, 'box', Vector3(-.03 + k * .02, .05 - k * .05, -.14), Vector3(.018, .34, .006), ['dff4f0', '58c0b6', 'f2fbf8', '9fd8d2'][k], true, Vector3(.12, 0, .05 * k))
+				ribbon.position.y -= .05
 		'wreath':
 			_part(head,'cyl',Vector3(0,.201,0),Vector3(.252,.032,.257),'6f8147')
 			for i in 7:
@@ -335,6 +371,24 @@ func _prop() -> void:
 	hand.add_child(prop)
 	prop.position.y = -lower - .03
 	match look.prop:
+		'bow':
+			# longbow held upright with a fletched quiver across the back
+			var limb := [Vector3(0, -.62, .05), Vector3(0, -.36, .1), Vector3(0, -.05, .12), Vector3(0, .26, .1), Vector3(0, .52, .05)]
+			for i in 4: _rod(prop, limb[i], limb[i + 1], .028, '6e4a2a')
+			_part(prop, 'cyl', Vector3(0, -.05, .121), Vector3(.04, .1, .04), look.stitch, true)
+			_rod(prop, limb[0], limb[4], .006, 'e8dcc2')
+			var quiver := Node3D.new()
+			torso.add_child(quiver)
+			quiver.position = Vector3(.08, .38, -.2)
+			quiver.rotation.z = -.42
+			_part(quiver, 'cyl', Vector3.ZERO, Vector3(.1, .52, .1), '6b3b26')
+			_part(quiver, 'cyl', Vector3(0, .12, 0), Vector3(.106, .03, .106), look.trim, true)
+			_part(quiver, 'cyl', Vector3(0, -.12, 0), Vector3(.106, .03, .106), look.stitch, true)
+			for k in 4:
+				var x := -.025 + (k % 2) * .05
+				var z := -.02 + floorf(k / 2.0) * .04
+				_part(quiver, 'cyl', Vector3(x, .32, z), Vector3(.012, .2, .012), 'b08850', true)
+				_part(quiver, 'box', Vector3(x, .43, z), Vector3(.004, .07, .03), ['f2efe4', '9b2a24'][k % 2], true)
 		'staff':
 			# carved shepherd's crook with notched bands
 			_part(prop, 'cyl', Vector3(0, -.02, 0), Vector3(.035, 1.6, .035), '7b5533')
@@ -544,6 +598,28 @@ func _process(dt: float) -> void:
 			head.rotation.x += .14*sin(greet*PI)
 			prop.rotation = Vector3(-ra.x-re+sin(clock*3.1)*(.09+greet*.24),0,-ra.z+cos(clock*3.7)*(.06+greet*.16))
 			prop_detail.scale.y = .098*(1.0+.12*sin(clock*11.3)+.09*sin(clock*19.7))
+		'lodge':
+			# worried father: grips the bow, rubs his brow, scans the forest edge; reaches out when near
+			var worry := .5 + .5 * sin(clock * .7)
+			ra = Vector3(-.22, 0, .1)
+			re = -.35
+			la = Vector3(lerpf(-1.25 * worry - .2, -1.35, w), 0, lerpf(-.18, -.32, w))
+			le = lerpf(-2.1 * worry - .2, -.35, w) + sin(clock * 6.0) * .06 * worry
+			head.rotation.y = sin(clock * .9) * .55 * (1.0 - w)
+			head.rotation.x += .1 * worry * (1.0 - w) - .06 * w
+			torso.rotation.x += .05 * worry
+		'dance':
+			# Ileana: slow floating sway, arms trailing like water; turns her palms up when near
+			var flow := clock * .85
+			body.position.y = .035 + .025 * sin(clock * 1.3)
+			hips.rotation.z = sin(flow) * .05
+			torso.rotation.z += sin(flow + .6) * .06
+			ra = Vector3(-.35 - .5 * sin(flow) - .5 * w, 0, .55 + .35 * sin(flow * .7) + .3 * w)
+			la = Vector3(-.35 + .5 * sin(flow) - .5 * w, 0, -.55 - .35 * sin(flow * .7 + 1.0) - .3 * w)
+			re = -.25 - .35 * (.5 + .5 * sin(flow * 1.3))
+			le = -.25 - .35 * (.5 + .5 * sin(flow * 1.3 + 2.0))
+			head.rotation.z += .08 * sin(flow * .5)
+			if aura: aura.light_energy = .16 + .045 * sin(clock * 1.7)
 		'child':
 			var hop := absf(sin(clock * (3.0 + 3.0 * w)))
 			body.position.y = hop * (.02 + .07 * w) + sin(greet * PI) * .12
@@ -672,6 +748,17 @@ static func _mesh(kind: String, top: float) -> Mesh:
 			m = c
 	_meshes[key] = m
 	return m
+
+static func _glow_material(color: String) -> StandardMaterial3D:
+	var key := 'glow' + color
+	if _materials.has(key): return _materials[key]
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(color)
+	paint.emission_enabled = true
+	paint.emission = Color(color)
+	paint.emission_energy_multiplier = 1.4
+	_materials[key] = paint
+	return paint
 
 static func _material(color: String, flat: bool) -> StandardMaterial3D:
 	var key := color + ('f' if flat else '')

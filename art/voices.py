@@ -13,6 +13,10 @@ import soundfile as sf
 # Vocal tract scale, median pitch in Hz, pitch range, pace (duration multiplier).
 CAST = {
     '': (1.00, 127, 1.00, 1.00),
+    'Vânătorul Petru': (.96, 116, 1.16, .97),
+    'Fârtatul': (.94, 103, .85, 1.12),
+    'Nefârtatul': (.85, 92, 1.13, 1.07),
+    'Ileana Ielelor': (1.19, 215, 1.17, 1.06),
     'Mărioara': (1.29, 249, 1.26, .91),
     'Fierarul Manea': (.91, 104, .94, .94),
     'Judele Toader': (.95, 113, .84, 1.09),
@@ -52,7 +56,7 @@ def render(voice, speaker, words):
     rate = voice.config.sample_rate
     sound = pm.Sound(audio, rate)
     audio = pm.praat.call(sound, 'Change gender', 70, 350, tract, pitch, span, 1).values[0]
-    if speaker in ('Strigoiul', 'Glasul Apei Umbrelor', 'Zmeul cel Bătrân'):
+    if speaker in ('Fârtatul', 'Nefârtatul', 'Ileana Ielelor', 'Strigoiul', 'Glasul Apei Umbrelor', 'Zmeul cel Bătrân'):
         delay = int(rate * .132)
         audio[delay:] += .22 * audio[:-delay]
     # Match perceived level across roles, then soft-limit consonant peaks.

@@ -2,6 +2,12 @@
 
 Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ajunul Sânzienelor. În prologul jucabil „Noaptea de Sânziene”, alegi soarta unei cununi, iar la miezul nopții afli de ce s-a oprit hora. Dimineața, Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 29 de locuri pe hartă, trei case de cercetat și șase dueluri. Pe urmele omului cu glugă cenușie vei trece pe la moară, izvor, troiță și turn. Cele patru fire noi adaugă 20 de pași poveștii, printre care patru ghicitori, patru probe de memorie și patru hotărâri care se adaugă celor trei din povestea de bază.
 
+## Codrul care șoptește
+
+După prolog, apasă **B** ca să urmezi povestea din răsărit sau să revii la cea din vale. **M** deschide harta cu două foi și 37 de destinații. În cele 11 etape din codru, cauți copilul vânătorului Petru și descoperi ce au jurat Fârtatul și Nefârtatul la facerea lumii. Ai de dezlegat o ghicitoare și de cântat la Lacul Ielelor. Două alegeri schimbă locurile și dau patru epiloguri. Jocul include 150 de replici și descrieri rostite.
+
+Primești experiență pentru pașii poveștii principale (15), cei din munte și codru (10), deciziile din Taina Morii (15) și încheierea cercetării răbojului (25). La fiecare 50 de puncte câștigi 5 puncte de suflu pe drum, până la +20. De la 50 de puncte, în **I → Însușiri**, poți schimba oricând avantajul pentru duel: +20 viață, +24 suflu sau +25 mană.
+
 ## Dincolo de vale — Fagul despicat
 
 După noaptea de Sânziene, apasă **P** sau alege **Jurnal → Urmează poteca de munte**. De la troiță, mergi spre apus, pe Poteca fagilor. Drumul urcă fără ecran de încărcare spre Stâna din plai, Fagul despicat, Chilia pustnicului, Piatra Vântului și Mănăstirea din nori. Clădirile noi se vizitează pe dinafară. Apasă **E** la destinație și **Spațiu** pentru a urma următorul obiectiv.
@@ -31,10 +37,12 @@ Alege numele, meșteșugul, culoarea straielor, părul și tenul. Numai meșteș
 | --- | --- |
 | WASD / săgeți | Mergi în raport cu direcția camerei. |
 | Shift | Aleargă cât te ține suflul. |
-| Trage cu mouse-ul / rotiță | Privește din orice parte, de sus ori de jos / schimbă distanța. Merge și la alegerea eroului și la echipare. |
+| Mouse / rotiță | Mișcă mouse-ul fără buton pentru a privi în jur. Rotița schimbă distanța. La alegerea eroului și la echipare, trage cu mouse-ul. |
+| Alt / Esc | Ține Alt pentru cursor liber. În browser, un clic pe peisaj poate fi necesar pentru a recăpăta controlul. La pauză poți regla sensibilitatea, inversa axa verticală sau reveni la rotirea prin tragere. |
+| Ctrl / clic stânga | Mergi încet / interacționează cu ce ai în apropiere. |
 | Q / C · PgUp / PgDn | Rotește camera în jurul eroului / schimbă înclinarea. |
 | R / V | Adu camera în spatele eroului / ascunde sau arată interfața. |
-| Clic pe drum / Spațiu | Mergi spre locul ales / spre obiectiv. Preiei controlul cu tastele de mers. |
+| Clic pe drum cu cursorul liber / Spațiu | Mergi spre locul ales / spre obiectiv. Preiei controlul cu tastele de mers. |
 | E / Enter | Vorbește, cercetează sau continuă. Alege răspunsul cu 1 ori 2 sau prin clic. |
 | R în dialog | Repetă replica afișată. Poți continua și fără să aștepți sfârșitul înregistrării. |
 | P | După prolog: schimbă ținta între munte și vale și pornește pe drum. |
@@ -53,6 +61,10 @@ Alege numele, meșteșugul, culoarea straielor, părul și tenul. Numai meșteș
 Fiecare victorie aduce 25 de galbeni, cât costă un obiect. Sabia mărește daunele, pieptarul îți apără viața și reduce efortul la parare, iar talismanul te ajută să refaci mana. Poți scoate și pune din nou obiectele cumpărate fără să plătești.
 
 ## În duel
+
+Pornești de la 140 viață și 138 suflu înainte de bonusuri. Adversarii au între 92 și 196 viață și își anunță puterile: paloș de jar, atacul Strigoiului care îi redă viața, rădăcini, pene, foc și pecetea care îți ia suflul. Urmărește arma sau proiectilul: te poți feri ori poți para.
+
+Clic stânga înlocuiește J, clic mijloc K, iar clic dreapta ținut apăsat L. **Q** costă 35 mană și se reîncarcă în 10 secunde. Voinicul are 4 secunde să lovească pentru încă 16 puncte de pagubă. Arcașul poate trage imediat și are 5 secunde să lanseze o săgeată cu încă 19 puncte de pagubă. Descântătorul își reface până la 30 viață.
 
 Camera se mută în lateral pentru a lăsa la vedere brațele, pașii și lamele. Ambii luptători acționează în același timp. Resursele se refac la începutul fiecărui duel.
 
@@ -76,7 +88,7 @@ Camera se mută în lateral pentru a lăsa la vedere brațele, pașii și lamele
 
 Salvările vechi păstrează obiectivul curent și nu trec din nou prin prolog. Dacă ai început cu ediția Vatra, creează un erou nou pentru a juca „Noaptea de Sânziene”. Nu se inventează o alegere pentru personajele vechi. Pentru întreaga poveste, începe cu un erou nou. Aceasta înlocuiește aventura existentă după confirmare.
 
-Există un singur loc de salvare, `user://juramant.json`. Progresul, cumpărăturile, alegerile, înfățișarea și poziția se păstrează local. Se salvează la pașii poveștii, în timpul mersului și la pauză. Un duel întrerupt se reia de la provocare. Jocul cere confirmare înainte de a înlocui aventura cu una nouă. În browser, păstrează aceeași adresă și același profil; navigarea privată sau ștergerea datelor site-ului poate pierde progresul.
+În meniul principal alegi unul dintre trei locuri de salvare: `user://juramant.json` (inclusiv aventura veche), `user://juramant-2.json` și `user://juramant-3.json`. Alegerea și reglajele camerei se păstrează în `user://controls.cfg`. Progresul, cumpărăturile, alegerile, înfățișarea și poziția se păstrează local. Se salvează la pașii poveștii, în timpul mersului și la pauză. Un duel întrerupt se reia de la provocare. Jocul cere confirmare înainte de a înlocui aventura cu una nouă. În browser, păstrează aceeași adresă și același profil; navigarea privată sau ștergerea datelor site-ului poate pierde progresul.
 
 ## Construcție și verificare
 
@@ -91,6 +103,7 @@ godot --headless -s expression/test_expression.gd
 godot --headless -s tests/secrets_test.gd
 godot --headless -s tests/houses_test.gd
 godot --headless -s tests/mountain_test.gd
+godot --headless -s tests/forest_test.gd
 godot --headless -s tests/voice_lines.gd -- /tmp/replici.json
 godot --headless -s tests/voice_test.gd -- /tmp/replici.json
 for stil in 0 1 2; do godot --headless -s tests/campaign_test.gd -- "$stil"; done
@@ -122,6 +135,7 @@ python art/dusk.py
 python art/music.py
 python art/chimes.py
 python art/sanziene.py
+python art/woodsong.py
 ```
 
 Pentru a regenera replicile după modificări în text, folosește un mediu Python separat, din rădăcina depozitului, după importul proiectului. Descarcă `ro_RO-mihai-medium.onnx` și `ro_RO-mihai-medium.onnx.json` din [Piper — Mihai](https://huggingface.co/rhasspy/piper-voices/tree/main/ro/ro_RO/mihai/medium) într-un director local, de exemplu `/tmp/voci`. [Fișa modelului](https://huggingface.co/rhasspy/piper-voices/blob/main/ro/ro_RO/mihai/medium/MODEL_CARD) indică un set de date CC0. Modelul și programele de sinteză nu sunt distribuite cu jocul.

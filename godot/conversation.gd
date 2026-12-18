@@ -11,7 +11,9 @@ var focus := Vector3.ZERO
 var elapsed := 0.0
 
 func begin(world, speaker:String, site:String) -> void:
+	if speaker in ['', 'Fârtatul','Nefârtatul']: return
 	var key: String=NAMES.get(speaker,site)
+	if speaker=='Ileana Ielelor': key='dance'
 	if speaker.begins_with('Luca'): key='luca'
 	if speaker.begins_with('Ionuț'): key='ionut'
 	var candidate:Node3D=world.residents.get(speaker) if world.room else world.villagers.get(key)

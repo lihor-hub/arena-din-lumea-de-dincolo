@@ -53,7 +53,6 @@ static func build(ground: Node3D) -> void:
 	_patch(root,Rect2(-106,-79,21,82),Vector2i(24,82),4,meadow)
 	_patch(root,Rect2(-85,-79,52,16),Vector2i(104,18),4,meadow)
 	_patch(root,Rect2(-85,-10,52,13),Vector2i(104,16),4,meadow)
-	_patch(root,Rect2(33,-61,30,51),Vector2i(51,77),1,meadow)
 	_patch(root,Rect2(33,-3,26,23),Vector2i(43,41),2,meadow)
 	_patch(root,Rect2(-33,-84,66,22),Vector2i(80,34),3,meadow)
 	_draw(root,meadow)
@@ -199,15 +198,6 @@ static func _prepare() -> void:
 		var q:=Vector2(rng.randf_range(-98,-35),rng.randf_range(-73,-1))
 		if WEST.grow(1.8).has_point(q): continue
 		_fir(Vector3(q.x,_skirt_height(q),q.y),rng.randf_range(2.1,5.6),i*1.83,i)
-	for i in 30:
-		var q := Vector2(35.9+(i%6)*3.11+1.26*sin(i*1.32),-19.0-floorf(i/6.0)*5.77+1.04*cos(i*2.16))
-		var y := _east_height(q,1)
-		_put('hay',Vector3(q.x,y+.43,q.y),Vector3(1.06,.88,1.01),'ad8f55',i*.81)
-		_put('hay',Vector3(q.x,y+.79,q.y),Vector3(.74,.49,.79),'bd9b5b',i*.81)
-	for i in 47:
-		var q := Vector2(rng.randf_range(37.8,53),rng.randf_range(-57.4,-14.5))
-		if i%3!=0 or q.y<-38.0:
-			_fir(Vector3(q.x,_east_height(q,1),q.y),rng.randf_range(1.55,3.14),rng.randf()*TAU,i)
 
 static func _patch(root: Node3D, area: Rect2, cells: Vector2i, zone: int, paint: Material) -> void:
 	var vertices := PackedVector3Array()
@@ -317,7 +307,7 @@ static func _draw(root: Node3D, paint: StandardMaterial3D) -> void:
 	rock.rings = 2
 	var grass := paint.duplicate() as StandardMaterial3D
 	grass.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var forms := {'box':BoxMesh.new(),'fir':_taper(.5,.015,7),'hay':_taper(.5,.18,8),'rock':rock,'grass':_grass()}
+	var forms := {'box':BoxMesh.new(),'fir':_taper(.5,.015,7),'rock':rock,'grass':_grass()}
 	for kind: String in _props:
 		var entries: Array = _props[kind]
 		var batch := MultiMesh.new()

@@ -15,6 +15,7 @@ const SHOT := 6
 const HIGH := 7
 const LOW := 8
 const STEP := 9
+const POWER := 10
 const STEP_COST := 22.0
 const STEP_TRAVEL := .25
 const STEP_RECOVERY := .18
@@ -37,8 +38,8 @@ const PARRY_TIME := .49
 const CAST_TIME := .32
 
 var beast := false
-var max_hp := 100
-var max_stamina := 100.0
+var max_hp := 140
+var max_stamina := 138.0
 var max_mana := 70.0
 var hp := max_hp
 var stamina := max_stamina
@@ -49,7 +50,7 @@ var mana_delay := 0.0
 var ward_left := 0.0
 var ward_cost := 38.0
 var ward_duration := 2.4
-var stamina_rate := 30.0
+var stamina_rate := 33.0
 var mana_rate := 4.0
 var walk_speed := 2.18
 var wind_scale := 1.0
@@ -62,6 +63,9 @@ var guard_cost_scale := 1.0
 var attacks_enabled := true
 var bow: Bow
 var bow_cooldown := 0.0
+var power: Dictionary = {}
+var power_cooldown := 0.0
+var power_glow: MeshInstance3D
 var state := 'ready'
 var clock := 0.0
 var attack := 0
@@ -156,6 +160,7 @@ func reset(at_x: float) -> void:
 	exhausted = false
 	ward_left = 0.0
 	bow_cooldown = 0.0
+	power_cooldown = 0.0
 	state = 'ready'
 	clock = 0.0
 	attack = 0
@@ -213,6 +218,23 @@ func _make_ward() -> void:
 	ward_glow.scale = Vector3(.95,1.0,1.67)
 	ward_glow.hide()
 
+func equip_power(move: Dictionary) -> void:
+	power = move
+	var halo := TorusMesh.new()
+	halo.inner_radius = .14
+	halo.outer_radius = .158
+	halo.rings = 20
+	halo.ring_segments = 5
+	power_glow = F.mesh(sword,halo,Vector3(0,.27,0),move.color,true)
+	power_glow.rotation.x = PI/2
+	power_glow.hide()
+
+func can_power() -> bool:
+	return not power.is_empty() and not exhausted and power_cooldown == 0.0 and mana >= float(power.cost)
+
+func power_winding() -> bool:
+	return state == 'swing' and attack == POWER and clock < timing().x
+
 func remember() -> void:
 	last_edge = edge.duplicate()
 	last_hurt = hurt.duplicate()
@@ -236,6 +258,7 @@ func cut_cost(kind: int) -> float:
 
 func cut_damage() -> int:
 	match attack:
+		POWER: return int(power.damage)
 		COMMITTED: return damage.y
 		HIGH: return damage.x+5
 		LOW: return damage.x-5
@@ -243,6 +266,7 @@ func cut_damage() -> int:
 
 func parry_cost() -> float:
 	match attack:
+		POWER: return float(power.get('guard',24.0))
 		COMMITTED: return 35.0
 		HIGH: return 26.0
 		LOW: return 13.0
@@ -257,6 +281,15 @@ func strike(kind: int) -> bool:
 	spent = false
 	begin('swing')
 	return true
+
+func _cast_power() -> void:
+	if not attacks_enabled or not can_power(): return
+	mana -= float(power.cost)
+	mana_delay = 1.8
+	power_cooldown = float(power.cooldown)
+	attack = POWER
+	spent = false
+	begin('swing')
 
 func _commit_step(direction: float) -> void:
 	if exhausted or stamina < STEP_COST or is_zero_approx(direction): return
@@ -278,35 +311,38 @@ func spend_stamina(cost: float) -> void:
 	if stamina <= 0.0: exhausted = true
 
 func timing() -> Vector3:
+	if attack == POWER: return power.timing
 	var base: Vector3 = TIMING.get(attack,Vector3.ZERO)
 	return Vector3(base.x*wind_scale,base.y,base.z*recovery_scale)
 
 func live() -> bool:
 	var t := timing()
-	return state == 'swing' and not spent and clock >= t.x and clock <= t.x+t.y
+	return state == 'swing' and not spent and clock >= t.x and clock <= t.x+t.y and not (attack == POWER and power.has('bolt'))
 
 func blocking() -> bool:
 	return state == 'guard' and not exhausted and guard_lift >= .95
 
-func update(dt: float, move: float, command: int, defending: bool) -> void:
-	remember()
-	clock += dt
+func _action_end() -> float:
 	match state:
 		'swing':
 			var t := timing()
-			if clock >= t.x+t.y+t.z: begin('ready')
-		'stun':
-			if clock >= STUN_TIME: begin('ready')
-		'broken':
-			if clock >= BREAK_TIME: begin('ready')
-		'parried':
-			if clock >= PARRY_TIME: begin('ready')
-		'cast':
-			if clock >= CAST_TIME: begin('ready')
-		'step':
-			if clock >= STEP_TRAVEL+STEP_RECOVERY: begin('ready')
-		'draw':
-			if clock >= DRAW_TIME+BOW_RECOVERY: begin('ready')
+			return t.x+t.y+t.z
+		'stun': return STUN_TIME
+		'broken': return BREAK_TIME
+		'parried': return PARRY_TIME
+		'cast': return CAST_TIME
+		'step': return STEP_TRAVEL+STEP_RECOVERY
+		'draw': return DRAW_TIME+BOW_RECOVERY
+		_: return INF
+
+func can_act(dt: float) -> bool:
+	return state in ['ready','guard'] or clock+dt >= _action_end()
+
+func update(dt: float, move: float, command: int, defending: bool) -> void:
+	remember()
+	clock += dt
+	if clock >= _action_end(): begin('ready')
+	power_cooldown = maxf(0.0,power_cooldown-dt)
 	bow_cooldown = maxf(0.0,bow_cooldown-dt)
 	ward_left = maxf(0.0,ward_left-dt)
 	mana_delay = maxf(0.0,mana_delay-dt)
@@ -333,6 +369,8 @@ func update(dt: float, move: float, command: int, defending: bool) -> void:
 				strike(command)
 			elif command == STEP:
 				_commit_step(move)
+			elif command == POWER:
+				_cast_power()
 			elif command == SHOT and bow and attacks_enabled and not exhausted:
 				if bow_cooldown == 0.0 and stamina >= BOW_COST:
 					spend_stamina(BOW_COST)
@@ -344,6 +382,13 @@ func update(dt: float, move: float, command: int, defending: bool) -> void:
 	elif state == 'step':
 		var ramp := smoothstep(0.0,.07,clock)*(1.0-smoothstep(.14,STEP_TRAVEL,clock))
 		goal = STEP_SPEED*step_direction*ramp
+	elif state == 'swing' and attack == POWER:
+		var t := timing()
+		var surge := smoothstep(t.x-.07,t.x+.07,clock)*(1.0-smoothstep(t.x+.11,t.x+t.y+.13,clock))
+		var retreat := smoothstep(.04,.19,clock)*(1.0-smoothstep(t.x-.17,t.x-.05,clock))
+		goal = facing*(float(power.get('lunge',0.0))*surge-float(power.get('retreat',0.0))*retreat)
+	elif state == 'swing' and spent and clock > _action_end()-.15:
+		goal *= .40
 	elif state != 'ready': goal = 0.0
 	speed = move_toward(speed,goal,dt*(68.0 if state == 'step' else 21.0))
 	position.x = clampf(position.x+speed*dt,-ARENA_EDGE,ARENA_EDGE)
@@ -360,9 +405,18 @@ func pose(dt: float) -> void:
 	if aiming and clock >= DRAW_TIME:
 		pull = 1.0-smoothstep(DRAW_TIME,DRAW_TIME+.14,clock)
 	var swing := state == 'swing'
-	var heavy := attack == COMMITTED
+	var cut: int = power.get('cut',HIGH) if attack == POWER else attack
+	var heavy := cut == COMMITTED
 	var t := timing()
-	if swing:
+	var casting_power := swing and attack == POWER and power.has('bolt')
+	var reach_power := 0.0
+	if casting_power:
+		var gather := smoothstep(0.0,t.x,clock)*(1.0-smoothstep(t.x,t.x+t.y+t.z,clock))
+		reach_power = smoothstep(t.x-.12,t.x+.08,clock)*(1.0-smoothstep(t.x+.09,t.x+t.y+t.z,clock))
+		hand += Vector3(-.25,.25,0)*gather
+		angle += 38*gather
+		lean += .23*reach_power-.11*gather
+	elif swing:
 		var wind := smoothstep(0.0,t.x*wind_raise,clock)
 		var slash := smoothstep(t.x,t.x+t.y,clock)
 		var reset := smoothstep(t.x+t.y+.08,t.x+t.y+t.z,clock)
@@ -372,14 +426,14 @@ func pose(dt: float) -> void:
 		var end_angle := -49.0 if heavy else -17.0
 		var crouch := (.12 if heavy else .06)*slash
 		var brace := -.24*wind
-		if attack == HIGH:
+		if cut == HIGH:
 			load = Vector3(.16,1.80,.145)
 			reach = Vector3(.81,1.57,.145)
 			load_angle = 152.0
 			end_angle = -6.0
 			brace = -.30*wind
 			crouch = .045*slash
-		elif attack == LOW:
+		elif cut == LOW:
 			load = Vector3(.25,1.08,.145)
 			reach = Vector3(.52,.75,.145)
 			load_angle = -78.0
@@ -480,6 +534,9 @@ func pose(dt: float) -> void:
 			if swing: palm.x -= stride*4.9
 			palm.y -= .16*fall
 			if aiming: palm = Bow.GRIP
+			if casting_power:
+				var level := clampf(float(power.height),.66,1.55)
+				palm = palm.lerp(Vector3(.65,level,.10),reach_power)
 		var delta := palm-origin
 		var bend := sqrt(maxf(.012,.153-delta.length_squared()*.25))
 		var elbow := origin.lerp(palm,.5)+Vector3(delta.y,-delta.x,0).normalized()*bend
@@ -495,6 +552,11 @@ func pose(dt: float) -> void:
 		hurt.append_array([shin.to_global(Vector3.UP*.5),shin.to_global(Vector3.DOWN*.5)])
 	sword.position = Vector3(-.28,.97,-.20) if aiming else hand
 	sword.rotation.z = deg_to_rad(138 if aiming else angle-90)
+	if power_glow:
+		power_glow.visible = state == 'swing' and attack == POWER and clock < t.x+t.y
+		if power_glow.visible:
+			var pulse := .8+.26*sin(clock*19.0)+.7*smoothstep(0.0,t.x,clock)
+			power_glow.scale = Vector3.ONE*pulse
 	if bow:
 		bow.visible = aiming
 		if aiming: bow.aim(pull,clock < DRAW_TIME)
@@ -511,7 +573,7 @@ func _trail() -> void:
 	if trace.size()>7 or not live(): trace.pop_front()
 	if trace.size()<2: return
 	streak.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	var tint := Color('ffd093' if beast else 'ccfaff')
+	var tint := Color(power.color if attack == POWER else ('ffd093' if beast else 'ccfaff'))
 	for i in trace.size():
 		var strength := float(i)/7
 		var tip := to_local(trace[i])

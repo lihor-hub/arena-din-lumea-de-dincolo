@@ -3,9 +3,9 @@ extends Node2D
 # An untimed response follows a short call. The same cues work with the sound off.
 signal solved
 signal note(event:String)
-const TITLES := {'wheel':'Zăvoarele morii','water':'Picurii izvorului','bells':'Talăngile turmei','fire':'Focurile de pace'}
-const LENGTHS := {'wheel':3,'water':4,'bells':5,'fire':6}
-const TINT := {'wheel':'efb560','water':'71d6f1','bells':'ffdf89','fire':'ff8250'}
+const TITLES := {'iele':'Cântecul de trezire','wheel':'Zăvoarele morii','water':'Picurii izvorului','bells':'Talăngile turmei','fire':'Focurile de pace'}
+const LENGTHS := {'iele':5,'wheel':3,'water':4,'bells':5,'fire':6}
+const TINT := {'iele':'8cf5de','wheel':'efb560','water':'71d6f1','bells':'ffdf89','fire':'ff8250'}
 const INK := Color('140f22')
 var kind := ''
 var sequence: Array[int]=[]
@@ -125,6 +125,11 @@ func _draw() -> void:
 			draw_rect(Rect2(-76,-50,152,141),tint,false,4)
 			for j in 12: draw_circle(Vector2.ZERO,50-j*2,Color(tint,.073))
 		match kind:
+			'iele':
+				for k in 6:
+					var petal:=Vector2.from_angle(k*PI/3+(.25 if hot else 0))
+					draw_circle(petal*23,10,col)
+				draw_circle(Vector2.ZERO,11,Color('ffcf72'))
 			'wheel':
 				draw_arc(Vector2.ZERO,29,0,TAU,32,col,6,true)
 				for j in 8:

@@ -7,6 +7,7 @@ const Fighter = preload('res://fighter.gd')
 const Bridge = preload('res://bridge.gd')
 const F = preload('res://form.gd')
 const Bow = preload('res://bow.gd')
+const Powers = preload('res://powers.gd')
 const MIN_SPACE := 1.17
 const EDGE := Fighter.ARENA_EDGE
 const BLADE_RADIUS := .034
@@ -22,35 +23,35 @@ const STYLES := ['Voinic','Arcaș','Descântător']
 const BOSSES := [
 	{ 'name': 'Zmeul cel Tânăr', 'place': 'Podul de Piatră',
 	  'hint': 'Când ridică sabia, fă un pas înapoi. Lovește după ce taie în gol.',
-	  'hp': 63, 'stamina': 84.0, 'mana': 30.0, 'damage': Vector2i(12,24),
+	  'hp': 92, 'stamina': 114.0, 'mana': 52.0, 'damage': Vector2i(12,24),
 	  'walk': 1.46, 'wind': 1.16, 'recovery': 1.1, 'pause': .54,
-	  'pattern': [Fighter.COMMITTED,Fighter.QUICK,GUARD,Fighter.COMMITTED,Fighter.QUICK,Fighter.WARD] },
+	  'pattern': [Fighter.COMMITTED,Fighter.QUICK,GUARD,Fighter.POWER,Fighter.COMMITTED,Fighter.QUICK,Fighter.WARD] },
 	{ 'name': 'Strigoiul', 'place': 'Cimitirul Vechi',
 	  'hint': 'Strigoiul taie repede, apoi se lasă spre picioare. Așteaptă pauza dintre serii.',
-	  'hp': 78, 'stamina': 88.0, 'mana': 46.0, 'damage': Vector2i(15,26),
+	  'hp': 111, 'stamina': 118.0, 'mana': 62.0, 'damage': Vector2i(15,26),
 	  'walk': 1.92, 'wind': .92, 'recovery': .95, 'pause': .35,
-	  'pattern': [Fighter.QUICK,Fighter.LOW,RETREAT,Fighter.COMMITTED,Fighter.WARD,Fighter.QUICK] },
+	  'pattern': [Fighter.QUICK,Fighter.LOW,RETREAT,Fighter.POWER,Fighter.COMMITTED,Fighter.WARD,Fighter.QUICK] },
 	{ 'name': 'Muma Pădurii', 'place': 'Codrul Întunecat',
 	  'hint': 'Ține garda mult. O lovitură grea îi poate frânge apărarea.',
-	  'hp': 93, 'stamina': 102.0, 'mana': 72.0, 'damage': Vector2i(16,30),
+	  'hp': 130, 'stamina': 133.0, 'mana': 78.0, 'damage': Vector2i(16,30),
 	  'walk': 1.5, 'wind': 1.06, 'recovery': 1.03, 'pause': .44,
-	  'pattern': [GUARD,Fighter.HIGH,GUARD,Fighter.QUICK,Fighter.WARD,Fighter.COMMITTED,Fighter.QUICK] },
+	  'pattern': [GUARD,Fighter.HIGH,GUARD,Fighter.POWER,Fighter.QUICK,Fighter.WARD,Fighter.COMMITTED,Fighter.QUICK] },
 	{ 'name': 'Balaurul cu Trei Capete', 'place': 'Prăpastia Focului',
 	  'hint': 'Balaurul ține sabia sus înainte de tăietură. Așteaptă-i lovitura, apoi răspunde.',
-	  'hp': 124, 'stamina': 110.0, 'mana': 64.0, 'damage': Vector2i(18,39),
+	  'hp': 169, 'stamina': 142.0, 'mana': 88.0, 'damage': Vector2i(18,39),
 	  'walk': 1.65, 'wind': 1.1, 'raise': .57, 'recovery': 1.02, 'pause': .34,
-	  'pattern': [Fighter.COMMITTED,Fighter.COMMITTED,Fighter.QUICK,Fighter.WARD,Fighter.COMMITTED,GUARD,Fighter.QUICK] },
+	  'pattern': [Fighter.COMMITTED,Fighter.POWER,Fighter.QUICK,Fighter.WARD,Fighter.COMMITTED,GUARD,Fighter.QUICK] },
 	{ 'name': 'Zgripțuroaica', 'place': 'Cuibul din Nori',
 	  'hint': 'Pasărea se trage înapoi. Ține pasul și prinde-o cu tăietura scurtă.',
-	  'hp': 107, 'stamina': 96.0, 'mana': 60.0, 'damage': Vector2i(17,32),
+	  'hp': 149, 'stamina': 126.0, 'mana': 77.0, 'damage': Vector2i(17,32),
 	  'walk': 2.12, 'wind': .85, 'recovery': .87, 'pause': .31,
-	  'pattern': [RETREAT,Fighter.QUICK,RETREAT,Fighter.COMMITTED,Fighter.WARD,Fighter.QUICK,Fighter.QUICK] },
+	  'pattern': [RETREAT,Fighter.QUICK,Fighter.POWER,Fighter.COMMITTED,Fighter.WARD,Fighter.QUICK,Fighter.QUICK] },
 	{ 'name': 'Zmeul cel Bătrân', 'place': 'Poarta de Aramă',
 	  'hint': 'Când îi scade viața, zmeul grăbește atacurile. Păstrează suflu pentru final.',
-	  'hp': 148, 'stamina': 118.0, 'mana': 80.0, 'damage': Vector2i(20,37),
+	  'hp': 196, 'stamina': 151.0, 'mana': 104.0, 'damage': Vector2i(20,37),
 	  'walk': 1.88, 'wind': .91, 'recovery': .92, 'pause': .31,
-	  'pattern': [GUARD,Fighter.HIGH,Fighter.LOW,Fighter.WARD,RETREAT,Fighter.QUICK,Fighter.COMMITTED],
-	  'fury': [Fighter.QUICK,Fighter.COMMITTED,Fighter.LOW,GUARD,Fighter.HIGH,Fighter.QUICK] },
+	  'pattern': [GUARD,Fighter.HIGH,Fighter.LOW,Fighter.POWER,Fighter.WARD,RETREAT,Fighter.QUICK,Fighter.COMMITTED],
+	  'fury': [Fighter.QUICK,Fighter.COMMITTED,Fighter.POWER,Fighter.LOW,GUARD,Fighter.HIGH,Fighter.QUICK] },
 ]
 const VITAL_NAMES := ['Viață','Suflu','Mană']
 const VITAL_COLORS := [Color('ce505e'),Color('dcb351'),Color('55bbd8')]
@@ -65,6 +66,8 @@ var foe: Fighter
 var camera := Camera3D.new()
 var arrow: Node3D
 var arrow_left := 0.0
+var power_bolt: Node3D
+var power_left := 0.0
 var finished := false
 var result_sent := false
 var boss := 0
@@ -77,6 +80,13 @@ var input_time := 0.0
 var banner := Label.new()
 var guide := Label.new()
 var challenge := Label.new()
+const GIFTS := ['Fier de foc','Pană de argint','Leacul zorilor']
+const GIFT_COST := 35.0
+var gift_label:=Label.new()
+var gift_time:=0.0
+var gift_cooldown:=0.0
+var gifted_arrow:=false
+var discipline:=0
 var prompt_panel: Panel
 var bars: Array[ProgressBar] = []
 var values: Array[Label] = []
@@ -87,6 +97,7 @@ var elapsed := 0.0
 
 func _ready() -> void:
 	boss = clampi(int(campaign.get('boss',0)),0,BOSSES.size()-1)
+	discipline=clampi(int(campaign.get('style',0)),0,2)
 	profile = BOSSES[boss]
 	var arena := Bridge.new()
 	arena.name = 'Arena'
@@ -130,6 +141,11 @@ func _configure_fighters() -> void:
 			hero.mana_rate = 7.0
 			hero.ward_cost = 31.0
 			hero.ward_duration = 3.0
+	hero.recovery_scale = .90
+	match int(campaign.get('talent',-1)):
+		0: hero.max_hp += 20
+		1: hero.max_stamina += 24.0
+		2: hero.max_mana += 25.0
 	if int(campaign.get('weapon',0)) == 1: hero.damage += Vector2i(5,7)
 	if int(campaign.get('armor',0)) == 1:
 		hero.max_hp += 12
@@ -149,10 +165,17 @@ func _configure_fighters() -> void:
 	foe.recovery_scale = profile.recovery
 	foe.ward_cost = 28.0
 	foe.ward_duration = 1.9
-	foe.stamina_rate = 26.0 + boss
+	foe.stamina_rate = 29.0 + boss
+	foe.equip_power(Powers.MOVES[boss])
+	if foe.power.has('bolt'):
+		power_bolt = Powers.bolt(self,foe.power)
 
 func restart() -> void:
+	gift_time=0.0
+	gift_cooldown=0.0
+	gifted_arrow=false
 	_clear_arrow()
+	_clear_power()
 	hero.reset(-1.87)
 	foe.reset(1.87)
 	challenge.hide()
@@ -179,8 +202,45 @@ func _show_challenge() -> void:
 
 func _show_controls() -> void:
 	prompt_panel.hide()
-	guide.text = 'A/D  Pași    Shift+A/D  Pas iute    J  Taie    W+J  Sus    S+J  Jos    K  Greu    L  Gardă    I  Scut magic'
+	guide.text = 'A/D  Pași    Shift  Pas iute    J / clic  Taie    W/S  Sus/jos    K  Greu    L / clic dreapta  Gardă    I  Scut magic'
 	if hero.bow: guide.text += '     U  Trage cu arcul'
+
+func invoke_gift() -> void:
+	if finished or challenge.visible or gift_cooldown>0 or hero.state not in ['ready','guard']: return
+	if hero.mana<GIFT_COST:
+		_feedback(hero,'Mană insuficientă',MANA_COLOR)
+		return
+	if discipline==2 and hero.hp>=hero.max_hp:
+		_feedback(hero,'Viață deplină',GOLD)
+		return
+	hero.mana-=GIFT_COST
+	gift_cooldown=10.0
+	match discipline:
+		0: gift_time=4.0
+		1:
+			hero.bow_cooldown=0
+			gift_time=5.0
+		2: hero.hp=mini(hero.max_hp,hero.hp+30)
+	_sparks(hero.global_position+Vector3.UP*1.35,'88ecff')
+	_feedback(hero,GIFTS[discipline],MANA_COLOR)
+	cue.emit('bell')
+
+func _unhandled_input(event:InputEvent) -> void:
+	if not event is InputEventMouseButton or not event.pressed or finished: return
+	if event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_MIDDLE]: return
+	get_viewport().set_input_as_handled()
+	if challenge.visible:
+		challenge.hide()
+		_show_controls()
+		return
+	queued=_cut() if event.button_index==MOUSE_BUTTON_LEFT else Fighter.COMMITTED
+	input_time=.23
+
+func _cut() -> int:
+	var high:=Input.is_key_pressed(KEY_W)
+	var low:=Input.is_key_pressed(KEY_S)
+	if high==low: return Fighter.QUICK
+	return Fighter.HIGH if high else Fighter.LOW
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.is_pressed() or event.is_echo(): return
@@ -207,11 +267,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				_show_challenge()
 		return
 	match event.keycode:
-		KEY_J:
-			var high := Input.is_key_pressed(KEY_W)
-			var low := Input.is_key_pressed(KEY_S)
-			queued = Fighter.QUICK
-			if high != low: queued = Fighter.HIGH if high else Fighter.LOW
+		KEY_Q:
+			invoke_gift()
+			get_viewport().set_input_as_handled()
+			return
+		KEY_J: queued=_cut()
 		KEY_SHIFT: queued = Fighter.STEP
 		KEY_K: queued = Fighter.COMMITTED
 		KEY_I: queued = Fighter.WARD
@@ -220,7 +280,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			queued = Fighter.SHOT
 		_: return
 	get_viewport().set_input_as_handled()
-	input_time = .17
+	input_time = .23
 
 func _physics_process(dt: float) -> void:
 	if challenge.visible:
@@ -229,12 +289,12 @@ func _physics_process(dt: float) -> void:
 		return
 	var step := float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))
 	step -= float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
-	var guard := Input.is_key_pressed(KEY_L)
+	var guard := Input.is_key_pressed(KEY_L) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	var command := 0
 	if queued:
 		input_time -= dt
 		var has_direction := queued != Fighter.STEP or not is_zero_approx(step)
-		if has_direction and hero.state in ['ready','guard'] and (not guard or queued == Fighter.WARD):
+		if has_direction and hero.can_act(dt) and (not guard or queued == Fighter.WARD):
 			command = queued
 			queued = 0
 		elif input_time <= 0.0:
@@ -261,12 +321,14 @@ func _opponent(dt: float) -> Vector3i:
 	var action: int = pattern[attack_number % pattern.size()]
 	if action == Fighter.WARD and (foe.mana < foe.ward_cost or foe.ward_left > 0):
 		action = Fighter.QUICK
+	if action == Fighter.POWER and not foe.can_power(): action = Fighter.QUICK
 	if Fighter.is_cut(action) and foe.stamina < foe.cut_cost(action):
 		return Vector3i.ZERO
 	var reach := 2.04
 	match action:
 		Fighter.QUICK, Fighter.HIGH: reach = 1.94
 		Fighter.LOW: reach = 1.72
+		Fighter.POWER: reach = float(foe.power.reach)
 	if distance > reach: return Vector3i(-1,0,0)
 	attack_number += 1
 	ai_time = float(profile.pause)*(.58 if fury else 1.0)
@@ -297,11 +359,16 @@ func simulate(dt: float, move: float, strike: int, guard: bool, rival_move: floa
 			guide.text = 'ENTER   •   Înapoi' if hero.hp else 'R   •   Revanșă        ENTER   •   Înapoi'
 		_update_hud(dt)
 		return
+	gift_cooldown=maxf(0,gift_cooldown-dt)
+	gift_time=maxf(0,gift_time-dt)
 	var drawing := hero.state == 'draw' and hero.clock < Fighter.DRAW_TIME
+	var power_winding := foe.power_winding()
 	var hero_was_live := hero.live()
 	var foe_was_live := foe.live()
 	hero.update(dt,move,strike,guard)
 	foe.update(dt,rival_move,rival_strike,rival_guard)
+	if not power_winding and foe.power_winding():
+		_feedback(foe,foe.power.hint,Color(foe.power.color))
 	if strike == Fighter.WARD and hero.ward_left == 0.0 and hero.mana < hero.ward_cost:
 		_feedback(hero,'Mană insuficientă',MANA_COLOR)
 	var tired_shot := strike == Fighter.SHOT and hero.bow != null and hero.bow_cooldown == 0.0
@@ -315,16 +382,25 @@ func simulate(dt: float, move: float, strike: int, guard: bool, rival_move: floa
 	foe.pose(dt)
 	if drawing and hero.state == 'draw' and hero.clock >= Fighter.DRAW_TIME:
 		arrow.position = to_local(hero.bow.to_global(Bow.FULL_DRAW+Vector3.RIGHT*Bow.ARROW_LENGTH))
+		gifted_arrow=discipline==1 and gift_time>0
+		if gifted_arrow: gift_time=0
 		arrow_left = ARROW_RANGE
 		arrow.show()
+		cue.emit('blade')
+	if power_bolt and power_winding and foe.state == 'swing' and not foe.power_winding():
+		power_bolt.position = to_local(foe.to_global(Vector3(.61,float(foe.power.height),.14)))
+		power_left = float(foe.power.range)
+		power_bolt.show()
 		cue.emit('blade')
 	# Snapshot contacts before applying recoil or defeat.
 	var first := contact(hero,foe)
 	var second := contact(foe,hero)
 	var shot := _fly_arrow(dt)
+	var spell := _fly_power(dt)
 	if first: resolve(hero,foe,first)
 	if second: resolve(foe,hero,second)
 	if shot: resolve(hero,foe,shot,true)
+	if spell: resolve(foe,hero,spell,true,true)
 	if hero_was_live and not hero.live() and not hero.spent and hero.state == 'swing':
 		_feedback(hero,'Ratat',GOLD)
 	if foe_was_live and not foe.live() and not foe.spent and foe.state == 'swing':
@@ -332,6 +408,7 @@ func simulate(dt: float, move: float, strike: int, guard: bool, rival_move: floa
 	if hero.hp == 0 or foe.hp == 0:
 		finished = true
 		_clear_arrow()
+		_clear_power()
 		elapsed = 0
 		for f in [hero,foe]:
 			f.ward_left = 0.0
@@ -355,19 +432,38 @@ func _clear_arrow() -> void:
 
 func _fly_arrow(dt: float) -> Dictionary:
 	if arrow_left <= 0.0: return {}
-	var previous := arrow.global_position
 	var step := minf(ARROW_SPEED*dt,arrow_left)
-	arrow.position.x += step
 	arrow_left -= step
-	var tip := arrow.global_position
-	var shaft := arrow.global_basis.x*Bow.ARROW_LENGTH
-	var hit := _sweep([previous-shaft,previous],[tip-shaft,tip],foe,ARROW_RADIUS)
+	var hit := _flight_contact(arrow,foe,step,Bow.ARROW_LENGTH,ARROW_RADIUS)
 	if hit:
 		_clear_arrow()
 	elif arrow_left <= 0.0:
 		_clear_arrow()
 		_feedback(hero,'Săgeată ratată',GOLD)
 	return hit
+
+func _clear_power() -> void:
+	power_left = 0.0
+	if power_bolt: power_bolt.hide()
+
+func _fly_power(dt: float) -> Dictionary:
+	if power_left <= 0.0: return {}
+	var step := minf(float(foe.power.speed)*dt,power_left)
+	power_left -= step
+	var hit := _flight_contact(power_bolt,hero,-step,foe.power.length,foe.power.radius)
+	if hit:
+		_clear_power()
+	elif power_left <= 0.0:
+		_clear_power()
+		_feedback(foe,'Vrajă ratată',GOLD)
+	return hit
+
+static func _flight_contact(shot: Node3D, target: Fighter, step: float, length: float, radius: float) -> Dictionary:
+	var previous := shot.global_position
+	shot.position.x += step
+	var tip := shot.global_position
+	var shaft := shot.global_basis.x*length
+	return _sweep([previous-shaft,previous],[tip-shaft,tip],target,radius)
 
 static func near_segment(a: Vector3,b: Vector3,c: Vector3,d: Vector3,r: float) -> Variant:
 	var pair := Geometry3D.get_closest_points_between_segments(a,b,c,d)
@@ -400,12 +496,20 @@ static func _sweep(previous: Array[Vector3], current: Array[Vector3], b: Fighter
 			if hit != null: return {'at':hit,'guard':false}
 	return {}
 
-func resolve(attacker: Fighter, defender: Fighter, hit: Dictionary, ranged := false) -> void:
+func resolve(attacker: Fighter, defender: Fighter, hit: Dictionary, ranged := false, spell := false) -> void:
 	if not ranged: attacker.spent = true
 	var damage := ARROW_DAMAGE if ranged else attacker.cut_damage()
+	if spell: damage = int(attacker.power.damage)
+	if attacker==hero:
+		if ranged and gifted_arrow:
+			damage+=19
+			gifted_arrow=false
+		elif not ranged and discipline==0 and gift_time>0:
+			damage+=16
+			gift_time=0
 	damage = maxi(1,damage-defender.protection)
 	if bool(hit.guard):
-		var cost := (14.0 if ranged else attacker.parry_cost())*defender.guard_cost_scale
+		var cost := (18.0 if spell else (14.0 if ranged else attacker.parry_cost()))*defender.guard_cost_scale
 		defender.spend_stamina(cost)
 		defender.block_kick = 1.0
 		if not defender.exhausted:
@@ -430,7 +534,16 @@ func resolve(attacker: Fighter, defender: Fighter, hit: Dictionary, ranged := fa
 		# Later guardians answer a hit instead of finishing an old wait after recoil.
 		if defender==foe and boss!=0:
 			ai_time=minf(ai_time,.09 if boss==1 else .025)
-		_feedback(defender,'−%d viață' % damage,DAMAGE_COLOR)
+		var drain := float(attacker.power.get('drain',0.0)) if not ranged and attacker.attack == Fighter.POWER else 0.0
+		if drain > 0.0:
+			defender.spend_stamina(drain)
+			_feedback(defender,'−%d viață  •  −%d suflu' % [damage,int(drain)],DAMAGE_COLOR)
+		else:
+			_feedback(defender,'−%d viață' % damage,DAMAGE_COLOR)
+		if not ranged and attacker.attack == Fighter.POWER and attacker.power.has('heal') and attacker.hp > 0:
+			var heal := mini(attacker.max_hp-attacker.hp,mini(defender.hp,int(attacker.power.heal)))
+			attacker.hp += heal
+			if heal > 0: _feedback(attacker,'+%d viață' % heal,MANA_COLOR)
 	defender.hp = maxi(0,defender.hp-damage)
 	_sparks(hit.at,'ff614a')
 	cue.emit('impact')
@@ -529,6 +642,7 @@ func _interface() -> void:
 	_label(canvas,hint,Rect2(389,81,502,55),17,CREAM)
 
 	_label(canvas,banner,Rect2(240,149,800,65),45,CREAM)
+	_label(canvas,gift_label,Rect2(21,167,348,34),17,MANA_COLOR)
 	prompt_panel = _plate(canvas,Rect2(36,605,1208,53),Color('211828ed'),Color('9d714c'))
 	challenge.text = 'Zmeul cel Tânăr: „Dacă-l vrei pe Luca, încrucișăm fierul!”' if boss == 0 else '%s te provoacă.' % profile.name
 	_label(canvas,challenge,Rect2(50,607,1180,49),23,CREAM)
@@ -584,6 +698,11 @@ func _vitals(canvas: CanvasLayer, x: int, title: String, mirrored: bool) -> void
 	feedback.append(notice)
 
 func _update_hud(dt: float) -> void:
+	var status:='35 mană'
+	if gift_time>0: status='activ · %d s'%ceili(gift_time)
+	elif gift_cooldown>0: status='%d s'%ceili(gift_cooldown)
+	gift_label.text='Q   ·   '+GIFTS[discipline]+'   ·   '+status
+	gift_label.visible=not finished
 	for i in 2:
 		var f := hero if i == 0 else foe
 		var current := [float(f.hp),f.stamina,f.mana]
@@ -593,7 +712,9 @@ func _update_hud(dt: float) -> void:
 			bars[idx].max_value = maximum[j]
 			bars[idx].value = current[j]
 			values[idx].text = '%d / %d' % [floori(current[j]),roundi(maximum[j])]
-		if f.exhausted and not finished:
+		if f.power_winding() and not finished:
+			statuses[i].text = f.power.name
+		elif f.exhausted and not finished:
 			statuses[i].text = 'Fără suflu'
 		elif f.ward_left > 0.0:
 			statuses[i].text = 'Scut magic  •  %.1f s' % f.ward_left

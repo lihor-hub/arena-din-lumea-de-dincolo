@@ -77,6 +77,13 @@ func _initialize() -> void:
 			var m: Dictionary = Mountain.step(i, choice)
 			add(m.speaker, m.words)
 
+	for first in 2:
+		for second in 2:
+			for i in Journey.ForestTale.STEPS.size():
+				var page:=Journey.ForestTale.step(i,[first,second])
+				add(page.speaker,page.words)
+				if page.has('retry'): add(page.speaker,page.retry)
+
 	# Interiors across every quest state that changes a page.
 	var all := Secrets.CLUES.values()
 	for state in [{}, {'clues': all}, {'clues': all, 'solved': true},

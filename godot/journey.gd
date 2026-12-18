@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Mountain = preload('res://mountain_tale.gd')
+const ForestTale = preload('res://forest_tale.gd')
+const TALENTS := ['Inimă de zimbru   ·   +20 viață','Pas de cerb   ·   +24 suflu','Harul apei   ·   +25 mană']
 const Tale = preload('res://tale.gd')
 const Midsummer = preload('res://midsummer.gd')
 const Threads = preload('res://threads.gd')
@@ -17,7 +19,9 @@ const SITES := {
 	'nest':Vector3(-15,0,-39), 'ravine':Vector3(9,0,-41), 'gate':Vector3(0,0,-47),
 	'throne':Vector3(0,0,-57), 'ruts':Vector3(1,0,-20), 'plume':Vector3(-9,0,-36), 'ford':Vector3(0,0,-52),
 	'pass':Vector3(-38,0,-33), 'sheep':Vector3(-49,0,-21), 'hollow':Vector3(-62,0,-32),
-	'hermit':Vector3(-75,0,-22), 'crest':Vector3(-76,0,-48), 'abbey':Vector3(-56,0,-54)
+	'hermit':Vector3(-75,0,-22), 'crest':Vector3(-76,0,-48), 'abbey':Vector3(-56,0,-54),
+	'glade':Vector3(40,0,-24), 'lodge':Vector3(53,0,-39), 'ruin':Vector3(69,0,-24), 'well':Vector3(83,0,-45),
+	'dance':Vector3(98,0,-28), 'lake':Vector3(113,0,-48), 'roots':Vector3(131,0,-32), 'altar':Vector3(138,0,-54)
 }
 const PLACES := {
 	'hamlet':'Cătunul țesătoarelor', 'market':'Ulița târgului', 'bailey':'Curtea străjerilor',
@@ -28,7 +32,9 @@ const PLACES := {
 	'nest':'Cuibul de pe stânci', 'ravine':'Prăpastia Focului', 'gate':'Poarta de Aramă',
 	'throne':'Scaunul zmeilor', 'ruts':'Răscrucea', 'plume':'Cele trei pene', 'ford':'Apa Umbrelor',
 	'pass':'Poteca fagilor', 'sheep':'Stâna din plai', 'hollow':'Fagul despicat',
-	'hermit':'Chilia pustnicului', 'crest':'Piatra Vântului', 'abbey':'Mănăstirea din nori'
+	'hermit':'Chilia pustnicului', 'crest':'Piatra Vântului', 'abbey':'Mănăstirea din nori',
+	'glade':'Poarta codrului', 'lodge':'Casa vânătorului', 'ruin':'Satul fără fum', 'well':'Fântâna de lut',
+	'dance':'Poiana Ielelor', 'lake':'Lacul Ielelor', 'roots':'Stejarul legământului', 'altar':'Altarul celor doi'
 }
 const START := Vector3(0,0,10)
 var data: Dictionary
@@ -39,6 +45,7 @@ func _init() -> void:
 func create(hero_name: String, style: int, coat: int) -> void:
 	data = {'name':hero_name.strip_edges().left(20), 'style':style, 'coat':coat, 'q':0,
 		'mountain':0, 'bronze':-1, 'tracking':false,
+		'forest':0, 'answers':[], 'woodland':false, 'talent':-1,
 		'eve':0, 'vow':-1, 'dyes':0, 'secrets':{}, 'arc':0, 'decisions':{}, 'hair':0, 'skin':0, 'clue':false, 'gold':0, 'owned':0, 'weapon':0, 'armor':0, 'charm':0, 'choices':{}, 'x':START.x,'z':START.z}
 	if data.name.is_empty(): data.name = 'Toma'
 
@@ -73,7 +80,28 @@ func mountain_task() -> Dictionary:
 	if not step.is_empty(): step.chapter='Fagul despicat'
 	return step
 
+func forest_task() -> Dictionary:
+	if in_prologue() or data.forest>=ForestTale.STEPS.size(): return {}
+	var page:=ForestTale.step(data.forest,data.answers).duplicate()
+	page.chapter='Codrul care șoptește'
+	return page
+
+func advance_forest(answer:int) -> void:
+	var page:=forest_task()
+	if page.is_empty(): return
+	if page.has('correct'):
+		if answer!=page.correct: return
+	elif page.has('choices'): data.answers.append(answer)
+	data.forest+=1
+	data.tracking=false
+	data.woodland=data.forest<ForestTale.STEPS.size()
+
+# Derive rewards from completed objectives so old saves get credit and repeat visits never farm XP.
+static func experience(d:Dictionary) -> int:
+	return d.q*15+d.mountain*10+d.forest*10+d.decisions.size()*15+(25 if d.secrets.get('solved',false) else 0)
+
 func tracked() -> Dictionary:
+	if data.woodland: return forest_task()
 	return mountain_task() if data.tracking else task()
 
 func goal() -> String:
@@ -87,9 +115,10 @@ func advance_mountain(answer:int) -> void:
 		if answer==0: data.mountain+=1 # The abbess keeps the bronze; skip the return to the beech.
 	data.mountain+=1
 	data.tracking=data.mountain<Mountain.STEPS.size()
+	data.woodland=false
 
 static func inside(x:float,z:float) -> bool:
-	return z>=-62 and ((x>=-33 and x<=33 and z<=14) or (x>=-85 and x< -33 and z<=-10))
+	return z>=-62 and ((x>=-33 and x<=33 and z<=14) or (x>=-85 and x<=145 and z<=-10))
 
 func advance(answer := 0) -> void:
 	var step := task()
@@ -195,6 +224,27 @@ static func valid(d: Dictionary) -> bool:
 	if (d.mountain>=6)!=(d.bronze!=-1) or (d.mountain==6 and d.bronze!=1): return false
 	if d.tracking and d.mountain==Mountain.STEPS.size(): return false
 	if d.eve<Midsummer.STEPS.size() and (d.tracking or d.mountain>0): return false
+	if not d.has('forest') and not d.has('answers') and not d.has('woodland') and not d.has('talent'):
+		d.forest=0
+		d.answers=[]
+		d.woodland=false
+		d.talent=-1
+	if not d.get('woodland') is bool or not d.get('answers') is Array: return false
+	for key in ['forest','talent']:
+		if typeof(d.get(key)) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(d[key]) or int(d[key])!=d[key]: return false
+		d[key]=int(d[key])
+	if d.forest<0 or d.forest>ForestTale.STEPS.size(): return false
+	if d.woodland and (d.tracking or d.forest==ForestTale.STEPS.size()): return false
+	if d.eve<Midsummer.STEPS.size() and (d.woodland or d.forest>0): return false
+	var count:=0
+	for i in d.forest:
+		var page:Dictionary=ForestTale.STEPS[i]
+		if page.has('choices') and not page.has('correct'): count+=1
+	if d.answers.size()!=count: return false
+	for i in count:
+		if typeof(d.answers[i]) not in [TYPE_INT,TYPE_FLOAT] or (d.answers[i]!=0 and d.answers[i]!=1): return false
+		d.answers[i]=int(d.answers[i])
+	if d.talent< -1 or d.talent>=TALENTS.size() or (d.talent>=0 and experience(d)<50): return false
 	var balance := 0
 	for q in d.q:
 		if Tale.STEPS[q].has('boss'): balance+=25

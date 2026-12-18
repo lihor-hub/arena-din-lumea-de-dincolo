@@ -145,12 +145,13 @@ func track(valley, place: String, near: String, dt:float) -> void:
 	direction.y=0
 	compass.rotation=atan2(direction.x,-direction.z)+valley.yaw
 	info.text='%s  ·  %d m'%[place,roundi(direction.length())]
+	stamina.max_value=valley.endurance
 	stamina.value=valley.sprint
-	stamina.visible=valley.sprint<99.9
+	stamina.visible=valley.sprint<valley.endurance-.1
 	age_toast(dt)
 	if not near.is_empty():
 		hint.text='E   •   %s          %s          J   •   Jurnal          M   •   Hartă'%[near,'F   •   Fierărie' if valley.nearby=='forge' else 'I   •   Echipament']
 	elif not valley.route.is_empty():
 		hint.text='Pe drum   •   WASD pentru a prelua mersul          Shift   •   Aleargă          J   •   Jurnal'
 	else:
-		hint.text='WASD · Mers      Shift · Aleargă      Mouse · Cameră      R · Recentrează      Spațiu · Urmează drumul      I · Echipament'
+		hint.text='WASD · Mers     Shift · Aleargă     Alt · Cursor     R · Recentrează     Spațiu · Urmează drumul     I · Echipament'

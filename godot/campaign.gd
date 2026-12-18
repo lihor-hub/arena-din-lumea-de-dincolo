@@ -20,6 +20,14 @@ const DYERS := {
 	'bailey':['Oprea, străjerul','La schimbul de seară, ne pierdem în umbra zidului. Straiele ni le vopsim cu boabe de soc. Ia și tu culoarea străjii.']
 }
 const GREETINGS := {
+	'glade':'Un corn de cerb atârnă de poartă. Dincolo de ea, cărarea se pierde între fagi.',
+	'lodge':'Pe pragul casei stau două perechi de opinci. Una e de copil.',
+	'ruin':'Pe ușile de stejar, două mâini cioplite în lemn. Una albă, cealaltă neagră.',
+	'well':'Pe cumpănă, cineva a scrijelit cu un cui: „Din apă și din lut.”',
+	'dance':'Iarba a crescut de un cot în jurul cercului. Înăuntru nu se vede nicio urmă de pas.',
+	'lake':'Lacul oglindește cerul, dar în apă sunt două luni.',
+	'roots':'Rădăcinile stejarului strâng la piept o piatră despicată în două.',
+	'altar':'Pe o lespede e o urmă de palmă. Pe cealaltă, un pumn strâns.',
 	'pass':'Lângă potecă, un semn cioplit în lemn arată drumul către stână.',
 	'sheep':'Dinspre țarc se aude o talangă. Câinii au ridicat capul, dar nu latră.',
 	'hollow':'Două jumătăți ale aceluiași fag. Sub coajă se vede urma neagră a fulgerului.',
@@ -66,8 +74,16 @@ var duel_paused := false
 var forging := false
 var choice_page := false
 var mountain_page:=false
+var forest_page:=false
+var woodsong:=preload('res://woodsong.gd').new()
 var return_to_title := false
 var echoes: Echoes
+const PREFS:='user://controls.cfg'
+const SLOTS:=[Journey.SLOT,'user://juramant-2.json','user://juramant-3.json']
+var settings:=ConfigFile.new()
+var sensitivity:=1.0
+var invert:=false
+var free_cursor:=false
 var drag_start := Vector2.ZERO
 var drag_button := 0
 var rotating := false
@@ -76,8 +92,14 @@ var inspect_button:Button
 var investigating:=''
 
 func _ready() -> void:
+	if settings.load(PREFS)==OK:
+		sensitivity=clampf(float(settings.get_value('camera','speed',1.0)),.25,2.5)
+		invert=settings.get_value('camera','invert',false)==true
+		free_cursor=settings.get_value('camera','free',false)==true
+		if slot==Journey.SLOT: slot=SLOTS[clampi(int(settings.get_value('hero','slot',0)),0,2)]
 	add_child(audio)
 	add_child(voice)
+	add_child(woodsong)
 	add_child(revel)
 	add_child(valley)
 	valley.build(story)
@@ -94,6 +116,7 @@ func _screen(next: String) -> void:
 	replay_button=null
 	valley.conversation.finish(valley)
 	mode=next
+	_sync_mouse()
 	drag_button=0
 	ui.visible=true
 	if next in ['title','create','inventory','duel']: audio.water(0)
@@ -101,6 +124,7 @@ func _screen(next: String) -> void:
 	if not valley.active and next!='map': valley.route.clear()
 	choice_page=false
 	mountain_page=false
+	forest_page=false
 	ui.clear()
 	if next=='title': _camera_hint()
 
@@ -127,9 +151,28 @@ func _title() -> void:
 	else:
 		ui.button('Creează-ți eroul',101,439,460,_new_hero,true)
 		ui.button('Cum se joacă',101,501,460,_help)
-	ui.text('ENTER   •   Alege      /      F2   •   Sunet',88,580,486,36,16,ui.GOLD,false,true)
+	ui.button('Salvări   ·   Locul '+str(SLOTS.find(slot)+1),101,564,460,_slots,false,42)
 	if not has_save and FileAccess.file_exists(slot):
 		ui.text('Salvarea nu a putut fi citită.',85,610,491,34,16,ui.FADED,false,true)
+
+func _slots() -> void:
+	_screen('slots')
+	ui.open_panel('Alege salvarea','Trei locuri independente')
+	for i in SLOTS.size():
+		var save:=Journey.new()
+		var title:='Liber'
+		if save.resume(SLOTS[i]): title=save.data.name+'   ·   '+Outfit.STYLES[save.data.style]
+		elif FileAccess.file_exists(SLOTS[i]): title='Salvare necitită'
+		ui.button(str(i+1)+'   ·   '+title,91,197+i*85,456,_select_slot.bind(i),slot==SLOTS[i])
+	ui.button('Înapoi',91,578,456,_title)
+
+func _select_slot(i:int) -> void:
+	slot=SLOTS[i]
+	settings.set_value('hero','slot',i)
+	settings.save(PREFS)
+	story=Journey.new()
+	valley.set_task(story)
+	_title()
 
 func _new_hero() -> void:
 	if has_save or FileAccess.file_exists(slot):
@@ -205,7 +248,7 @@ func _begin() -> void:
 	if not valley.can_walk(valley.hero.position): valley.hero.position=Journey.START
 	valley.set_portrait(false)
 	Outfit.dress(valley.hero.body,story.data)
-	_walk('Spațiu: urmează drumul   ·   Trage cu mouse-ul: rotește camera' if not story.task().is_empty() else 'Bine ai revenit la sărbătoare!')
+	_walk('Mouse: privește în jur   ·   Alt: cursor liber   ·   Spațiu: urmează drumul' if not story.task().is_empty() else 'Bine ai revenit la sărbătoare!')
 	_save()
 	if not story.in_prologue(): audio.cue('bell')
 
@@ -217,6 +260,8 @@ func _walk(note: String='') -> void:
 	door_button.hide()
 	if not story.mountain_task().is_empty():
 		ui.button('P   ·   Înapoi în vale' if story.data.tracking else 'P   ·   Dincolo de vale',22,175,250,_switch_path,false,40)
+	if not story.forest_task().is_empty():
+		ui.button('B   ·   Înapoi în vale' if story.data.woodland else 'B   ·   Intră în codru',22,221,250,_switch_forest,story.data.woodland,40)
 	if not from_map: valley.set_task(story)
 	valley.marker.visible=valley.show_marker
 	valley.lens.current=true
@@ -235,7 +280,10 @@ func _save() -> bool:
 	return false
 
 func _process(dt:float) -> void:
-	audio.duck_db=move_toward(audio.duck_db,-11.0 if voice.playing else 0.0,dt*38)
+	var east:=smoothstep(27,48,valley.hero.position.x) if mode in ['walk','dialogue','map','journal','trial','forest_notes'] and not valley.room else 0.0
+	var duck:=-11.0 if voice.playing else 0.0
+	woodsong.mix_forest(east,smoothstep(74,108,valley.hero.position.x),muted,duck)
+	audio.duck_db=move_toward(audio.duck_db,duck-east*14.0,dt*38)
 	revel.duck_db=audio.duck_db
 	if mode=='omen':
 		if valley.summer.tick(valley,dt): _finish_omen()
@@ -272,12 +320,16 @@ func _interact() -> void:
 		ui.toast('Apropie-te de un om sau de un loc de pe hartă.')
 		return
 	var mountain:=story.mountain_task()
-	if id==mountain.get('at',''):
+	var forest:=story.forest_task()
+	if id==forest.get('at',''):
+		_dialogue(forest)
+	elif id==mountain.get('at',''):
 		_dialogue(mountain)
 	elif story.task().is_empty() and id=='square':
 		_ending()
 	elif id==story.task().get('at',''):
 		story.data.tracking=false
+		story.data.woodland=false
 		if story.task().has('omen'):
 			_screen('omen')
 			audio.water(0)
@@ -302,6 +354,7 @@ func _finish_omen() -> void:
 func _dialogue(step:Dictionary, main:=true) -> void:
 	_screen('dialogue')
 	mountain_page=step.get('chapter','')=='Fagul despicat'
+	forest_page=step.get('chapter','')=='Codrul care șoptește'
 	valley.conversation.begin(valley,step.speaker,valley.nearby)
 	if valley.conversation.actor:
 		ui.box(-8,-10,1296,44,Color('0e0a17'))
@@ -309,7 +362,7 @@ func _dialogue(step:Dictionary, main:=true) -> void:
 	ui.box(143,389,994,294)
 	ui.text(step.speaker if step.speaker else Journey.PLACES[valley.nearby],181,405,884,48,32,ui.GOLD,true)
 	var words:String=step.words
-	if main and not mountain_page and story.data.q==10 and not story.in_arc() and story.data.choices.get('9')==0:
+	if main and not mountain_page and not forest_page and story.data.q==10 and not story.in_arc() and story.data.choices.get('9')==0:
 		words='Am primit și scrisoarea judelui. '+words
 	ui.text(words,181,457,915,131,20 if words.length()>220 else 22,ui.BONE,true)
 	if step.has('dye'):
@@ -319,6 +372,8 @@ func _dialogue(step:Dictionary, main:=true) -> void:
 		ui.button('Nu acum',642,602,450,_walk)
 	elif not main:
 		ui.button('Înapoi',181,602,911,_walk,true)
+	elif forest_page and story.data.forest==9:
+		ui.button('Cântă ca să-l trezești   ·   Enter',181,602,911,_trial,true)
 	elif step.has('trial'):
 		ui.button('Începe proba   ·   Enter',181,602,911,_trial,true)
 	elif step.has('choices'):
@@ -341,13 +396,25 @@ func _repeat() -> void:
 	if not muted: voice.replay()
 
 func _trial() -> void:
+	var song:=forest_page
 	_screen('trial')
+	forest_page=song
 	echoes=Echoes.new()
 	echoes.note.connect(audio.cue)
 	echoes.solved.connect(_advance,CONNECT_ONE_SHOT)
-	echoes.build(ui,story.task().trial,_walk)
+	echoes.build(ui,'iele' if song else story.task().trial,_walk)
 
 func _advance(answer:=0) -> void:
+	if forest_page:
+		var step:=story.forest_task()
+		if step.has('correct') and step.correct!=answer:
+			_dialogue({'speaker':step.speaker,'words':step.retry},false)
+			return
+		story.advance_forest(answer)
+		audio.cue('select' if story.data.woodland else 'bell')
+		_walk(story.forest_task().title if story.data.woodland else 'Codrul care șoptește   ·   Mihai s-a întors acasă')
+		_save()
+		return
 	if mountain_page:
 		var gave_bronze:=choice_page and answer==0
 		story.advance_mountain(answer)
@@ -427,6 +494,28 @@ func _inventory(shop:=false) -> void:
 	ui.button('Straie   ·   '+Outfit.COLORS[d.coat],91,483,456,_change_dye)
 	ui.text('Vopsele de descoperit: cătun, târg și curtea străjerilor.',91,535,460,38,15,ui.FADED)
 	ui.button('Înapoi în vale',91,579,456,_close_inventory,true)
+	ui.button('Însușiri   ·   %d XP'%Journey.experience(d),928,36,305,_talents)
+
+func _talents() -> void:
+	_screen('talents')
+	var xp:=Journey.experience(story.data)
+	ui.open_panel('Însușiri','Nivelul %d   ·   %d XP'%[1+mini(4,floori(xp/50.0)),xp])
+	ui.text('Primești experiență înaintând în povești. La fiecare 50 XP câștigi 5 suflu pe drum, până la nivelul 5.',91,165,456,107,20,ui.BONE)
+	ui.text('Alege un dar pentru duel. Îl poți schimba înaintea luptei.' if xp>=50 else 'Mai ai nevoie de %d XP pentru primul dar.'%(50-xp),91,277,456,72,19,ui.AQUA)
+	for i in Journey.TALENTS.size():
+		var b:=ui.button(Journey.TALENTS[i],91,355+64*i,456,_talent.bind(i),story.data.talent==i)
+		b.disabled=xp<50
+	ui.button('Înapoi',91,582,456,_back_to_gear)
+
+func _talent(i:int) -> void:
+	if Journey.experience(story.data)<50: return
+	story.data.talent=i
+	_talents()
+	if not story.save(saved_pose.origin,slot): ui.text('Nu am putut salva.',91,545,456,32,17,ui.GOLD)
+
+func _back_to_gear() -> void:
+	mode='inventory'
+	_inventory(forging)
 
 func _learn_dye(dye:int) -> void:
 	story.data.dyes |= 1<<(dye-4)
@@ -546,7 +635,7 @@ func _journal() -> void:
 	elif story.data.arc>0:
 		var prior:Dictionary=Threads.ARCS[story.data.q][story.data.arc-1]
 		note=Threads.adapt(prior,story.data.decisions).words
-	ui.text(note,91,417,456,137,16,ui.FADED)
+	ui.text(note,91,412,456,115,16,ui.FADED)
 	ui.box(617,42,606,396)
 	ui.text('Cercetare   ·   '+Secrets.TITLE,650,70,543,52,30,ui.GOLD,true)
 	var notes:=Secrets.journal(story.data.secrets)
@@ -563,12 +652,34 @@ func _journal() -> void:
 			ui.text(side.title+'   ·   '+Journey.PLACES[side.at],650,510,540,62,18,ui.BONE)
 			if not valley.room:
 				ui.button('Reia drumul prin vale' if story.data.tracking else 'Urmează poteca de munte',650,582,537,_switch_path,true)
+	if not valley.room and not story.in_prologue():
+		ui.button('Codrul care șoptește   ·   B',91,531,456,_forest_notes,false,40)
 	if valley.room: ui.button('Înapoi',91,580,456,_room,true)
 	else:
 		ui.button('Înapoi',91,580,211,_walk)
 		ui.button('Hartă',317,580,230,_map,true)
 
+func _forest_notes() -> void:
+	_screen('forest_notes')
+	var page:=story.forest_task()
+	ui.open_panel('Codrul care șoptește','Dincolo de izvor   ·   %d / %d'%[story.data.forest,Journey.ForestTale.STEPS.size()])
+	ui.text(page.get('title','Mihai a ajuns acasă'),91,172,456,80,24,ui.GOLD,true)
+	var note:='La răsărit de izvor se întind pădurile în care, se spune, Fârtatul și Nefârtatul au ascuns un pumn de lut din ziua facerii lumii.'
+	if page.is_empty(): note=Journey.ForestTale.ending(story.data.answers)
+	elif story.data.forest>0: note=Journey.ForestTale.step(story.data.forest-1,story.data.answers).words
+	ui.text(note,91,254,455,186,20,ui.BONE)
+	if not page.is_empty(): ui.button('Reia drumul prin vale' if story.data.woodland else 'Urmează firul poveștii',91,479,456,_switch_forest,true)
+	ui.button('Înapoi',91,578,456,_journal)
+
+func _switch_forest() -> void:
+	story.data.tracking=false
+	story.data.woodland=not story.data.woodland
+	_walk()
+	_save()
+	_route(story.goal())
+
 func _switch_path() -> void:
+	story.data.woodland=false
 	story.data.tracking=not story.data.tracking
 	_walk()
 	_save()
@@ -593,6 +704,24 @@ func _pause() -> void:
 	ui.button('Sunet   ·   '+('oprit' if muted else 'pornit'),91,336,456,_toggle_sound)
 	ui.button('Echipament',91,407,456,_inventory)
 	ui.button('Meniu principal',91,544,456,_title)
+	ui.box(617,95,596,444)
+	ui.text('Cameră și cursor',652,119,520,57,32,ui.GOLD,true)
+	ui.text('Sensibilitate   ·   %d%%'%roundi(sensitivity*100),653,184,509,44,23,ui.BONE,true)
+	ui.button('−',653,236,245,_camera_option.bind(-1))
+	ui.button('+',919,236,245,_camera_option.bind(1))
+	ui.button('Axă verticală   ·   '+('inversată' if invert else 'normală'),653,305,511,_camera_option.bind(2))
+	ui.button('Privire   ·   '+('prin tragere' if free_cursor else 'directă'),653,373,511,_camera_option.bind(3))
+	ui.text('Ține Alt pentru cursor. În browser, un clic în peisaj reia privirea directă.',653,440,515,77,18,ui.FADED)
+
+func _camera_option(option:int) -> void:
+	if option==3: free_cursor=not free_cursor
+	elif option==2: invert=not invert
+	else: sensitivity=clampf(sensitivity+option*.25,.25,2.5)
+	settings.set_value('camera','speed',sensitivity)
+	settings.set_value('camera','invert',invert)
+	settings.set_value('camera','free',free_cursor)
+	settings.save(PREFS)
+	_pause()
 
 func _toggle_sound() -> void:
 	muted=not muted
@@ -607,7 +736,7 @@ func _help() -> void:
 	return_to_title=mode=='title'
 	_screen('help')
 	ui.open_panel('Cum se joacă','Pe drum și în luptă')
-	ui.text('WASD, săgeți sau clic: mergi. Shift: aleargă. Spațiu: urmează ținta. E: vorbește sau cercetează. T: intră ori ieși. În casă, 1–3 te duc la obiecte.\n\nTrage cu mouse-ul pentru cameră. Rotiță: zoom. R: recentrează. V: ascunde interfața. P: munte sau vale. J: jurnal. M: hartă. I: echipament. F: fierărie.\n\nÎn duel: Enter, apoi A / D pentru mers. Cu Shift faci un pas fulgerător. J: tăietură. W + J: de sus. S + J: de jos. K: lovitură grea. Ține L pentru gardă. I: scut magic. U: arc (Arcaș). Esc: pauză. F2: sunet.',91,174,457,380,18,ui.BONE)
+	ui.text('WASD: mergi. Shift: aleargă. Spațiu: urmează ținta. E / clic: interacțiune. Alt: cursor liber. T: intră ori ieși. În casă, 1–3 te duc la obiecte.\n\nMouse: privește în jur. Rotiță: zoom. B: codru. R: recentrează. V: ascunde interfața. P: munte sau vale. J: jurnal. M: hartă. I: echipament. F: fierărie.\n\nÎn duel: A/D: mers. Shift + direcție: pas iute. J sau clic: tai. W/S: sus/jos. K: lovitură grea. Ține L sau clic dreapta pentru gardă. Q: darul eroului. I: scut magic. U: arc (Arcaș). Esc: pauză. F2: sunet.',91,174,457,380,18,ui.BONE)
 	ui.button('Înapoi',91,583,456,_title if return_to_title else _pause,true)
 
 func _ending() -> void:
@@ -621,6 +750,7 @@ func _ending() -> void:
 	var promise:=Journey.Midsummer.ending(story.data.vow)
 	if not promise.is_empty(): end+=' '+promise
 	if story.data.mountain==Journey.Mountain.STEPS.size(): end+=' '+Journey.Mountain.ending(story.data.bronze)
+	if story.data.forest==Journey.ForestTale.STEPS.size(): end+=' '+Journey.ForestTale.ending(story.data.answers)
 	ui.text(end,229,205,822,272,16 if end.length()>750 else (18 if end.length()>550 else 19),ui.BONE,true,true)
 	ui.button('Rămâi în sat',247,490,378,_walk,true)
 	ui.button('Meniu principal',654,490,379,_title)
@@ -637,7 +767,34 @@ func _pause_duel() -> void:
 func _can_orbit() -> bool:
 	return mode in ['walk','room','create','inventory','title']
 
+func _direct() -> bool:
+	return mode in ['walk','room'] and not free_cursor
+
+func _sync_mouse() -> void:
+	if DisplayServer.get_name()=='headless': return
+	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if _direct() and not Input.is_key_pressed(KEY_ALT) else Input.MOUSE_MODE_VISIBLE
+
 func _input(event:InputEvent) -> void:
+	if _direct():
+		if event is InputEventKey and event.keycode==KEY_ALT and not event.echo:
+			drag_button=0
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if event.pressed else Input.MOUSE_MODE_CAPTURED
+			return
+		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+			if event is InputEventMouseMotion:
+				var delta:Vector2=event.screen_relative
+				if delta!=Vector2.ZERO: valley.orbit(delta*Vector2(.0031,-.0025 if invert else .0025)*sensitivity)
+				get_viewport().set_input_as_handled()
+			elif event is InputEventMouseButton:
+				get_viewport().set_input_as_handled()
+				if not event.pressed: return
+				match event.button_index:
+					MOUSE_BUTTON_WHEEL_UP: valley.dolly(-.48)
+					MOUSE_BUTTON_WHEEL_DOWN: valley.dolly(.48)
+					MOUSE_BUTTON_LEFT:
+						if mode=='walk': _interact()
+						else: _inspect()
+			return
 	# Capture a drag that began in the world even if it ends over a control.
 	if not drag_button: return
 	if event is InputEventMouseMotion:
@@ -651,11 +808,16 @@ func _input(event:InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _notification(what:int) -> void:
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT: drag_button=0
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		drag_button=0
+		if _direct(): Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 
 func _unhandled_input(event:InputEvent) -> void:
 	if not _can_orbit(): return
 	if event is InputEventMouseButton and event.pressed:
+		if _direct() and event.button_index==MOUSE_BUTTON_LEFT and not event.alt_pressed:
+			_sync_mouse()
+			return
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP: valley.dolly(-.48)
 			MOUSE_BUTTON_WHEEL_DOWN: valley.dolly(.48)
@@ -701,6 +863,10 @@ func _unhandled_key_input(event:InputEvent) -> void:
 			KEY_SPACE: _route(story.goal())
 			KEY_J: _journal()
 			KEY_M: _map()
+			KEY_B:
+				if not story.forest_task().is_empty(): _switch_forest()
+				elif story.in_prologue(): ui.toast('Caută poarta codrului după zorii zilei.')
+				else: _forest_notes()
 			KEY_P:
 				if not story.mountain_task().is_empty(): _switch_path()
 				else: ui.toast('Poteca se deschide în zori.' if story.in_prologue() else 'Fagul despicat   ·   Poveste încheiată')
@@ -709,10 +875,13 @@ func _unhandled_key_input(event:InputEvent) -> void:
 				if valley.nearby=='forge': _inventory(true)
 				else: ui.toast('Caută fierăria lui Manea pe hartă.')
 			KEY_ESCAPE: _pause()
+	elif key==KEY_B and mode=='journal' and not story.in_prologue() and not valley.room: _forest_notes()
 	elif key==KEY_ESCAPE:
 		match mode:
-			'create','confirm': _title()
+			'create','confirm','slots': _title()
 			'inventory': _close_inventory()
+			'talents': _back_to_gear()
+			'forest_notes': _journal()
 			'help':
 				if return_to_title: _title()
 				else: _pause()

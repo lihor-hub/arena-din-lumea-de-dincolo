@@ -19,6 +19,7 @@ var phantom:Fighter
 var drift:Node3D
 var elapsed:=0.0
 var active:=false
+var shade:=0.0
 var caption:Label
 var veil:ColorRect
 
@@ -59,6 +60,7 @@ func restore(world,journey) -> void:
 func set_phase(value:String) -> void:
 	if phase==value: return
 	phase=value
+	shade=0.0
 	festival.phase(value,active)
 	var night:=value=='silence'
 	var dusk:=value=='feast'
@@ -75,6 +77,20 @@ func set_phase(value:String) -> void:
 	for lamp in ground.lamps: lamp.visible=not night
 	ground.sky_paint.set_shader_parameter('midnight',1.0 if night else (.43 if dusk else 0.0))
 	ground.brook.set_shader_parameter('reversed',night)
+
+func forest_light(x:float) -> void:
+	if phase not in ['normal','ending']: return
+	var weight:=.58*smoothstep(29,59,x)+.42*smoothstep(72,101,x)
+	if is_equal_approx(weight,shade): return
+	shade=weight
+	sky.fog_density=lerpf(original.fog_density,.021,shade)
+	sky.fog_light_color=Color(original.fog_light_color).lerp(Color('334563'),shade)
+	sky.ambient_light_color=Color(original.ambient_light_color).lerp(Color('84b3c9'),shade)
+	sky.background_energy_multiplier=lerpf(original.background_energy_multiplier,.54,shade)
+	for light in sunlight:
+		light.light_energy=sunlight[light][0]*(1.0-shade*.52)
+		light.light_color=Color(sunlight[light][1]).lerp(Color('aac7ff'),shade*.76)
+	ground.sky_paint.set_shader_parameter('midnight',shade*.84)
 
 func start(world,ui) -> void:
 	active=true
