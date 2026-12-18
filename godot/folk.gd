@@ -85,6 +85,7 @@ var teeth: MeshInstance3D
 var beard_jaw: MeshInstance3D
 var speaking := false
 var voice := 0.0
+var speech_open:=-1.0
 var phrase_clock := 0.0
 var gaze := Vector2.ZERO
 var gaze_target := Vector2.ZERO
@@ -584,7 +585,7 @@ func _face_motion(dt: float) -> float:
 	# Vary the vowel shape, and leave brief gaps between clusters of syllables.
 	var phrase := smoothstep(-.44,.24,sin(t*4.1+.63)+.33*sin(t*8.6))
 	var vowels := pow(.5+.5*sin(t*23.4+1.26*sin(t*8.2)),1.4)
-	var open_amount := voice*phrase*vowels
+	var open_amount := voice*(speech_open if speech_open>=0 else phrase*vowels)
 	var shape := .5+.5*sin(t*10.0+.45)
 	opening.scale.x = .049 + open_amount*lerpf(-.016,.005,shape)
 	opening.scale.y = .008+open_amount*.024

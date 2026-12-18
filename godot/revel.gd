@@ -189,6 +189,8 @@ func _input(event: InputEvent) -> void:
 			_start_feast()
 
 
+var duck_db:=0.0
+
 func _process(delta: float) -> void:
 	if not _initialized or _muted or not _feast_on:
 		return
@@ -200,4 +202,4 @@ func _process(delta: float) -> void:
 	if g <= 0.0005:
 		_feast_player.volume_db = SILENT_DB
 	else:
-		_feast_player.volume_db = linear_to_db(g)
+		_feast_player.volume_db = linear_to_db(g)+duck_db

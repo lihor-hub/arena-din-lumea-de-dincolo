@@ -147,7 +147,7 @@ func run() -> void:
 			game._fight()
 			var duel = game.duel
 			duel.set_physics_process(false)
-			duel.challenge.hide()
+			check(not duel.challenge.visible and not duel.prompt_panel.visible,'single confirmation starts campaign duel')
 			for tick in 5400:
 				var ai:Vector3i=duel._opponent(DT)
 				var gap:float=duel.foe.position.x-duel.hero.position.x

@@ -50,6 +50,8 @@ var story := Journey.new()
 var valley := Valley.new()
 var ui := Folio.new()
 var audio := Sound.new()
+var voice:=preload('res://voice.gd').new()
+var replay_button:Button
 var revel:=preload('res://revel.gd').new()
 var duel: Duel
 var mode := ''
@@ -75,6 +77,7 @@ var investigating:=''
 
 func _ready() -> void:
 	add_child(audio)
+	add_child(voice)
 	add_child(revel)
 	add_child(valley)
 	valley.build(story)
@@ -87,6 +90,8 @@ func _exit_tree() -> void:
 	if is_instance_valid(valley) and not valley.is_inside_tree(): valley.free()
 
 func _screen(next: String) -> void:
+	voice.clear()
+	replay_button=null
 	valley.conversation.finish(valley)
 	mode=next
 	drag_button=0
@@ -230,6 +235,8 @@ func _save() -> bool:
 	return false
 
 func _process(dt:float) -> void:
+	audio.duck_db=move_toward(audio.duck_db,-11.0 if voice.playing else 0.0,dt*38)
+	revel.duck_db=audio.duck_db
 	if mode=='omen':
 		if valley.summer.tick(valley,dt): _finish_omen()
 		return
@@ -322,6 +329,16 @@ func _dialogue(step:Dictionary, main:=true) -> void:
 		ui.button('Nu încă',642,602,450,_walk)
 	else:
 		ui.button('Continuă   ·   Enter',181,602,911,_advance,true)
+	_read_aloud(words)
+
+func _read_aloud(words:String) -> void:
+	voice.prepare(words,valley.conversation.actor,muted)
+	if voice.stream:
+		replay_button=ui.button('R   ·   Repetă',908,333,188,_repeat,false,44)
+		replay_button.disabled=muted
+
+func _repeat() -> void:
+	if not muted: voice.replay()
 
 func _trial() -> void:
 	_screen('trial')
@@ -495,6 +512,7 @@ func _inspect() -> void:
 	if choice_page:
 		for i in 2: ui.button(str(i+1)+'   '+step.choices[i],181+i*461,602,451,_record.bind(i),i==0)
 	else: ui.button('Continuă   ·   Enter',181,602,911,_record,true)
+	_read_aloud(step.words)
 
 func _record(answer:=-1) -> void:
 	var state:Dictionary=story.data.secrets
@@ -580,6 +598,9 @@ func _toggle_sound() -> void:
 	muted=not muted
 	audio.mute(muted)
 	revel.mute(muted)
+	if replay_button: replay_button.disabled=muted
+	if muted: voice.silence()
+	else: voice.replay()
 	if mode=='pause': _pause()
 
 func _help() -> void:
@@ -649,6 +670,7 @@ func _unhandled_key_input(event:InputEvent) -> void:
 	if key==KEY_F2: _toggle_sound()
 	elif mode=='omen':
 		if key==KEY_ESCAPE: _finish_omen()
+	elif key==KEY_R and mode in ['dialogue','inspect']: _repeat()
 	elif key==KEY_R and _can_orbit(): valley.recenter()
 	elif key==KEY_V and mode=='walk':
 		ui.visible=not ui.visible

@@ -323,6 +323,8 @@ func _input(event: InputEvent) -> void:
 			_ensure_playing()
 
 
+var duck_db:=0.0
+
 func _process(delta: float) -> void:
 	if not _initialized or _muted:
 		return
@@ -336,7 +338,7 @@ func _process(delta: float) -> void:
 			if _music_targets[i] <= 0.0 and p.playing:
 				p.stop()
 		else:
-			p.volume_db = linear_to_db(g)
+			p.volume_db = linear_to_db(g)+duck_db
 
 	var wg := move_toward(_wind_gain, _wind_target, delta * 0.16)
 	_wind_gain = wg
@@ -345,7 +347,7 @@ func _process(delta: float) -> void:
 		if _wind_target <= 0.0 and _wind_player.playing:
 			_wind_player.stop()
 	else:
-		_wind_player.volume_db = linear_to_db(wg)
+		_wind_player.volume_db = linear_to_db(wg)+duck_db
 
 	var ag := move_toward(_water_gain, _water_target, delta * 0.65)
 	_water_gain = ag
@@ -357,4 +359,4 @@ func _process(delta: float) -> void:
 		if _water_stream != null and not _water_player.playing:
 			_water_player.stream_paused = false
 			_water_player.play()
-		_water_player.volume_db = linear_to_db(ag)
+		_water_player.volume_db = linear_to_db(ag)+duck_db

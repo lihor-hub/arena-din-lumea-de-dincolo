@@ -8,6 +8,12 @@ După noaptea de Sânziene, apasă **P** sau alege **Jurnal → Urmează poteca 
 
 La mănăstire alegi ce faci cu bronzul găsit în fag. Una dintre căi te duce înapoi la copac. Amândouă se încheie la stână, dar nu lasă în urmă aceeași priveliște. Alegerea se păstrează în jurnal și în epilog. Poți schimba oricând firul urmărit cu **P**, fără să pierzi progresele din vale sau de pe munte. Nu trebuie să începi alt joc dacă ai trecut deja de prolog.
 
+## Glasurile personajelor
+
+La interacțiune, personajele își rostesc replicile în română. Descrierile locurilor au un narator. Muzica scade în timpul replicii, iar gura personajului urmărește intensitatea înregistrării, nu fonemele individuale. Subtitrarea rămâne până alegi să continui. **F2** oprește tot sunetul; dacă îl repornești în dialog, replica se reia de la început.
+
+Vocile sunt sintetice, nu interpretări ale unor actori. Le-am diferențiat prin înălțime, rezonanță, ritm și intonație, folosind un singur model românesc. Jocul include înregistrările în `sounds/ro.bank`; nu descarcă un model și nu trimite textul unui serviciu extern.
+
 ## Pornire
 
 - **Windows x86-64:** dezarhivează tot dosarul și pornește `Arena.exe`. Păstrează `Arena.pck` lângă executabil.
@@ -30,6 +36,7 @@ Alege numele, meșteșugul, culoarea straielor, părul și tenul. Numai meșteș
 | R / V | Adu camera în spatele eroului / ascunde sau arată interfața. |
 | Clic pe drum / Spațiu | Mergi spre locul ales / spre obiectiv. Preiei controlul cu tastele de mers. |
 | E / Enter | Vorbește, cercetează sau continuă. Alege răspunsul cu 1 ori 2 sau prin clic. |
+| R în dialog | Repetă replica afișată. Poți continua și fără să aștepți sfârșitul înregistrării. |
 | P | După prolog: schimbă ținta între munte și vale și pornește pe drum. |
 | M / J | Harta ilustrată / jurnalul. Alege o destinație pe hartă sau în legendă (clic ori Tab și Enter). Eroul merge pe jos; poți roti camera și pe drum. |
 | I / F | Echipament și straie / cumpărături lângă fierărie. |
@@ -51,7 +58,7 @@ Camera se mută în lateral pentru a lăsa la vedere brațele, pașii și lamele
 
 | Tastă | Acțiune |
 | --- | --- |
-| Enter / Spațiu | Acceptă provocarea. |
+| Înfruntă adversarul / Enter | În campanie, duelul începe imediat după confirmarea din dialog. Numai scena de duel deschisă separat așteaptă Enter sau Spațiu în arenă. |
 | A / D sau ← / → | Retrage-te sau înaintează. |
 | J / K | Tăietură rapidă / lovitură grea, cu revenire mai lungă. |
 | W + J | Tăietură de sus. Mai lentă și mai puternică, cere mai mult suflu la parare. |
@@ -84,6 +91,8 @@ godot --headless -s expression/test_expression.gd
 godot --headless -s tests/secrets_test.gd
 godot --headless -s tests/houses_test.gd
 godot --headless -s tests/mountain_test.gd
+godot --headless -s tests/voice_lines.gd -- /tmp/replici.json
+godot --headless -s tests/voice_test.gd -- /tmp/replici.json
 for stil in 0 1 2; do godot --headless -s tests/campaign_test.gd -- "$stil"; done
 ```
 
@@ -114,6 +123,17 @@ python art/music.py
 python art/chimes.py
 python art/sanziene.py
 ```
+
+Pentru a regenera replicile după modificări în text, folosește un mediu Python separat, din rădăcina depozitului, după importul proiectului. Descarcă `ro_RO-mihai-medium.onnx` și `ro_RO-mihai-medium.onnx.json` din [Piper — Mihai](https://huggingface.co/rhasspy/piper-voices/tree/main/ro/ro_RO/mihai/medium) într-un director local, de exemplu `/tmp/voci`. [Fișa modelului](https://huggingface.co/rhasspy/piper-voices/blob/main/ro/ro_RO/mihai/medium/MODEL_CARD) indică un set de date CC0. Modelul și programele de sinteză nu sunt distribuite cu jocul.
+
+```sh
+python -m pip install piper-tts==1.9.2 praat-parselmouth==0.4.7 numpy soundfile
+godot --headless --path godot -s tests/voice_lines.gd -- /tmp/replici.json
+python art/voices.py /tmp/voci/ro_RO-mihai-medium.onnx /tmp/replici.json
+godot --headless --path godot -s tests/voice_test.gd -- /tmp/replici.json
+```
+
+Cheia fiecărei înregistrări este amprenta SHA-256 a subtitrării finale, după aplicarea alegerilor. Nu folosi același text pentru două personaje diferite fără a extinde cheia și a regenera pachetul.
 
 Corpul eroului folosește un schelet cu 13 oase și deformare prin ponderi, modelat în Blender. `rig.gd` urmărește pozițiile calculate pentru mers și duel. Capul eroului are trei forme pentru clipit, privire și sprâncene. `visage.gd` construiește chipurile sătenilor, iar `tailor.gd` le îmbracă articulațiile cu mâneci, cămăși, mâini și port popular. Adversarii și sătenii păstrează componente articulate separat. `uplands.gd` adaugă la vest o regiune de 52 × 52 m. Aceeași funcție de înălțime așază tălpile, clădirile și personajele pe pantă. Potecile au prioritate la calcularea traseului. Culmile îndepărtate și terasele de la est rămân decor. Unitatea scenei este metrul. În arenă, +X este direcția de atac a eroului, +Y în sus și +Z spre cameră. Păstrează numele componentelor din `art/costumes.py` și verifică poziția vârfului după orice modificare a lamei. Contactele se calculează pe traiectoriile animate la 120 de pași pe secundă. Pânza și ceața sunt decorative.
 

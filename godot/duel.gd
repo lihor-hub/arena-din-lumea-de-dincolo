@@ -110,7 +110,8 @@ func _ready() -> void:
 		var enemies := load('res://enemies.gd') as Script
 		if enemies and enemies.has_method('dress'):
 			enemies.dress(foe,boss,arena)
-	_show_challenge()
+	# The campaign already asks for confirmation in the opponent's dialogue.
+	if campaign.is_empty(): _show_challenge()
 
 func _configure_fighters() -> void:
 	var style := clampi(int(campaign.get('style',0)),0,STYLES.size()-1)
