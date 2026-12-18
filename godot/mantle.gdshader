@@ -3,6 +3,7 @@ render_mode cull_disabled;
 
 uniform vec4 cloth : source_color;
 uniform float breeze;
+uniform bool road = false;
 
 void vertex() {
 	float t = UV.y;
@@ -15,6 +16,11 @@ void vertex() {
 		-0.77 * length + across * width * 0.65 + (0.075 * wave + 0.19 * breeze) * t,
 		0.055 * sin(17.0 * UV.x + wave) * t);
 	NORMAL = vec3(0.,0.,1.);
+	if (road) {
+		VERTEX = vec3(-0.035 - t * (0.13 + breeze * 0.29 + wave * 0.066) + 0.026 * sin(18.0 * UV.x),
+			-length * (0.83 - breeze * 0.14), across * (0.40 + 0.23 * length));
+		NORMAL = vec3(-1.,0.,0.);
+	}
 }
 
 void fragment() {

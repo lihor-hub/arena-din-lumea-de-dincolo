@@ -1,0 +1,231 @@
+extends Node3D
+
+const Journey = preload('res://journey.gd')
+const Traveler = preload('res://traveler.gd')
+const Folk = preload('res://folk.gd')
+const Landscape = preload('res://landscape.gd')
+const F = preload('res://form.gd')
+const Fighter = preload('res://fighter.gd')
+const Bestiary = preload('res://enemies.gd')
+const AREA := Rect2i(-66,-124,133,153)
+const HAIL := 2.45
+signal footstep
+signal arrival
+var ground := Landscape.new()
+var hero := Traveler.new()
+var lens := Camera3D.new()
+var villagers := {}
+var marker := Node3D.new()
+var trail := AStarGrid2D.new()
+var route: Array[Vector3] = []
+var goal := ''
+var nearby := ''
+var yaw := 0.0
+var zoom := 5.2
+var boom_length := 5.2
+var seconds := 0.0
+var active := false
+var running := false
+var portrait := false
+var sprint := 100.0
+var winded := false
+var show_marker := false
+var guardian: Fighter
+var current_boss := -1
+var destination := Vector3.ZERO
+
+func build(journey: Journey) -> void:
+	add_child(ground)
+	ground.build(Journey.SITES)
+	add_child(hero)
+	hero.build(journey.data)
+	add_child(lens)
+	lens.fov=52
+	lens.near=.08
+	lens.far=195
+	lens.current=true
+	for id in ['toader','forge','manor','fort','ilinca']:
+		_add_person(id,Journey.SITES[id]+Vector3(0,0,-.7))
+	_add_person('luca',Journey.SITES.forge+Vector3(-1.25,0,-.35))
+	_add_person('villager',Vector3(-2.2,0,6.6))
+	_add_person('child',Vector3(2.4,0,5))
+	add_child(marker)
+	for i in 4:
+		var p := Vector3(sin(i*PI/2)*.225,cos(i*PI/2)*.315,0)
+		var b := Vector3(sin((i+1)*PI/2)*.225,cos((i+1)*PI/2)*.315,0)
+		F.taper(marker,p,b,.025,.025,'ffd67b',true)
+	F.round_part(marker,Vector3.ZERO,Vector3.ONE*.138,'fff3b6',true)
+	var saved := Vector3(journey.data.x,0,journey.data.z)
+	hero.position = saved if ground.can_stand(saved) else Journey.START
+	set_task(journey)
+	_update_camera(1)
+
+func _add_person(id: String, p: Vector3) -> void:
+	var actor := Folk.new()
+	add_child(actor)
+	actor.build(id)
+	actor.position=p
+	villagers[id]=actor
+
+func set_task(journey: Journey) -> void:
+	var q: int = journey.data.q
+	goal=journey.goal()
+	show_marker=not journey.task().is_empty()
+	marker.visible=show_marker and not portrait
+	villagers.luca.visible=q>=2
+	villagers.luca.position = Journey.SITES.bridge+Vector3(-.9,0,-.4) if q==2 else Journey.SITES.forge+Vector3(-1.25,0,-.35)
+	villagers.ilinca.position=Journey.SITES.ilinca+Vector3(0,0,-.7)
+	if q in [12,13,14,15,16,17]: villagers.ilinca.position=Journey.SITES[goal]+Vector3(-1.46,0,.1)
+	if q>=18:
+		villagers.ilinca.position=Journey.SITES.square+Vector3(-1.1,0,-.6)
+		villagers.luca.position=Journey.SITES.square+Vector3(1.1,0,-.6)
+	ground.celebrate(q>=19)
+	var boss:int=journey.task().get('boss',-1)
+	if current_boss!=boss:
+		if guardian:
+			guardian.free()
+			guardian=null
+		current_boss=boss
+		if boss>=0:
+			guardian=Fighter.new()
+			add_child(guardian)
+			guardian.position=Journey.SITES[goal]+Vector3(.32,0,-.83)
+			guardian.rotation.y=PI/2
+			guardian.build(true)
+			guardian.attacks_enabled=false
+			Bestiary.dress(guardian,boss,null)
+	route.clear()
+	_navigate(false)
+
+func set_portrait(on: bool) -> void:
+	portrait=on
+	marker.visible=show_marker and not on
+	if on:
+		hero.position=Journey.START
+		hero.rotation.y=-1.05
+	else:
+		hero.rotation.y=PI/2
+	_update_camera(1)
+
+func _process(dt: float) -> void:
+	seconds+=dt
+	if portrait:
+		hero.walk(Vector3.ZERO,dt)
+		return
+	marker.position=Journey.SITES[goal]+Vector3(0,2.77+.09*sin(seconds*3),0)
+	marker.rotation.y=yaw+.28*sin(seconds*2)
+	if guardian:
+		var offset := hero.position-guardian.position
+		guardian.rotation.y=lerp_angle(guardian.rotation.y,atan2(offset.z,-offset.x),minf(1,dt*4))
+		guardian.guard_lift=move_toward(guardian.guard_lift,1 if offset.length()<4 else 0,dt*2)
+		guardian.pose(dt)
+	if not active: return
+	_update_camera(dt)
+
+func _update_camera(dt: float) -> void:
+	var p := hero.position
+	if portrait:
+		lens.position=p+Vector3(.32,1.26,3.15)
+		lens.look_at(p+Vector3(-1.12,1.09,0))
+		return
+	var boom := Vector3(sin(yaw),0,cos(yaw))
+	var distance := zoom
+	# Retract immediately at walls, then ease back out. Tilt from above in tight corners.
+	for i in range(1,ceili(zoom*4)+1):
+		if not ground.clear_view(p+boom*(i*.25)):
+			distance=maxf(.06,i*.25-.48)
+			break
+	boom_length=minf(distance,lerpf(boom_length,distance,minf(dt*5,1)))
+	var tight := 1.0-smoothstep(.15,3.8,boom_length)
+	lens.position=p+boom*boom_length+Vector3.UP*(2.76+tight*1.1)
+	lens.look_at(p+Vector3.UP*1.22-boom*lerpf(.85,.12,tight))
+
+func _physics_process(dt: float) -> void:
+	if not active or portrait: return
+	var turn := int(Input.is_key_pressed(KEY_Q))-int(Input.is_key_pressed(KEY_C))
+	yaw+=turn*dt*2.35
+	var dx := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+	var dz := int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
+	var direction := Vector3(dx,0,dz).normalized().rotated(Vector3.UP,yaw)
+	if direction!=Vector3.ZERO:
+		route.clear()
+	elif not route.is_empty():
+		while not route.is_empty() and hero.position.distance_to(route.front())<.12: route.pop_front()
+		if not route.is_empty(): direction=hero.position.direction_to(route.front())
+	running=Input.is_key_pressed(KEY_SHIFT) and not winded and direction!=Vector3.ZERO
+	sprint=clampf(sprint+(-24 if running else 16)*dt,0,100)
+	if sprint<=0: winded=true
+	if sprint>=28: winded=false
+	var before := hero.position
+	var change := direction*dt*(6.55 if running else 3.85)
+	for axis in [Vector3.AXIS_X,Vector3.AXIS_Z]:
+		if not change[axis]: continue
+		var next := hero.position
+		next[axis]+=change[axis]
+		if can_walk(next): hero.position=next
+	if hero.walk(hero.position-before,dt): footstep.emit()
+	if before==hero.position and direction!=Vector3.ZERO: route.clear()
+	_navigate(true)
+
+func can_walk(p: Vector3) -> bool:
+	if not ground.can_stand(p): return false
+	if guardian and guardian.position.distance_squared_to(p)<.56: return false
+	for actor in villagers.values():
+		if actor.visible and p.distance_squared_to(actor.position)<.44: return false
+	return true
+
+func _navigate(allow_arrival: bool) -> void:
+	var last := nearby
+	nearby=''
+	var nearest := HAIL
+	for id in Journey.SITES:
+		var d := hero.position.distance_to(Journey.SITES[id])
+		if d<nearest:
+			nearest=d
+			nearby=id
+	for id in villagers:
+		var actor = villagers[id]
+		if not actor.visible: continue
+		var close := hero.position.distance_to(actor.position)<3.15
+		if actor.get_meta('close',false)!=close:
+			actor.set_meta('close',close)
+			actor.react(close)
+		if close: actor.rotation.y=atan2(hero.position.x-actor.position.x,hero.position.z-actor.position.z)
+	if nearby!=last and nearby==goal and allow_arrival:
+		if destination==Journey.SITES[goal]: route.clear()
+		arrival.emit()
+
+func plot(end: Vector3) -> bool:
+	if not ground.can_stand(end): return false
+	if trail.region!=AREA:
+		trail.region=AREA
+		trail.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		trail.update()
+		for x in range(AREA.position.x,AREA.end.x):
+			for z in range(AREA.position.y,AREA.end.y):
+				if not ground.can_stand(Vector3(x*.5,0,z*.5)): trail.set_point_solid(Vector2i(x,z))
+	# NPCs can relocate after a quest. Refresh the few cells around their feet.
+	for actor in villagers.values():
+		if not actor.has_meta('cell') or actor.get_meta('cell')!=actor.position or actor.get_meta('shown')!=actor.visible:
+			for p in [actor.get_meta('cell',actor.position),actor.position]:
+				for x in range(roundi(p.x*2)-2,roundi(p.x*2)+3):
+					for z in range(roundi(p.z*2)-2,roundi(p.z*2)+3):
+						trail.set_point_solid(Vector2i(x,z),not can_walk(Vector3(x*.5,0,z*.5)))
+			actor.set_meta('cell',actor.position)
+			actor.set_meta('shown',actor.visible)
+	var a := Vector2i(roundi(hero.position.x*2),roundi(hero.position.z*2))
+	var b := Vector2i(roundi(end.x*2),roundi(end.z*2))
+	if not AREA.has_point(a) or not AREA.has_point(b): return false
+	route.clear()
+	destination=end
+	for cell in trail.get_id_path(a,b,true): route.append(Vector3(cell.x*.5,0,cell.y*.5))
+	return not route.is_empty()
+
+func click(screen: Vector2) -> void:
+	for id in Journey.SITES:
+		var point: Vector3 = Journey.SITES[id]+Vector3.UP
+		if not lens.is_position_behind(point) and lens.unproject_position(point).distance_to(screen)<43:
+			plot(Journey.SITES[id])
+			return
+	var target = Plane(Vector3.UP,0).intersects_ray(lens.project_ray_origin(screen),lens.project_ray_normal(screen))
+	if target!=null: plot(target)

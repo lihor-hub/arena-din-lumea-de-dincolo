@@ -1,6 +1,6 @@
 """Generate the rigid fighter heads with Blender 4.5's Python module.
 
-Run /tmp/duelkit/blender/bin/python art/heads.py from the checkout.
+Run python art/heads.py from the checkout with bpy 4.5 installed.
 Dimensions and positions below are in Godot local metres, +X forward and
 +Z toward the camera. The fighter rig supplies the beast's reflection.
 """

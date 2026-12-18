@@ -1,5 +1,9 @@
 # Arena din Lumea de Dincolo — Jurământul celor Trei Clopote
 
+**Ediția 3D:** [Campania Godot 4.5.1 — instalare, comenzi și teste](godot/README.md). Explorezi valea la persoana a treia și lupți în timp real. Salvarea este separată de cea a ediției HTML descrise mai jos.
+
+## Ediția HTML
+
 [Joacă pe GitHub Pages](https://lihor-hub.github.io/arena-din-lumea-de-dincolo/). Pentru joc fără internet, descarcă arhiva, dezarhiveaz-o și deschide `index.html` în browser. Păstrează fișierele JavaScript și CSS lângă el. Jocul nu cere instalare sau server.
 
 ## Pe drum

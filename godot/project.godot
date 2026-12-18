@@ -2,8 +2,10 @@
 config_version=5
 
 [application]
-config/name="Arena din Lumea de Dincolo — Podul de Piatră"
-run/main_scene="res://duel.tscn"
+config/name="Arena din Lumea de Dincolo — Jurământul celor Trei Clopote"
+config/custom_user_dir_name="ArenaDincolo"
+config/use_custom_user_dir=true
+run/main_scene="res://campaign.tscn"
 run/max_fps=120
 config/features=PackedStringArray("4.5", "Forward Plus")
 

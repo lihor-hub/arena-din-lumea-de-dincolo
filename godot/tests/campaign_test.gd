@@ -1,0 +1,114 @@
+extends SceneTree
+
+const Game = preload('res://campaign.gd')
+const Journey = preload('res://journey.gd')
+const Tale = preload('res://tale.gd')
+const DT := 1.0/120
+const SLOT := 'user://test-campaign.json'
+var game := Game.new()
+var errors := 0
+
+func _initialize() -> void:
+	call_deferred('run')
+
+func check(ok:bool, label:String) -> bool:
+	if not ok:
+		push_error('FAIL '+label)
+		errors+=1
+	return ok
+
+func run() -> void:
+	game.slot=SLOT
+	if FileAccess.file_exists(SLOT): DirAccess.remove_absolute(SLOT)
+	root.add_child(game)
+	game.audio.mute(true)
+	game._create()
+	var args:=OS.get_cmdline_user_args()
+	var style:=clampi(int(args[0]),0,2) if not args.is_empty() else 0
+	for i in style: game._cycle_style()
+	game._feature('hair')
+	game._feature('skin')
+	game._cycle_coat(2)
+	game._begin()
+	game.valley.set_physics_process(false)
+	var play := game.story
+	var restored := Journey.new()
+	check(not play.equip(0,true),'insufficient gold')
+	for q in Tale.STEPS.size():
+		if not check(play.data.q==q,'progress at '+str(q)): break
+		if play.task().has('correct'):
+			var clue := play.task()
+			game._route(clue.at)
+			for tick in 2400:
+				game.valley._physics_process(DT)
+				if game.valley.nearby==clue.at: break
+			if not check(game.valley.nearby==clue.at,'reach clue '+clue.at): break
+			game._interact()
+			game._advance(1-clue.correct)
+			check(play.goal()==clue.at and not play.data.clue,'wrong clue stays open')
+			game._walk()
+			game._interact()
+			game._advance(clue.correct)
+			check(restored.resume(SLOT) and restored.data.clue,'solved clue persists')
+		var id := play.goal()
+		if game.valley.nearby!=id:
+			game._route(id)
+			for tick in 5200:
+				game.valley._physics_process(DT)
+				if game.valley.nearby==id or game.valley.route.is_empty(): break
+		if not check(game.valley.nearby==id,'route to '+id+' from '+str(game.valley.hero.position)): break
+		game._interact()
+		if not check(game.mode=='dialogue','interact at '+id): break
+		if play.task().has('boss'):
+			game._fight()
+			var duel = game.duel
+			duel.set_physics_process(false)
+			duel.challenge.hide()
+			for tick in 5400:
+				var ai:Vector3i=duel._opponent(DT)
+				var gap:float=duel.foe.position.x-duel.hero.position.x
+				var cmd := 0
+				if duel.hero.state=='ready':
+					if duel.hero.mana>=duel.hero.ward_cost and duel.hero.ward_left<=0: cmd=3
+					elif gap<1.91: cmd=1 if duel.hero.stamina>=duel.hero.strike_cost.x else 0
+				duel.simulate(DT,1 if gap>1.68 else 0,cmd,false,ai.x,ai.y,ai.z==1)
+				if duel.finished: break
+			print('DUEL ',id,' hp ',duel.hero.hp,' : ',duel.foe.hp)
+			if not check(duel.finished and duel.hero.hp>0,'victory at '+id): break
+			for tick in 62: duel._physics_process(DT)
+			var enter:=InputEventKey.new()
+			enter.keycode=KEY_ENTER
+			enter.pressed=true
+			duel._unhandled_key_input(enter)
+			await process_frame
+			if game.mode=='duel': await process_frame
+			game.valley.set_physics_process(false)
+		else:
+			game._advance((int(q==9)+style)%2)
+		if q==3:
+			check(game.mode=='inventory' and game.forging,'forge after rescue')
+			game._equip(0)
+			check(play.data.gold==0 and play.data.weapon==1,'first weapon')
+			game._close_inventory()
+		check(restored.resume(SLOT) and restored.data.q==q+1 and restored.data.coat==2 and restored.data.hair==1 and restored.data.skin==1 and restored.data.style==style,'save at '+str(q))
+		print('STEP ',q,' ',id,' -> ',play.data.q)
+	check(game.mode=='ending' and play.data.gold==125,'ending and ledger')
+	var alternate := {'9':0,'17':1,'19':1} if style!=1 else {'9':1,'17':0,'19':0}
+	check(Tale.ending(play.data.choices)!=Tale.ending(alternate),'different ending')
+	check(Tale.ending(play.data.choices)==Tale.ending(restored.data.choices),'ending survives reload')
+	game._walk()
+	game._inventory()
+	game._equip(0)
+	check(play.data.gold==125 and play.data.weapon==0,'unequip without charge')
+	game._equip(0)
+	check(play.data.gold==125 and play.data.weapon==1,'re-equip without charge')
+	game._close_inventory()
+	var invalid := play.data.duplicate(true)
+	invalid.gold=999
+	check(not Journey.valid(invalid),'reject bad balance')
+	invalid=play.data.duplicate(true)
+	invalid.q=999
+	check(not Journey.valid(invalid),'reject unknown task')
+	DirAccess.remove_absolute(SLOT)
+	print('Campaign failures: ',errors)
+	quit(errors)

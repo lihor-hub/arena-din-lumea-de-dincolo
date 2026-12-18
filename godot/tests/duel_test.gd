@@ -3,8 +3,10 @@ extends SceneTree
 const Duel = preload('res://duel.gd')
 const Fighter = preload('res://fighter.gd')
 const DT := 1.0 / 120
-var duel := Duel.new()
+var duel: Duel
 var errors := 0
+var results: Array[bool] = []
+var sounds: Array[String] = []
 
 func _initialize() -> void:
 	call_deferred('run')
@@ -13,69 +15,298 @@ func check(ok: bool, label: String) -> void:
 	print(('PASS ' if ok else 'FAIL ') + label)
 	if not ok: errors += 1
 
-func setup(distance: float) -> void:
-	duel.restart()
-	duel.hero.position.x = -distance/2
-	duel.foe.position.x = distance/2
-	duel.simulate(DT,0,0,false,0,0,false)
-
-func run() -> void:
+func mount(data: Dictionary = {}) -> void:
+	if is_instance_valid(duel): duel.free()
+	duel = Duel.new()
+	duel.campaign = data
+	duel.resolved.connect(func(won: bool) -> void: results.append(won))
+	duel.cue.connect(func(event: String) -> void: sounds.append(event))
 	root.add_child(duel)
 	duel.set_physics_process(false)
+
+func press(key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	duel._unhandled_key_input(event)
+
+func setup(distance: float) -> void:
+	duel.restart()
+	duel.hero.reset(-distance/2)
+	duel.foe.reset(distance/2)
+	sounds.clear()
+
+func ticks(count: int, strike := 0, guard := false, rival_strike := 0) -> void:
+	for i in count:
+		duel.simulate(DT,0,strike if i==0 else 0,guard,0,rival_strike if i==0 else 0,false)
+
+func run() -> void:
+	mount()
 	for i in 420: duel._physics_process(DT)
-	check(duel.challenge.visible and duel.hero.hp==2 and duel.attack_number==0,'duel waits for the player')
-	var start := InputEventKey.new()
-	start.keycode = KEY_ENTER
-	start.pressed = true
-	duel._unhandled_key_input(start)
+	check(duel.challenge.visible and duel.hero.hp==duel.hero.max_hp and duel.attack_number==0,'duel waits for the player')
+	press(KEY_ENTER)
 	check(not duel.challenge.visible,'Enter accepts the challenge')
 	for f in [duel.hero,duel.foe]:
 		var blade := f.sword.get_node('Sword') as MeshInstance3D
 		check(is_equal_approx(blade.get_aabb().end.y,f.point.position.y),'visible tip matches contact marker')
+
+	test_spacing()
+	test_resources()
+	test_bow()
+	test_ai()
+	test_campaign()
+	test_world_fighter()
+	quit(errors)
+
+func test_spacing() -> void:
 	setup(2.0)
-	for i in 90:
-		duel.simulate(DT,0,0,false,0,Fighter.COMMITTED if i==0 else 0,false)
-		if i==50: check(duel.hero.hp==2,'wind-up cannot hurt')
-	check(duel.hero.hp==0,'stationary control: heavy connects at two metres')
+	ticks(55,0,false,Fighter.COMMITTED)
+	check(duel.hero.hp==duel.hero.max_hp,'wind-up cannot hurt')
+	ticks(45)
+	check(duel.hero.hp==duel.hero.max_hp-duel.foe.damage.y,'stationary control: heavy connects at two metres once')
+	check(sounds == ['blade','impact'],'swish and impact audio cues fire once')
+
 	setup(2.0)
-	for i in 94:
-		duel.simulate(DT,-1 if i>=19 and i<55 else 0,0,false,0,Fighter.COMMITTED if i==0 else 0,false)
-	check(duel.hero.hp==2 and duel.foe.state=='swing' and not duel.foe.live(),'same heavy misses retreat and leaves recovery')
-	for i in 81:
-		duel.simulate(DT,1 if i<44 else 0,Fighter.QUICK if i==44 else 0,false,0,0,false)
-	check(duel.foe.hp==1 and duel.hero.hp==2,'step back in and punish recovery once')
-	for kind in [Fighter.QUICK,Fighter.COMMITTED]:
-		for distance in [1.32,1.65,2.0]:
-			setup(distance)
-			for i in (57 if kind==Fighter.QUICK else 95):
-				duel.simulate(DT,0,0,true,0,kind if i==0 else 0,false)
-			check(duel.hero.hp==2 and duel.foe.state=='parried','guard vs %s at %.2f' % [kind,distance])
+	for i in 104:
+		duel.simulate(DT,-1 if i>=19 and i<64 else 0,0,false,0,Fighter.COMMITTED if i==0 else 0,false)
+	check(duel.hero.hp==duel.hero.max_hp and duel.foe.state=='swing' and not duel.foe.live(),'same heavy misses retreat and leaves recovery')
+	check(duel.feedback[1].text=='Ratat' and sounds==['blade'],'a miss has visible feedback and a swish')
+	for i in 100:
+		duel.simulate(DT,1 if i<65 else 0,Fighter.QUICK if i==65 else 0,false,0,0,false)
+	check(duel.foe.hp==duel.foe.max_hp-duel.hero.damage.x and duel.hero.hp==duel.hero.max_hp,'step back in and punish recovery once')
+
 	setup(3.2)
-	for i in 105: duel.simulate(DT,0,Fighter.COMMITTED if i==0 else 0,false,0,0,false)
-	check(duel.foe.hp==2 and is_equal_approx(duel.hero.position.x,-1.6),'no attack magnetism')
+	ticks(105,Fighter.COMMITTED)
+	check(duel.foe.hp==duel.foe.max_hp and is_equal_approx(duel.hero.position.x,-1.6),'no attack magnetism')
 	setup(1.82)
-	for i in 65: duel.simulate(DT,0,Fighter.QUICK if i==0 else 0,false,0,Fighter.QUICK if i==0 else 0,false)
-	check(duel.foe.hp==1 and duel.hero.hp==1,'simultaneous live blades trade once')
+	duel.foe.wind_scale = duel.hero.wind_scale
+	ticks(65,Fighter.QUICK,false,Fighter.QUICK)
+	check(duel.foe.hp==duel.foe.max_hp-duel.hero.damage.x and duel.hero.hp==duel.hero.max_hp-duel.foe.damage.x,'simultaneous live blades trade once')
 	setup(1.7)
 	duel.hero.strike(Fighter.QUICK)
 	duel.hero.clock=.24
 	duel.hero.last_edge=[Vector3(-1,1.2,0),Vector3(-1,1.9,0)]
 	duel.hero.edge=[Vector3(2,1.2,0),Vector3(2,1.9,0)]
 	check(not Duel.contact(duel.hero,duel.foe).is_empty(),'a crossing between two clear frames registers')
-	duel.restart()
-	check(duel.hero.hp==2 and duel.foe.hp==2 and not duel.finished,'restart clears results')
-	for i in 420: duel._physics_process(DT)
-	check(duel.finished and duel.hero.hp==0,'unopposed AI closes and finishes the duel')
-	duel.restart()
-	var retreated := false
-	for i in 430:
-		var brain := duel._opponent(DT)
-		var retreat := duel.foe.state=='swing' and duel.foe.clock>.12 and duel.foe.clock<.46
-		retreated = retreated or retreat
-		duel.simulate(DT,-1 if retreat else 0,0,false,brain.x,brain.y,brain.z==1)
-	check(retreated and duel.hero.hp==2 and not duel.foe.spent,'AI commits and misses instead of tracking a retreat')
+
 	setup(Duel.MIN_SPACE)
 	var original := duel.foe.position.x
 	for i in 60: duel.simulate(DT,1,0,false,0,0,false)
 	check(is_equal_approx(duel.foe.position.x,original),'walking into a stationary fighter does not slide them')
-	quit(errors)
+	duel.hero.reset(Duel.EDGE-Duel.MIN_SPACE)
+	duel.foe.reset(Duel.EDGE)
+	for i in 60: duel.simulate(DT,1,0,false,0,0,false)
+	check(duel.foe.position.x<=Duel.EDGE and is_equal_approx(duel.foe.position.x-duel.hero.position.x,Duel.MIN_SPACE),'spacing holds against the arena boundary')
+
+func test_resources() -> void:
+	for kind in [Fighter.QUICK,Fighter.COMMITTED]:
+		for distance in [1.32,1.65,2.0]:
+			setup(distance)
+			ticks(57 if kind==Fighter.QUICK else 95,0,true,kind)
+			check(duel.hero.hp==duel.hero.max_hp and duel.foe.state=='parried' and duel.hero.stamina<duel.hero.max_stamina,'guard spends suflu vs %s at %.2f' % [kind,distance])
+			check(sounds==['blade','guard'],'parry plays one guard cue')
+	setup(1.65)
+	duel.hero.stamina = 27.0
+	ticks(95,0,true,Fighter.COMMITTED)
+	check(duel.hero.state=='broken' and duel.hero.exhausted and duel.hero.hp<duel.hero.max_hp,'heavy depletes a low guard and breaks through')
+	ticks(70,Fighter.QUICK)
+	check(duel.hero.attack==0 and duel.hero.stamina>0.0 and duel.hero.exhausted,'exhaustion persists while early suflu returns')
+	ticks(120)
+	check(not duel.hero.exhausted and duel.hero.stamina>=Fighter.EXHAUSTED_UNTIL,'rest clears exhaustion')
+	duel.hero.stamina = 4.0
+	ticks(1,Fighter.COMMITTED)
+	check(duel.hero.state=='ready' and duel.hero.stamina<5.0,'unaffordable heavy spends no suflu')
+	ticks(55,0,true)
+	check(duel.hero.exhausted and not duel.hero.blocking(),'holding guard empties suflu')
+
+	setup(3.0)
+	ticks(1,Fighter.QUICK)
+	var quick_left := duel.hero.stamina
+	var quick_time := duel.hero.timing()
+	setup(3.0)
+	ticks(1,Fighter.COMMITTED)
+	var heavy_time := duel.hero.timing()
+	check(duel.hero.stamina<quick_left and heavy_time.x>quick_time.x and heavy_time.z>quick_time.z,'committed cut costs more and exposes longer openings')
+
+	setup(1.8)
+	press(KEY_I)
+	duel._physics_process(DT)
+	check(is_equal_approx(duel.hero.mana,duel.hero.max_mana-duel.hero.ward_cost) and duel.hero.ward_left>0.0,'I spends mana on a visible ward')
+	check(duel.bars[2].value==duel.hero.mana and duel.bars[5].value==duel.foe.mana,'both mana bars reflect fighter resources')
+	ticks(54,0,false,Fighter.QUICK)
+	check(duel.hero.ward_left==0 and duel.hero.hp==duel.hero.max_hp-ceili(duel.foe.damage.x*.20) and duel.hero.state=='ready','ward absorbs most of one hit and prevents stagger')
+	ticks(1,Fighter.WARD)
+	check(duel.hero.ward_left==0.0,'mana limits repeat casting')
+	var mana_after_cast := duel.hero.mana
+	ticks(300)
+	check(duel.hero.mana>mana_after_cast,'mana recovers after casting delay')
+
+func test_ai() -> void:
+	mount()
+	duel.restart()
+	for i in 3000:
+		duel._physics_process(DT)
+		if duel.finished: break
+	check(duel.finished and duel.hero.hp==0,'unopposed AI closes and finishes the duel')
+
+	duel.restart()
+	var retreats := 0
+	var countering := false
+	var dealt := 0
+	for i in 3000:
+		var ai := duel._opponent(DT)
+		var distance := duel.foe.position.x-duel.hero.position.x
+		var move := 0
+		var strike := 0
+		if duel.foe.state=='swing' and duel.foe.attack==Fighter.COMMITTED:
+			var t := duel.foe.timing()
+			if duel.foe.clock>.14 and duel.foe.clock<t.x+t.y:
+				if not countering: retreats += 1
+				countering = true
+				move = -1
+			elif duel.foe.clock>=t.x+t.y:
+				move = 1 if distance>1.82 else 0
+				if distance<=1.82: strike = Fighter.QUICK
+		elif duel.foe.state in ['ready','guard','stun','parried','cast']:
+			move = 1 if distance>1.82 else 0
+			if distance<=1.82 and retreats>0:
+				strike = Fighter.COMMITTED if duel.foe.state=='stun' else Fighter.QUICK
+			countering = false
+		var before := duel.foe.hp
+		duel.simulate(DT,move,strike,false,ai.x,ai.y,ai.z==1)
+		if duel.foe.hp<before: dealt += 1
+		if duel.finished: break
+	print('First duel — retreats=%d, landed=%d, life=%d/%d, opponent=%d' % [retreats,dealt,duel.hero.hp,duel.hero.max_hp,duel.foe.hp])
+	check(retreats>0 and dealt>=2 and duel.finished and duel.hero.hp>0,'retreat and counter wins the first duel with basic attacks')
+
+func test_campaign() -> void:
+	var previous_hp := 0
+	var patterns := {}
+	for boss in [0,1,2,4,3,5]:
+		mount({'boss':boss,'style':2,'name':'Ileana Îndrăzneață','coat':3,'weapon':1,'armor':1,'charm':1})
+		duel.restart()
+		check(duel.foe.max_hp>previous_hp and duel.profile.name==Duel.BOSSES[boss].name,'campaign opponent matches story ID %d' % boss)
+		previous_hp = duel.foe.max_hp
+		patterns[str(duel.profile.pattern)] = true
+	check(patterns.size()==6,'all six opponents have distinct tactical patterns')
+	check(duel.hero.damage==Vector2i(26,45) and duel.hero.hp==112 and duel.hero.protection==3 and duel.hero.guard_cost_scale==.75,'weapon and armor improve campaign combat')
+	check(duel.hero.mana==112 and duel.hero.mana_rate==9 and duel.hero.ward_cost==27 and duel.hero.ward_duration==3,'Descântător and talisman improve ward economy')
+	setup(1.82)
+	duel.ai_time = 0.0
+	var calm := duel._opponent(DT)
+	setup(1.82)
+	duel.foe.hp = floori(duel.foe.max_hp*.5)
+	duel.ai_time = 0.0
+	var furious := duel._opponent(DT)
+	check(calm.z==1 and furious.y==Fighter.QUICK and duel.ai_time<.25,'final opponent changes its opener and pace below half life')
+	mount({'boss':4})
+	setup(1.82)
+	duel.ai_time = 0.0
+	check(duel._opponent(DT).x==1,'Zgripțuroaica opens with a backstep')
+	mount({'style':1})
+	check(duel.hero.walk_speed>2.18 and duel.hero.strike_cost.x<17 and duel.hero.wind_scale<1,'Arcaș moves and cuts more readily')
+
+	results.clear()
+	press(KEY_ENTER)
+	setup(1.82)
+	duel.hero.hp = 1
+	duel.foe.hp = 1
+	duel.foe.wind_scale = duel.hero.wind_scale
+	ticks(100,Fighter.QUICK,false,Fighter.QUICK)
+	check(duel.finished and duel.hero.hp==0 and duel.foe.hp==0 and results.is_empty(),'simultaneous lethal hits draw without resolving early')
+	var original_hero := duel.hero
+	press(KEY_R)
+	check(not duel.finished and duel.hero==original_hero and duel.hero.hp==duel.hero.max_hp and results.is_empty(),'R rematches without emitting and preserves the dressed rig')
+	setup(1.82)
+	duel.foe.hp = 1
+	ticks(100,Fighter.QUICK)
+	check(duel.finished and results.is_empty(),'victory waits for explicit action')
+	press(KEY_R)
+	check(duel.finished,'R cannot replay a victory')
+	press(KEY_ENTER)
+	press(KEY_ENTER)
+	check(results==[true],'Enter resolves a victory exactly once')
+
+	mount({'style':0})
+	setup(1.82)
+	duel.hero.hp = 1
+	ticks(100,0,false,Fighter.QUICK)
+	press(KEY_ENTER)
+	press(KEY_ENTER)
+	check(results==[true,false],'Enter resolves defeat exactly once')
+
+func test_world_fighter() -> void:
+	var walker := Fighter.new()
+	root.add_child(walker)
+	walker.build(false)
+	walker.attacks_enabled = false
+	walker.pose(DT)
+	check(walker.facing==1.0 and walker.point.global_position.x>walker.global_position.x and not walker.strike(Fighter.QUICK),'world can pose the +X fighter with attacks disabled')
+	walker.free()
+
+func test_bow() -> void:
+	for style in [0,2]:
+		mount({'style':style})
+		setup(3.2)
+		press(KEY_U)
+		check(duel.queued==0 and duel.arrow==null and not duel.guide.text.contains('U  Trage'),'bow input and hint are exclusive to Arcaș')
+
+	mount({'style':1})
+	setup(3.2)
+	duel.ai_time = 100.0
+	press(KEY_U)
+	duel._physics_process(DT)
+	ticks(40)
+	check(duel.guide.text.contains('U  Trage') and duel.hero.bow.visible and duel.hero.bow.nocked.visible,'U raises the bow and shows a drawn arrow')
+	check(is_equal_approx(duel.hero.stamina,duel.hero.max_stamina-Fighter.BOW_COST),'draw spends stamina up front')
+	check(not duel.arrow.visible and duel.foe.hp==duel.foe.max_hp,'draw never deals damage')
+	ticks(14)
+	var shot_x := duel.arrow.position.x
+	check(duel.arrow.visible and not duel.hero.bow.nocked.visible and duel.foe.hp==duel.foe.max_hp,'release launches a visible arrow before damage')
+	ticks(9)
+	check(duel.arrow.visible and duel.arrow.position.x>shot_x and duel.foe.hp==duel.foe.max_hp,'arrow flies in the lane over multiple frames')
+	ticks(70)
+	check(duel.foe.hp==duel.foe.max_hp-Duel.ARROW_DAMAGE and sounds==['blade','impact'] and not duel.arrow.visible,'flight hits only once outside sword range')
+	var stamina_before := duel.hero.stamina
+	ticks(1,Fighter.SHOT)
+	check(duel.hero.state=='ready' and duel.hero.stamina>=stamina_before,'cooldown rejects repeated shots without spending stamina')
+	ticks(140)
+	ticks(1,Fighter.SHOT)
+	check(duel.hero.state=='draw','bow can fire again after cooldown')
+
+	setup(6.2)
+	ticks(115,Fighter.SHOT)
+	check(duel.foe.hp==duel.foe.max_hp and not duel.arrow.visible and duel.feedback[0].text=='Săgeată ratată','arrow expires with a visible miss beyond its range')
+
+	setup(4.5)
+	for i in 115:
+		duel.simulate(DT,0,Fighter.SHOT if i==0 else 0,false,1,0,false)
+	check(duel.foe.hp==duel.foe.max_hp and not duel.arrow.visible,'retreat can carry a target out of arrow range before impact')
+
+	setup(3.2)
+	for i in 115:
+		duel.simulate(DT,0,Fighter.SHOT if i==0 else 0,false,0,0,true)
+	check(duel.foe.hp==duel.foe.max_hp and sounds==['blade','guard'] and not duel.arrow.visible,'raised sword intercepts an arrow')
+	setup(3.2)
+	ticks(1,Fighter.SHOT,false,Fighter.WARD)
+	ticks(114)
+	check(duel.foe.ward_left==0 and duel.foe.hp==duel.foe.max_hp-ceili(Duel.ARROW_DAMAGE*.20) and sounds==['blade','guard'],'ward intercepts an arrow once')
+
+	setup(1.7)
+	ticks(104,Fighter.SHOT,false,Fighter.QUICK)
+	check(sounds==['blade','impact'] and duel.foe.hp==duel.foe.max_hp,'taking a sword hit before release interrupts the draw')
+	setup(1.7)
+	ticks(75,Fighter.QUICK)
+	check(duel.foe.hp==duel.foe.max_hp-duel.hero.damage.x,'Arcaș retains the quick sword cut')
+	setup(3.2)
+	ticks(55,Fighter.SHOT)
+	check(duel.arrow.visible,'arrow in flight before reset')
+	duel.restart()
+	check(not duel.arrow.visible and duel.arrow_left==0 and duel.hero.bow_cooldown==0.0 and not duel.hero.bow.visible,'rematch clears flight and cooldown')
+	ticks(1,Fighter.SHOT)
+	check(duel.hero.state=='draw','a rematch opens with the bow ready')
+
+	setup(3.2)
+	duel.hero.stamina=10.0
+	ticks(1,Fighter.SHOT)
+	check(duel.hero.state=='ready' and not duel.arrow.visible,'insufficient stamina prevents a shot')

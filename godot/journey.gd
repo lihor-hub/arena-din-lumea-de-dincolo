@@ -1,0 +1,101 @@
+extends RefCounted
+
+const Tale = preload('res://tale.gd')
+const Outfit = preload('res://outfit.gd')
+const SLOT := 'user://juramant.json'
+const SITES := {
+	'square':Vector3(0,0,6), 'toader':Vector3(-6,0,2), 'forge':Vector3(7,0,2),
+	'bridge':Vector3(0,0,-7), 'grave':Vector3(-12,0,-14), 'manor':Vector3(11,0,-15),
+	'cart':Vector3(-6,0,-24), 'fort':Vector3(5,0,-32), 'ilinca':Vector3(-5,0,-33),
+	'nest':Vector3(-15,0,-39), 'ravine':Vector3(9,0,-41), 'gate':Vector3(0,0,-47),
+	'throne':Vector3(0,0,-57), 'ruts':Vector3(1,0,-20), 'plume':Vector3(-9,0,-36), 'ford':Vector3(0,0,-52)
+}
+const PLACES := {
+	'square':'Piața satului', 'toader':'Judele Toader', 'forge':'Fierăria lui Manea',
+	'bridge':'Podul de Piatră', 'grave':'Cimitirul', 'manor':'Conacul lui Radu',
+	'cart':'Carul din codru', 'fort':'Cetatea lui Mircea', 'ilinca':'Ilinca',
+	'nest':'Cuibul de pe stânci', 'ravine':'Prăpastia Focului', 'gate':'Poarta de Aramă',
+	'throne':'Scaunul zmeilor', 'ruts':'Răscrucea', 'plume':'Cele trei pene', 'ford':'Apa Umbrelor'
+}
+const START := Vector3(0,0,10)
+var data: Dictionary
+
+func _init() -> void:
+	create('Toma',0,0)
+
+func create(hero_name: String, style: int, coat: int) -> void:
+	data = {'name':hero_name.strip_edges().left(20), 'style':style, 'coat':coat, 'q':0,
+		'hair':0, 'skin':0, 'clue':false, 'gold':0, 'owned':0, 'weapon':0, 'armor':0, 'charm':0, 'choices':{}, 'x':START.x,'z':START.z}
+	if data.name.is_empty(): data.name = 'Toma'
+
+func task() -> Dictionary:
+	if not data.clue and Tale.CLUES.has(data.q): return Tale.CLUES[data.q]
+	return Tale.STEPS[data.q] if data.q<Tale.STEPS.size() else {}
+
+func goal() -> String:
+	return task().get('at','square')
+
+func advance(answer := 0) -> void:
+	var step := task()
+	if step.is_empty(): return
+	if step.has('correct'):
+		data.clue=step.correct==answer
+		return
+	data.clue=false
+	if step.has('choices'): data.choices[str(data.q)] = answer
+	if step.has('boss'): data.gold += 25
+	data.q += 1
+
+func equip(i: int, buy: bool) -> bool:
+	if i<0 or i>=Outfit.GEAR.size(): return false
+	var key: String = Outfit.GEAR[i]
+	if not data.owned & (1<<i):
+		if not buy or data.gold<Outfit.COST[i]: return false
+		data.gold -= Outfit.COST[i]
+		data.owned |= 1<<i
+	data[key] = 1-data[key]
+	return true
+
+func save(p: Vector3, slot := SLOT) -> bool:
+	data.x = p.x
+	data.z = p.z
+	var file := FileAccess.open(slot+'.new',FileAccess.WRITE)
+	if not file: return false
+	file.store_string(JSON.stringify(data))
+	file.flush()
+	if file.get_error()!=OK: return false
+	file.close()
+	return DirAccess.rename_absolute(slot+'.new',slot)==OK
+
+func resume(slot := SLOT) -> bool:
+	if not FileAccess.file_exists(slot): return false
+	var decoded = JSON.parse_string(FileAccess.get_file_as_string(slot))
+	if not decoded is Dictionary or not valid(decoded): return false
+	data = decoded
+	return true
+
+static func valid(d: Dictionary) -> bool:
+	if not d.get('name') is String or d.name.strip_edges().is_empty() or d.name.length()>20: return false
+	if not d.get('choices') is Dictionary or not d.get('clue') is bool: return false
+	for key in ['hair','skin']:
+		if not d.has(key): d[key]=0
+	for key in ['q','style','coat','hair','skin','gold','owned','weapon','armor','charm','x','z']:
+		if typeof(d.get(key)) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(d[key]): return false
+		if key in ['x','z']: continue
+		if int(d[key])!=d[key] or d[key]<0: return false
+		d[key] = int(d[key])
+	if d.q>Tale.STEPS.size() or d.style>=Outfit.STYLES.size() or d.coat>=Outfit.COATS.size() or d.owned>7: return false
+	if d.hair>=Outfit.HAIR.size() or d.skin>=Outfit.SKIN.size(): return false
+	if d.clue and not Tale.CLUES.has(d.q): return false
+	if absf(d.x)>33 or d.z< -62 or d.z>14: return false
+	var balance := 0
+	for q in d.q:
+		if Tale.STEPS[q].has('boss'): balance+=25
+		if Tale.STEPS[q].has('choices'):
+			var answer = d.choices.get(str(q))
+			if typeof(answer) not in [TYPE_INT,TYPE_FLOAT] or (answer!=0 and answer!=1): return false
+			d.choices[str(q)] = int(answer)
+	for i in Outfit.GEAR.size():
+		if d.owned & (1<<i): balance -= Outfit.COST[i]
+		if d[Outfit.GEAR[i]] > ((d.owned>>i)&1): return false
+	return balance==d.gold

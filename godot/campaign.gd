@@ -1,0 +1,430 @@
+extends Node
+
+const Journey = preload('res://journey.gd')
+const Tale = preload('res://tale.gd')
+const Outfit = preload('res://outfit.gd')
+const Valley = preload('res://valley.gd')
+const Folio = preload('res://folio.gd')
+const Duel = preload('res://duel.gd')
+const Sound = preload('res://soundscape.gd')
+const CLASSES := ['Mai multă viață și lovituri mai puternice.','Pași iuți, tăieturi ușoare și săgeți de la distanță (U).','Scut magic mai trainic și mană din belșug.']
+const BENEFITS := ['+5 la tăietură, +7 la lovitura grea','+12 viață și gardă mai rezistentă','+16 mană și scut mai ieftin']
+const GREETINGS := {
+	'square':'La Sânziene, sătenii se strâng în jurul clopotului. Nimeni nu mai știe când a tăcut ultima oară.',
+	'toader':'De pe pod se văd bine și satul, și drumul dintre brazi. Ia seama la pașii tăi!',
+	'bridge':'Apa se izbește de piatră. Dinspre munte vine miros de fum.',
+	'grave':'Un fir de busuioc leagă două cruci. Vântul trece fără să-l clatine.',
+	'manor':'Pe treptele conacului au rămas urme de noroi. Niciun cal în grajd.',
+	'cart':'Pe drumul de căruță se văd făgașe adânci, de parcă în car ar fi încăput tot muntele.',
+	'fort':'De pe zidurile cetății, străjerii numără focurile aprinse în vale.',
+	'ilinca':'Ține minte ce auzi aici. Nu toate poveștile ajung întregi în sat.',
+	'nest':'Printre pene lucește ceva. E doar o picătură de rouă.',
+	'ravine':'Pământul frige sub tălpi. Din adânc se aude un gâfâit prelung.',
+	'gate':'Pe aramă, două mâini țin același fir împletit.',
+	'throne':'Glasul tău se întoarce din adânc. Ecoul pare al altcuiva.',
+	'ruts':'Șanțurile din drum se pierd în desiș. Câteva boabe de grâu sclipesc în noroi.',
+	'plume':'Trei pene aurii se clatină pe piatră, deși vântul s-a oprit.',
+	'ford':'O voce se aude sub luciul apei. Rostul ei îl știe Ilinca.'
+}
+var story := Journey.new()
+var valley := Valley.new()
+var ui := Folio.new()
+var audio := Sound.new()
+var duel: Duel
+var mode := ''
+var slot := Journey.SLOT
+var has_save := false
+var muted := false
+var editor_name: LineEdit
+var saved_pose := Transform3D.IDENTITY
+var last_save := Vector3.ZERO
+var timer := 0.0
+var duel_paused := false
+var forging := false
+var choice_page := false
+var return_to_title := false
+
+func _ready() -> void:
+	add_child(audio)
+	add_child(valley)
+	valley.build(story)
+	valley.footstep.connect(func(): audio.cue('step'))
+	valley.arrival.connect(func(): audio.cue('select'))
+	add_child(ui)
+	_title()
+
+func _exit_tree() -> void:
+	if is_instance_valid(valley) and not valley.is_inside_tree(): valley.free()
+
+func _screen(next: String) -> void:
+	mode=next
+	valley.active=next=='walk'
+	if not valley.active: valley.route.clear()
+	choice_page=false
+	ui.clear()
+
+func _title() -> void:
+	_screen('title')
+	var existing := Journey.new()
+	has_save=existing.resume(slot)
+	if has_save: story=existing
+	valley.set_portrait(true)
+	Outfit.dress(valley.hero.body,story.data)
+	ui.box(57,60,547,595)
+	ui.text('A R E N A   D I N   L U M E A   D E   D I N C O L O',82,95,497,32,16,ui.GOLD,false,true)
+	ui.text('Jurământul celor\nTrei Clopote',77,145,507,152,59,ui.BONE,true,true)
+	ui.text('În ziua de Sânziene, clopotul a amuțit.\nUn ucenic a dispărut. Dincolo de pod,\nun zmeu îți așteaptă răspunsul.',95,305,470,104,21,ui.FADED,true,true)
+	if has_save:
+		ui.button('Continuă   ·   '+story.data.name,101,439,460,_begin,true)
+		ui.button('Erou nou',101,501,460,_new_hero)
+	else:
+		ui.button('Creează-ți eroul',101,439,460,_new_hero,true)
+		ui.button('Cum se joacă',101,501,460,_help)
+	ui.text('ENTER   •   Alege      /      F2   •   Sunet',88,580,486,36,16,ui.GOLD,false,true)
+	if not has_save and FileAccess.file_exists(slot):
+		ui.text('Salvarea nu a putut fi citită.',85,610,491,34,16,ui.FADED,false,true)
+
+func _new_hero() -> void:
+	if has_save or FileAccess.file_exists(slot):
+		_screen('confirm')
+		ui.open_panel('Un alt drum','Salvare locală')
+		ui.text('Când pornești cu un erou nou, salvarea veche va fi înlocuită. Vrei să continui?',91,200,455,152,24,ui.BONE,true)
+		ui.button('Creează un erou',91,407,455,_create,true)
+		ui.button('Înapoi',91,473,455,_title)
+	else: _create()
+
+func _create() -> void:
+	story=Journey.new()
+	_creator()
+
+func _creator() -> void:
+	_screen('create')
+	var d := story.data
+	Outfit.dress(valley.hero.body,d)
+	ui.open_panel('Alege-ți eroul','Înainte de plecare')
+	editor_name=ui.input_name(d.name)
+	editor_name.text_changed.connect(func(value): story.data.name=value)
+	editor_name.text_submitted.connect(func(_value): _begin())
+	ui.text('Meșteșug',91,230,453,36,19,ui.GOLD)
+	ui.button('‹     '+Outfit.STYLES[d.style]+'     ›',91,274,456,_cycle_style)
+	ui.text(CLASSES[d.style],91,329,459,60,18,ui.BONE)
+	ui.text('Culoarea straielor',91,401,455,33,19,ui.GOLD)
+	for i in 4:
+		var dye := ui.button(Outfit.COLORS[i],91+i*116,437,108,_cycle_coat.bind(i),false,46)
+		dye.add_theme_stylebox_override('normal',ui.frame(Color(Outfit.COATS[i]),ui.GOLD if d.coat==i else ui.INK,3))
+	ui.button('Păr: '+Outfit.HAIR[d.hair],91,494,222,_feature.bind('hair'),false,43)
+	ui.button('Ten: '+Outfit.SKIN[d.skin],324,494,223,_feature.bind('skin'),false,43)
+	ui.button('Pornește în sat',91,550,456,_begin,true)
+	ui.button('Înapoi',91,611,456,_title,false,43)
+
+func _feature(key:String) -> void:
+	story.data[key]=(story.data[key]+1)%3
+	_creator()
+
+func _cycle_style() -> void:
+	story.data.style=(story.data.style+1)%3
+	_creator()
+
+func _cycle_coat(i:int) -> void:
+	story.data.coat=i
+	_creator()
+
+func _begin() -> void:
+	if mode=='create':
+		story.data.name=story.data.name.strip_edges().left(20)
+		if story.data.name.is_empty(): story.data.name='Toma'
+	valley.hero.position=Vector3(story.data.x,0,story.data.z)
+	valley.yaw=0
+	valley.set_task(story)
+	if not valley.can_walk(valley.hero.position): valley.hero.position=Journey.START
+	valley.set_portrait(false)
+	Outfit.dress(valley.hero.body,story.data)
+	_walk('Mergi spre rombul auriu. Cu Spațiu, eroul urmează drumul.' if not story.task().is_empty() else 'Bine ai revenit la sărbătoare!')
+	_save()
+	audio.cue('bell')
+
+func _walk(note: String='') -> void:
+	_screen('walk')
+	ui.play_hud(story.task(),story.data.gold,_pause,_journal)
+	valley.set_task(story)
+	valley.lens.current=true
+	if not note.is_empty(): ui.toast(note)
+	audio.score('night' if story.data.q in [15,16,17] else 'village')
+
+func _save() -> bool:
+	last_save=valley.hero.position
+	if story.save(last_save,slot):
+		has_save=true
+		return true
+	if mode=='walk': ui.toast('Nu am putut salva. Verifică spațiul disponibil.')
+	return false
+
+func _process(dt:float) -> void:
+	if mode!='walk': return
+	var near: String=Journey.PLACES.get(valley.nearby,'')
+	if valley.nearby=='forge' and story.data.q==3: near='Vorbește cu Luca'
+	ui.track(valley,Journey.PLACES[story.goal()],near,dt)
+	timer+=dt
+	if timer>=4:
+		timer=0
+		if last_save.distance_to(valley.hero.position)>.35: _save()
+
+func _interact() -> void:
+	var id := valley.nearby
+	if id.is_empty():
+		ui.toast('Apropie-te de un om sau de un loc de pe hartă.')
+		return
+	if story.task().is_empty() and id=='square':
+		_ending()
+	elif id==story.goal():
+		_dialogue(story.task())
+	elif id=='forge':
+		_inventory(true)
+	else:
+		_dialogue({'speaker':Journey.PLACES[id],'words':GREETINGS[id]},false)
+
+func _dialogue(step:Dictionary, main:=true) -> void:
+	_screen('dialogue')
+	ui.box(143,389,994,294)
+	ui.text(step.speaker,181,405,884,48,32,ui.GOLD,true)
+	var words:String=step.words
+	if main and story.data.q==10 and story.data.choices.get('9')==0:
+		words='Am primit și scrisoarea judelui. '+words
+	ui.text(words,181,457,915,131,22,ui.BONE,true)
+	if not main:
+		ui.button('Înapoi',181,602,911,_walk,true)
+	elif step.has('choices'):
+		choice_page=true
+		for i in 2: ui.button(str(i+1)+'   '+step.choices[i],181+i*461,602,451,_advance.bind(i),i==0)
+	elif step.has('boss'):
+		ui.button('Înfruntă adversarul',181,602,451,_fight,true)
+		ui.button('Nu încă',642,602,450,_walk)
+	else:
+		ui.button('Continuă   ·   Enter',181,602,911,_advance,true)
+
+func _advance(answer:=0) -> void:
+	var before: int=story.data.q
+	var task := story.task()
+	story.advance(answer)
+	if task.has('correct'):
+		if story.data.clue:
+			audio.cue('bell')
+			_walk(story.task().title)
+			_save()
+		else:
+			_dialogue({'speaker':task.speaker,'words':task.retry},false)
+		return
+	audio.cue('bell' if before in [5,9,14,18,19] else 'select')
+	if story.task().is_empty():
+		_save()
+		_ending()
+		return
+	_walk('Luca s-a întors la fierărie.' if before==2 else story.task().title)
+	_save()
+	if before==3: _inventory(true)
+
+func _fight() -> void:
+	_save()
+	_screen('duel')
+	remove_child(valley)
+	duel=Duel.new()
+	duel.campaign=story.data.duplicate(true)
+	duel.campaign.boss=story.task().boss
+	duel.cue.connect(audio.cue)
+	duel.resolved.connect(_after_duel,CONNECT_ONE_SHOT|CONNECT_DEFERRED)
+	add_child(duel)
+	Outfit.dress(duel.hero,story.data)
+	audio.score('duel')
+
+func _after_duel(won:bool) -> void:
+	remove_child(duel)
+	duel.queue_free()
+	duel=null
+	add_child(valley)
+	if won:
+		story.advance()
+		_walk('Victorie! Ai primit 25 de galbeni.')
+		audio.cue('coin')
+	else:
+		_walk('Te-ai retras. Poți încerca din nou când ești gata.')
+	_save()
+
+func _inventory(shop:=false) -> void:
+	if mode!='inventory':
+		saved_pose=valley.hero.transform
+		valley.set_portrait(true)
+	_screen('inventory')
+	forging=shop
+	var d := story.data
+	ui.open_panel('Fierăria lui Manea' if shop else 'Echipament',d.name+'   ·   '+str(d.gold)+' de galbeni')
+	for i in 3:
+		var own: bool=(d.owned&(1<<i))!=0
+		var action := 'Scoate' if d[Outfit.GEAR[i]] else 'Pune'
+		if not own: action='25 galbeni' if shop else 'La fierărie'
+		var button := ui.button(Outfit.ITEMS[i]+'   ·   '+action,91,178+i*98,456,_equip.bind(i),own and d[Outfit.GEAR[i]]==1)
+		button.add_theme_stylebox_override('disabled',ui.frame(Color('211e31'),Color('604d46')))
+		button.disabled=not own and (not shop or d.gold<Outfit.COST[i])
+		button.add_theme_color_override('font_disabled_color',ui.FADED)
+		ui.text(BENEFITS[i],93,231+i*98,452,38,17,ui.FADED)
+	ui.button('Straie   ·   '+Outfit.COLORS[d.coat],91,483,456,_change_dye)
+	ui.button('Înapoi în vale',91,579,456,_close_inventory,true)
+
+func _change_dye() -> void:
+	story.data.coat=(story.data.coat+1)%4
+	_refresh_gear()
+
+func _equip(i:int) -> void:
+	if story.equip(i,forging):
+		audio.cue('coin')
+		_refresh_gear()
+
+func _refresh_gear() -> void:
+	Outfit.dress(valley.hero.body,story.data)
+	_inventory(forging)
+	if not story.save(saved_pose.origin,slot): ui.text('Nu am putut salva.',90,540,455,30,17,ui.GOLD)
+
+func _close_inventory() -> void:
+	valley.set_portrait(false)
+	valley.hero.transform=saved_pose
+	valley._update_camera(1)
+	_walk()
+	_save()
+
+func _journal() -> void:
+	_screen('journal')
+	var task := story.task()
+	ui.open_panel('Jurnalul lui '+story.data.name,Outfit.STYLES[story.data.style]+'   ·   '+str(story.data.gold)+' de galbeni')
+	var chapter: String=task.get('chapter','')
+	for i in Tale.CHAPTERS.size():
+		var active: bool=Tale.CHAPTERS[i]==chapter
+		ui.text('%d.   %s'%[i+1,Tale.CHAPTERS[i]],91,172+i*40,450,40,22,ui.GOLD if active else ui.FADED,true)
+	ui.text(task.get('title','Legământul a fost rostit.'),91,344,459,69,25,ui.BONE,true)
+	var previous: int=story.data.q-1
+	var note:String=Tale.STEPS[previous].words if previous>=0 else 'Caută-l pe judele Toader în sat. El știe ce s-a petrecut de Sânziene.'
+	ui.text(note,91,417,456,137,17,ui.FADED)
+	ui.button('Înapoi',91,580,211,_walk)
+	ui.button('Hartă',317,580,230,_map,true)
+
+func _map() -> void:
+	_screen('map')
+	ui.box(169,30,942,660)
+	ui.text('Ținutul celor Trei Clopote',200,52,880,58,38,ui.GOLD,true,true)
+	ui.text('Alege un loc. Eroul va merge până acolo pe jos.',226,112,829,44,19,ui.FADED,false,true)
+	var positions := {}
+	for key in Journey.SITES:
+		var place: Vector3=Journey.SITES[key]
+		positions[key]=Vector2(640+place.x*20,532+place.z*6.28)
+	positions.square.y=584
+	positions.toader.x-=50
+	positions.forge.x+=50
+	positions.fort.x+=28
+	positions.ilinca.x-=28
+	for path in [['square','bridge','cart','fort','gate','ford','throne'],['toader','square','forge'],['grave','bridge','manor','ruts','cart'],['nest','plume','ilinca','fort','ravine']]:
+		var road:=Line2D.new()
+		road.width=3
+		road.default_color=Color('946342')
+		for key in path: road.add_point(positions[key])
+		ui.page.add_child(road)
+	positions.ruts=Vector2(857,376)
+	positions.plume=Vector2(305,309)
+	positions.ford=Vector2(897,205)
+	positions.nest=Vector2(305,253)
+	positions.ilinca=Vector2(537,307)
+	positions.cart=Vector2(446,364)
+	positions.ravine=Vector2(918,257)
+	positions.fort=Vector2(808,307)
+	for key in Journey.SITES:
+		var p: Vector2=positions[key]
+		var b:=ui.button(Journey.PLACES[key],p.x-99,p.y-20,198,_route.bind(key),story.goal()==key,40)
+		b.add_theme_font_size_override('font_size',18)
+	ui.button('Înapoi',485,619,310,_walk,false,45)
+
+func _route(id:String) -> void:
+	_walk()
+	if valley.nearby==id: ui.toast('Ai ajuns deja. Apasă E.')
+	elif not valley.plot(Journey.SITES[id]): ui.toast('Drumul e blocat. Fă un pas în lături.')
+
+func _pause() -> void:
+	_screen('pause')
+	var saved := _save()
+	ui.open_panel('Popas','Progres salvat' if saved else 'Nu am putut salva')
+	ui.button('Continuă',91,194,456,_walk,true)
+	ui.button('Cum se joacă',91,265,456,_help)
+	ui.button('Sunet   ·   '+('oprit' if muted else 'pornit'),91,336,456,_toggle_sound)
+	ui.button('Echipament',91,407,456,_inventory)
+	ui.button('Meniu principal',91,544,456,_title)
+
+func _toggle_sound() -> void:
+	muted=not muted
+	audio.mute(muted)
+	if mode=='pause': _pause()
+
+func _help() -> void:
+	return_to_title=mode=='title'
+	_screen('help')
+	ui.open_panel('Cum se joacă','Pe drum și în luptă')
+	ui.text('WASD sau săgeți: mergi. Shift: aleargă.\nQ / C sau glisare cu butonul drept: rotește camera. Rotiță: apropie sau depărtează.\n\nClic pe drum: mergi acolo. Spațiu: urmează drumul spre țintă. E: vorbește sau cercetează.\nJ: jurnal. M: hartă. I: echipament. F: fierărie.\n\nÎn duel, apasă Enter, apoi A și D pentru pași. J: taie rapid. K: lovește greu. Ține L pentru gardă. I: scut magic. U: trage cu arcul (Arcaș). Retrage-te când rămâi fără suflu. Esc: pauză. F2: sunet.',91,174,457,380,18,ui.BONE)
+	ui.button('Înapoi',91,583,456,_title if return_to_title else _pause,true)
+
+func _ending() -> void:
+	_screen('ending')
+	ui.box(186,102,908,505)
+	ui.text('Jurământul celor Trei Clopote',220,140,843,72,46,ui.GOLD,true,true)
+	ui.text(Tale.ending(story.data.choices),247,240,786,199,24,ui.BONE,true,true)
+	ui.button('Rămâi în sat',247,490,378,_walk,true)
+	ui.button('Meniu principal',654,490,379,_title)
+
+func _pause_duel() -> void:
+	duel_paused=not duel_paused
+	duel.process_mode=Node.PROCESS_MODE_DISABLED if duel_paused else Node.PROCESS_MODE_INHERIT
+	ui.clear()
+	if duel_paused:
+		ui.box(376,253,528,219)
+		ui.text('Pauză',390,278,500,60,39,ui.GOLD,true,true)
+		ui.button('Reia duelul   ·   Esc',424,371,432,_pause_duel,true)
+
+func _unhandled_input(event:InputEvent) -> void:
+	if mode!='walk': return
+	if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+		valley.yaw-=event.relative.x*.006
+	elif event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP: valley.zoom=maxf(3.2,valley.zoom-.48)
+			MOUSE_BUTTON_WHEEL_DOWN: valley.zoom=minf(8,valley.zoom+.48)
+			MOUSE_BUTTON_LEFT: valley.click(event.position)
+
+func _unhandled_key_input(event:InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo: return
+	var key: Key=event.keycode
+	if key==KEY_F2: _toggle_sound()
+	elif mode=='duel':
+		if key==KEY_ESCAPE: _pause_duel()
+	elif mode=='walk':
+		match key:
+			KEY_E,KEY_ENTER: _interact()
+			KEY_SPACE: _route(story.goal())
+			KEY_J: _journal()
+			KEY_M: _map()
+			KEY_I: _inventory()
+			KEY_F:
+				if valley.nearby=='forge': _inventory(true)
+				else: ui.toast('Caută fierăria lui Manea pe hartă.')
+			KEY_ESCAPE: _pause()
+	elif key==KEY_ESCAPE:
+		match mode:
+			'create','confirm': _title()
+			'inventory': _close_inventory()
+			'help':
+				if return_to_title: _title()
+				else: _pause()
+			'title': return
+			_: _walk()
+	elif key in [KEY_ENTER,KEY_KP_ENTER] and not ui.actions.is_empty():
+		if mode=='create': _begin()
+		elif not choice_page: ui.actions[0].pressed.emit()
+	elif choice_page and key in [KEY_1,KEY_2]: _advance(key-KEY_1)
+	elif mode=='dialogue' and not choice_page and key==KEY_E: ui.actions[0].pressed.emit()
+	elif (key==KEY_M and mode=='map') or (key==KEY_J and mode=='journal'): _walk()
+	elif key==KEY_I and mode=='inventory': _close_inventory()
+	else: return
+	get_viewport().set_input_as_handled()

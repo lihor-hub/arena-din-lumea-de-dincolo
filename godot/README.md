@@ -1,57 +1,68 @@
-# Arena din Lumea de Dincolo — Podul de Piatră
+# Arena din Lumea de Dincolo — Jurământul celor Trei Clopote
 
-Prototip 3D de duel în timp real: **Voinicul împotriva Zmeului cel Tânăr**. Un singur pod, un singur adversar. Proiectul e separat de jocul HTML și nu îi citește salvările.
+Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ziua de Sânziene. Clopotul a amuțit, iar Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 16 locuri de cercetat, trei indicii, șase dueluri și trei hotărâri care schimbă deznodământul.
 
 ## Pornire
 
 - **Windows x86-64:** dezarhivează tot dosarul și pornește `Arena.exe`. Păstrează `Arena.pck` lângă executabil.
-- **Linux x86-64:** dezarhivează, apoi rulează `chmod +x Arena` și `./Arena` din dosarul extras.
-- **Din surse:** în Godot **4.5.1 stable**, ediția standard, importă `project.godot` din acest dosar. Așteaptă importul modelelor și apasă **F5**. Jocul folosește GDScript, **Forward+** pe PC și **Compatibility** în browser. Pe un PC fără suport pentru Forward+, poți porni jocul cu `--rendering-method gl_compatibility`. Nu este nevoie de Blender pentru a juca.
-- **Web:** dezarhivează versiunea Web, rulează `python3 -m http.server 8000 --bind 127.0.0.1` în dosarul cu `index.html` și deschide `http://127.0.0.1:8000/`. Dă clic în joc pentru tastatură. Este necesar WebGL 2; deschiderea directă prin `file://` nu este suficientă. Exportul Web nu folosește fire de execuție suplimentare.
+- **Linux x86-64:** dezarhivează și rulează `chmod +x Arena` și `./Arena` din dosarul extras.
+- **Din surse:** în Godot **4.5.1 stable**, ediția standard, importă `project.godot` din dosarul `godot/`. Așteaptă importul modelelor și apasă **F5**. Jocul folosește GDScript și Forward+ pe PC. Dacă placa video nu acceptă Forward+, încearcă `--rendering-method gl_compatibility`.
+- **Web:** deschide legătura către joc în browser pe calculator. Pentru o arhivă Web descărcată, rulează `python3 -m http.server 8000 --bind 127.0.0.1` lângă fișierul `index.html` dezarhivat și deschide `http://127.0.0.1:8000/`. Dă clic în joc pentru tastatură și sunet. Exportul Web folosește Compatibility cu WebGL 2, fără fire de execuție suplimentare. Nu pornește direct prin `file://`.
 
-## Comenzi
+Nu ai nevoie de Blender, extensii sau conexiune la internet ca să joci ediția pentru PC. Ediția HTML din rădăcina depozitului este un joc separat, cu propriile salvări și comenzi tactile.
+
+## Primii pași
+
+Alege numele, meșteșugul, culoarea straielor, părul și tenul. Numai meșteșugul influențează lupta. Pornește în sat, caută rombul auriu și apropie-te de Toader. Poți apăsa **Spațiu** pentru a merge pe jos spre țintă și **E** pentru a vorbi. După duelul de pe pod, eliberează-l pe Luca înainte de a te întoarce la fierărie.
+
+| În vale | Acțiune |
+| --- | --- |
+| WASD / săgeți | Mergi în raport cu direcția camerei. |
+| Shift | Aleargă cât te ține suflul. |
+| Q / C sau glisare cu butonul drept | Rotește camera. Rotița schimbă distanța. |
+| Clic pe drum / Spațiu | Mergi spre locul ales / spre obiectiv. Preiei controlul cu tastele de mers. |
+| E / Enter | Vorbește, cercetează sau continuă. Alege răspunsul cu 1 ori 2 sau prin clic. |
+| M / J | Harta drumurilor / jurnalul. Alegerea unui loc pe hartă nu te teleportează. |
+| I / F | Echipament și straie / cumpărături lângă fierărie. |
+| Esc / F2 | Pauză sau înapoi / oprește sau pornește sunetul. |
+
+Fiecare victorie aduce 25 de galbeni, cât costă un obiect. Sabia mărește daunele, pieptarul îți apără viața și reduce efortul la parare, iar talismanul te ajută să refaci mana. Poți scoate și pune din nou obiectele cumpărate fără să plătești.
+
+## În duel
+
+Camera se mută în lateral pentru a lăsa la vedere brațele, pașii și lamele. Ambii luptători acționează în același timp. Resursele se refac la începutul fiecărui duel.
 
 | Tastă | Acțiune |
 | --- | --- |
-| Enter sau Spațiu | Accepți provocarea zmeului. |
-| A / D sau ← / → | Faci pași spre stânga sau spre dreapta. |
-| J | Tăietură rapidă. O lovitură reușită ia un romb. |
-| K | Lovitură grea de sus. Ia două romburi, dar te lasă descoperit mai mult timp. |
-| L, ținută apăsată | Ridici sabia în gardă. Te poți mișca mai încet. |
-| R | Reiei lupta după încheierea duelului. |
+| Enter / Spațiu | Acceptă provocarea. |
+| A / D sau ← / → | Retrage-te sau înaintează. |
+| J / K | Tăietură rapidă / lovitură grea, cu revenire mai lungă. |
+| L ținută apăsată | Ridică sabia în gardă. O lovitură îți poate frânge garda dacă rămâi fără suflu. |
+| I | Cheltuiește mană pentru un scut magic care absoarbe 80% dintr-o lovitură. |
+| U, numai pentru Arcaș | Întinde arcul și trage o săgeată. Costă 26 de puncte de suflu. |
+| R după înfrângere | Reia duelul. |
+| Enter după luptă | Revino în vale. După înfrângere poți reveni la aceeași provocare. |
 
-Pentru a încerca eschiva, așteaptă să se apropie zmeul. Când ridică sabia deasupra capului, ține **A** cam o treime de secundă. Lasă tăișul să treacă, apropie-te cu **D** și apasă **J** înainte să-și revină. Dacă rămâi pe loc fără gardă, aceeași lovitură îți poate încheia duelul.
+**Voinicul** rezistă mai mult și lovește mai tare. **Arcașul** se mișcă mai repede, consumă mai puțin suflu la tăieturile rapide și poate trage de la distanță. **Descântătorul** are mai multă mană și un scut mai durabil. Încearcă să te retragi când zmeul ridică sabia. Dacă lama trece pe lângă tine, înaintează și răspunde cu o tăietură în timp ce își revine.
 
-## Ce este provizoriu
+## Salvare
 
-Luptătorii au acum fețe, costume și arme modelate în Blender. **Articulațiile sunt provizorii**: piesele rigide sunt animate în GDScript, fără schelet importat sau simulare fizică a armelor. Jocul redă provocarea zmeului și salvarea lui Luca printr-un singur duel. Satul, restul campaniei, salvările, muzica și magazinul rămân în jocul HTML.
+Există un singur loc de salvare, `user://juramant.json`. Progresul, cumpărăturile, alegerile, înfățișarea și poziția se păstrează local. Se salvează la pașii poveștii, în timpul mersului și la pauză. Un duel întrerupt se reia de la provocare. Jocul cere confirmare înainte de a înlocui aventura cu una nouă. În browser, păstrează aceeași adresă și același profil; navigarea privată sau ștergerea datelor site-ului poate pierde progresul.
 
-## Direcția vizuală și modelele
+## Construcție și verificare
 
-La apus, silueta Voinicului se distinge prin pânza deschisă, brâul roșu și pana de la căciulă. Zmeul poartă zale întunecate și coif cu coarne. Broderiile, steagurile și parapetul folosesc același motiv în romb. Mișcarea pânzei și a ceții este decorativă; urma sabiei se bazează pe poziția reală a vârfului. Pe PC, Forward+ adaugă umbre de contact și strălucire în jurul surselor de lumină.
-
-Modelele `.glb` și panorama SVG sunt deja incluse. Pentru a le regenera din rădăcina depozitului, cu Python 3.11 și modulul Blender `bpy==4.5.3` într-un mediu virtual:
-
-```sh
-python art/heads.py
-python art/costumes.py
-python art/dusk.py
-```
-
-Un metru în Blender corespunde unei unități în Godot. În joc, +X este direcția înainte, +Y în sus și +Z spre cameră. Păstrează numele componentelor din `art/costumes.py` și verifică poziția vârfului după orice modificare a lamei.
-
-Simularea rulează la 120 de pași pe secundă. În faza activă, jocul verifică traseul lamei între pozițiile succesive față de sabia ridicată în gardă și segmentele corpului. O mișcare poate atinge adversarul o singură dată. Ambii luptători pot fi răniți în același pas. Zmeul își alege acțiunile după distanță, propriul ritm și starea sa, nu după tastele jucătorului.
-
-## Verificare și export
-
-Din dosarul proiectului, cu Godot 4.5.1 în `PATH`:
+Din dosarul `godot/`, cu Godot 4.5.1 în `PATH`:
 
 ```sh
 godot --headless --editor --import
 godot --headless -s tests/duel_test.gd
+godot --headless -s tests/test_dress.gd
+for stil in 0 1 2; do godot --headless -s tests/campaign_test.gd -- "$stil"; done
 ```
 
-Pentru export instalează șabloanele oficiale 4.5.1, apoi alege `Linux`, `Windows` sau `Web` din meniul de export. Pe Linux, de exemplu:
+Testul de campanie merge pe traseele reale, încearcă răspunsuri greșite și corecte, luptă contra adversarilor, cumpără echipament și recitește o salvare de test. Nu folosește salvarea jucătorului. Pentru a testa doar arena, rulează scena `duel.tscn`.
+
+Cu șabloanele oficiale 4.5.1 instalate:
 
 ```sh
 mkdir -p build/linux build/windows build/web
@@ -60,4 +71,18 @@ godot --headless --export-release Windows build/windows/Arena.exe
 godot --headless --export-release Web build/web/index.html
 ```
 
-Versiunea Linux a fost jucată cu tastatura pe un ecran virtual. Exportul Web a fost rulat în Chromium cu WebGL 2; au fost verificate afișarea, garda și lovitura grea. Versiunea Windows a fost exportată, dar nu a fost rulată pe Windows.
+## Artă și sunet
+
+Modelele `.glb`, panorama SVG și înregistrările WAV sunt incluse. Pentru regenerare, din rădăcina depozitului, cu Python 3.11 și modulul Blender `bpy==4.5.3` într-un mediu virtual:
+
+```sh
+python art/heads.py
+python art/costumes.py
+python art/village.py
+python art/dusk.py
+python art/music.py
+```
+
+Luptătorii folosesc încă piese rigide articulate prin cod, nu schelete cu deformarea continuă a pielii. Unitatea scenei este metrul. În arenă, +X este direcția de atac a eroului, +Y în sus și +Z spre cameră. Păstrează numele componentelor din `art/costumes.py` și verifică poziția vârfului după orice modificare a lamei. Contactele se calculează pe traiectoriile animate la 120 de pași pe secundă. Pânza și ceața sunt decorative.
+
+Muzica și efectele sunt sintetizate în `art/music.py`. Fontul Liberation Serif Bold este distribuit sub SIL Open Font License 1.1; vezi `fonts/LICENSE.txt`.

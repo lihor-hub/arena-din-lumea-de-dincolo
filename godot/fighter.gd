@@ -2,17 +2,53 @@ extends Node3D
 
 # Blender parts pivot on the same joints used for the contact sweep.
 const F = preload('res://form.gd')
+const Bow = preload('res://bow.gd')
 const KITS := [preload('res://art/voinic_kit.glb'),preload('res://art/zmeu_kit.glb')]
 const DARK := '191728'
 const HEADS := [preload('res://art/voinic.glb'),preload('res://art/zmeu.glb')]
 const BLADE_LENGTH := 1.03
+const ARENA_EDGE := 3.85
 const QUICK := 1
 const COMMITTED := 2
+const WARD := 3
+const SHOT := 6
+const DRAW_TIME := .44
+const BOW_RECOVERY := .30
+const BOW_COOLDOWN := 1.60
+const BOW_COST := 26.0
 # wind-up, live edge, recovery (seconds)
 const TIMING := [Vector3.ZERO, Vector3(.20,.145,.38), Vector3(.51,.21,.76)]
+const EXHAUSTED_UNTIL := 28.0
+const STUN_TIME := .32
+const BREAK_TIME := .64
+const PARRY_TIME := .49
+const CAST_TIME := .32
 
 var beast := false
-var hp := 2
+var max_hp := 100
+var max_stamina := 100.0
+var max_mana := 70.0
+var hp := max_hp
+var stamina := max_stamina
+var mana := max_mana
+var exhausted := false
+var stamina_delay := 0.0
+var mana_delay := 0.0
+var ward_left := 0.0
+var ward_cost := 38.0
+var ward_duration := 2.4
+var stamina_rate := 30.0
+var mana_rate := 4.0
+var walk_speed := 2.18
+var wind_scale := 1.0
+var recovery_scale := 1.0
+var damage := Vector2i(21, 38)
+var strike_cost := Vector2(17, 33)
+var protection := 0
+var guard_cost_scale := 1.0
+var attacks_enabled := true
+var bow: Bow
+var bow_cooldown := 0.0
 var state := 'ready'
 var clock := 0.0
 var attack := 0
@@ -35,6 +71,7 @@ var root_edge := Marker3D.new()
 var point := Marker3D.new()
 var streak := ImmediateMesh.new()
 var trace: Array[Vector3] = []
+var ward_glow: MeshInstance3D
 var scarf := MeshInstance3D.new()
 var breath := 0.0
 var breeze := 0.0
@@ -50,6 +87,7 @@ const RADII := [.194,.148,.098,.092,.078,.098,.09,.09]
 func build(monster: bool) -> void:
 	beast = monster
 	facing = -1.0 if beast else 1.0
+	walk_speed = 1.55 if beast else 2.18
 	scale.x = facing
 	fabric = '224f56' if beast else 'ae182b'
 	add_child(chest)
@@ -61,6 +99,7 @@ func build(monster: bool) -> void:
 	sword.add_child(kit.get_node('Sword').duplicate())
 	_make_costume()
 	_make_sword()
+	_make_ward()
 	for i in 2:
 		for part in ['Breeches','Greave','Boot','Sleeve','Bracer']:
 			# Keep the GLB's local reflection separate from the animated bone.
@@ -83,6 +122,37 @@ func build(monster: bool) -> void:
 		shadows.append(shade)
 	kit.free()
 	previous_x = position.x
+	pose(0.0)
+	remember()
+
+func equip_bow() -> void:
+	bow = Bow.new()
+	add_child(bow)
+	bow.position = Bow.GRIP
+	bow.hide()
+
+func reset(at_x: float) -> void:
+	position.x = at_x
+	previous_x = at_x
+	hp = max_hp
+	stamina = max_stamina
+	mana = max_mana
+	stamina_delay = 0.0
+	mana_delay = 0.0
+	exhausted = false
+	ward_left = 0.0
+	bow_cooldown = 0.0
+	state = 'ready'
+	clock = 0.0
+	attack = 0
+	spent = false
+	speed = 0.0
+	travel = 0.0
+	guard_lift = 0.0
+	block_kick = 0.0
+	fall = 0.0
+	trace.clear()
+	streak.clear_surfaces()
 	pose(0.0)
 	remember()
 
@@ -117,6 +187,17 @@ func _make_sword() -> void:
 	arc.material_override = paint
 	add_child(arc)
 
+func _make_ward() -> void:
+	var halo := TorusMesh.new()
+	halo.inner_radius = .58
+	halo.outer_radius = .61
+	halo.rings = 32
+	halo.ring_segments = 8
+	ward_glow = F.mesh(self,halo,Vector3(0,1.10,.08),'7fe7fd',true)
+	ward_glow.rotation.x = PI/2
+	ward_glow.scale = Vector3(.95,1.0,1.67)
+	ward_glow.hide()
+
 func remember() -> void:
 	last_edge = edge.duplicate()
 	last_hurt = hurt.duplicate()
@@ -128,37 +209,91 @@ func begin(next: String) -> void:
 	state = next
 	clock = 0
 
-func strike(kind: int) -> void:
+func strike(kind: int) -> bool:
+	if not attacks_enabled or exhausted or kind not in [QUICK,COMMITTED]: return false
+	if stamina < strike_cost[kind-1]: return false
+	spend_stamina(strike_cost[kind-1])
 	attack = kind
 	spent = false
 	begin('swing')
+	return true
+
+func cast_ward() -> bool:
+	if not attacks_enabled or mana < ward_cost or ward_left > 0: return false
+	mana -= ward_cost
+	mana_delay = 1.8
+	ward_left = ward_duration
+	begin('cast')
+	return true
+
+func spend_stamina(cost: float) -> void:
+	stamina = maxf(0.0,stamina-cost)
+	stamina_delay = .42
+	if stamina <= 0.0: exhausted = true
+
+func timing() -> Vector3:
+	var base: Vector3 = TIMING[attack]
+	return Vector3(base.x*wind_scale,base.y,base.z*recovery_scale)
 
 func live() -> bool:
-	var t: Vector3 = TIMING[attack]
+	var t := timing()
 	return state == 'swing' and not spent and clock >= t.x and clock <= t.x+t.y
 
 func blocking() -> bool:
-	return state == 'guard' and guard_lift >= .95
+	return state == 'guard' and not exhausted and guard_lift >= .95
 
 func update(dt: float, move: float, command: int, defending: bool) -> void:
 	remember()
 	clock += dt
-	var t: Vector3 = TIMING[attack]
-	if (state == 'swing' and clock >= t.x+t.y+t.z) or (state == 'stun' and clock >= .39) or (state == 'parried' and clock >= .49):
-		begin('ready')
-	if state == 'ready' or state == 'guard':
-		if defending:
-			state = 'guard'
-		elif command:
-			strike(command)
-		else:
-			state = 'ready'
+	match state:
+		'swing':
+			var t := timing()
+			if clock >= t.x+t.y+t.z: begin('ready')
+		'stun':
+			if clock >= STUN_TIME: begin('ready')
+		'broken':
+			if clock >= BREAK_TIME: begin('ready')
+		'parried':
+			if clock >= PARRY_TIME: begin('ready')
+		'cast':
+			if clock >= CAST_TIME: begin('ready')
+		'draw':
+			if clock >= DRAW_TIME+BOW_RECOVERY: begin('ready')
+	bow_cooldown = maxf(0.0,bow_cooldown-dt)
+	ward_left = maxf(0.0,ward_left-dt)
+	mana_delay = maxf(0.0,mana_delay-dt)
+	if mana_delay == 0.0:
+		mana = minf(max_mana,mana+mana_rate*dt)
+	stamina_delay = maxf(0.0,stamina_delay-dt)
+	if stamina_delay == 0.0:
+		var recovery := 0.0
+		if state in ['ready','parried','stun','broken']:
+			recovery = stamina_rate
+		elif state == 'swing':
+			var t := timing()
+			if clock >= t.x+t.y: recovery = stamina_rate*.5
+		stamina = minf(max_stamina,stamina+recovery*dt)
+		if stamina >= EXHAUSTED_UNTIL: exhausted = false
+	if state in ['ready','guard']:
+		state = 'ready'
+		if command != WARD or not cast_ward():
+			if defending and not exhausted:
+				state = 'guard'
+				spend_stamina(12.0*dt)
+				if exhausted: begin('broken')
+			elif command in [QUICK,COMMITTED]:
+				strike(command)
+			elif command == SHOT and bow and attacks_enabled and not exhausted:
+				if bow_cooldown == 0.0 and stamina >= BOW_COST:
+					spend_stamina(BOW_COST)
+					bow_cooldown = DRAW_TIME+BOW_COOLDOWN
+					begin('draw')
 	guard_lift = move_toward(guard_lift,1.0 if state == 'guard' else 0.0,dt*9)
-	var goal := move * (1.55 if beast else 2.18)
+	var goal := move*walk_speed*(.72 if exhausted else 1.0)
 	if state == 'guard': goal *= .47
 	elif state != 'ready': goal = 0.0
 	speed = move_toward(speed,goal,dt*21)
-	position.x = clampf(position.x+speed*dt,-3.85,3.85)
+	position.x = clampf(position.x+speed*dt,-ARENA_EDGE,ARENA_EDGE)
 
 func pose(dt: float) -> void:
 	var lean := .09
@@ -167,13 +302,17 @@ func pose(dt: float) -> void:
 	var dip := 0.0
 	var stride := 0.0
 	breath += dt
+	var aiming := state == 'draw'
+	var pull := smoothstep(.08,DRAW_TIME,clock) if aiming else 0.0
+	if aiming and clock >= DRAW_TIME:
+		pull = 1.0-smoothstep(DRAW_TIME,DRAW_TIME+.14,clock)
 	var swing := state == 'swing'
 	var heavy := attack == COMMITTED
-	var timing: Vector3 = TIMING[attack]
+	var t := timing()
 	if swing:
-		var wind := smoothstep(0.0,timing.x,clock)
-		var slash := smoothstep(timing.x,timing.x+timing.y,clock)
-		var reset := smoothstep(timing.x+timing.y+.08,timing.x+timing.y+timing.z,clock)
+		var wind := smoothstep(0.0,t.x,clock)
+		var slash := smoothstep(t.x,t.x+t.y,clock)
+		var reset := smoothstep(t.x+t.y+.08,t.x+t.y+t.z,clock)
 		var high := Vector3(.04,1.93,.145) if heavy else Vector3(.34,1.44,.145)
 		var reach := Vector3(.95,1.34,.145) if heavy else Vector3(.846,1.24,.145)
 		var load_angle := 137.0 if heavy else 91.0
@@ -183,11 +322,23 @@ func pose(dt: float) -> void:
 		lean += (-.24*wind+(.60 if heavy else .45)*slash)*(1-reset)
 		dip = (.12 if heavy else .06)*slash*(1-reset)
 		stride = (.15 if heavy else .07)*slash*(1-reset)
-	elif state == 'stun' or state == 'parried':
-		var recoil := sin(PI*minf(clock/(.39 if state=='stun' else .49),1))
+	elif state in ['stun','parried','broken']:
+		var recoil_time := STUN_TIME if state == 'stun' else (PARRY_TIME if state == 'parried' else BREAK_TIME)
+		var recoil := sin(PI*minf(clock/recoil_time,1))
 		lean -= .57*recoil
 		angle += 82*recoil
 		hand += Vector3(-.32,.42,0)*recoil
+	elif aiming:
+		lean = .04-.11*pull
+		hand = Bow.GRIP+Bow.REST.lerp(Bow.FULL_DRAW,pull)
+		hand.z += .06
+		if clock >= DRAW_TIME:
+			var release := smoothstep(DRAW_TIME,DRAW_TIME+.12,clock)
+			hand = Bow.GRIP+Bow.FULL_DRAW+Vector3(-.14*release,.07*release,.06)
+	elif state == 'cast':
+		var raise := sin(PI*clampf(clock/CAST_TIME,0.0,1.0))
+		angle += 43*raise
+		hand += Vector3(-.15,.42,0)*raise
 	elif state == 'dead':
 		fall = smoothstep(0,.68,clock)
 		lean -= 1.52*fall
@@ -209,7 +360,7 @@ func pose(dt: float) -> void:
 	var motion := clampf(absf(displacement)/maxf(dt*.85,.001),0,1)
 	travel += displacement*facing
 	var bob := .013*sin(breath*3.3)+.033*motion*absf(sin(travel*TAU/.98))
-	if state in ['stun','parried','won','dead']:
+	if state in ['stun','parried','broken','won','dead']:
 		var transition := smoothstep(.018,.138,clock)
 		hand = interrupted_grip.lerp(hand,transition)
 		angle = lerpf(interrupted_angle,angle,transition)
@@ -253,6 +404,7 @@ func pose(dt: float) -> void:
 			palm = (hip+Vector3(.31,.353,-.17)).lerp(hand+Vector3(-.095,-.074,-.105),guard_lift)
 			if swing: palm.x -= stride*4.9
 			palm.y -= .16*fall
+			if aiming: palm = Bow.GRIP
 		var delta := palm-origin
 		var bend := sqrt(maxf(.012,.153-delta.length_squared()*.25))
 		var elbow := origin.lerp(palm,.5)+Vector3(delta.y,-delta.x,0).normalized()*bend
@@ -266,9 +418,14 @@ func pose(dt: float) -> void:
 	for i in 2:
 		var shin := legs[i*3+1]
 		hurt.append_array([shin.to_global(Vector3.UP*.5),shin.to_global(Vector3.DOWN*.5)])
-	sword.position = hand
-	sword.rotation.z = deg_to_rad(angle-90)
+	sword.position = Vector3(-.28,.97,-.20) if aiming else hand
+	sword.rotation.z = deg_to_rad(138 if aiming else angle-90)
+	if bow:
+		bow.visible = aiming
+		if aiming: bow.aim(pull,clock < DRAW_TIME)
 	edge = [root_edge.global_position,point.global_position]
+	ward_glow.visible = ward_left > 0.0 and hp > 0
+	ward_glow.rotation.z = .12*sin(breath*6.0)
 	_trail()
 
 # Keep the last 58 ms of the live tip, not a pre-drawn attack arc.
