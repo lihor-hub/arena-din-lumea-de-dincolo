@@ -27,6 +27,9 @@ const ROADS := [
 ]
 # Footpaths to outlying sites (x, z), drawn dotted.
 const PATHS := [
+	[Vector2(-19,1), Vector2(-22,2), Vector2(-26,1)],
+	[Vector2(7,2), Vector2(10,4), Vector2(14,4)],
+	[Vector2(5,-32), Vector2(10,-29.4), Vector2(14,-30)],
 	[Vector2(-6,2), Vector2(-10,3.5), Vector2(-15,2.5), Vector2(-19,1)],
 	[Vector2(.4,-21), Vector2(6,-20), Vector2(13,-21.5), Vector2(20,-22)],
 	[Vector2(-5.5,-29), Vector2(-10,-30.5), Vector2(-15,-30), Vector2(-19,-31)],
@@ -98,7 +101,7 @@ static func show_map(ui, journey, valley, route: Callable, close: Callable) -> v
 	for i in order.size():
 		var key: String = order[i]
 		var d := Vector2(hero_p.x - (sites[key] as Vector3).x, hero_p.z - (sites[key] as Vector3).z).length()
-		var b: Button = ui.button(names[key], 918, 86 + i * 27.4, 340, func(): route.call(key), key == goal, 26)
+		var b: Button = ui.button(names[key], 918, 86 + i * 24, 340, func(): route.call(key), key == goal, 23)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_size_override('font_size', 15)
 		for style in ['normal', 'hover', 'pressed', 'focus']:
@@ -109,7 +112,7 @@ static func show_map(ui, journey, valley, route: Callable, close: Callable) -> v
 		num.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		num.size = Vector2(24, 26)
+		num.size = Vector2(24, 23)
 		num.position = Vector2(2, 0)
 		num.add_theme_font_size_override('font_size', 14)
 		num.add_theme_color_override('font_color', Color('f0bd71'))
@@ -121,7 +124,7 @@ static func show_map(ui, journey, valley, route: Callable, close: Callable) -> v
 		dist.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		dist.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		dist.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		dist.size = Vector2(70, 26)
+		dist.size = Vector2(70, 23)
 		dist.position = Vector2(262, 0)
 		dist.add_theme_font_size_override('font_size', 13)
 		dist.add_theme_color_override('font_color', Color('d5c6b5'))
@@ -383,6 +386,10 @@ static func _scale_bar(c: CanvasItem, p: Vector2) -> void:
 static func _landmark(c: CanvasItem, key: String, p: Vector2) -> void:
 	var q := p + Vector2(0, -6)
 	match key:
+		'hamlet','market','bailey':
+			var roof:Color={'hamlet':Color('ae5b34'),'market':Color('267579'),'bailey':Color('474363')}[key]
+			for i in [-1,1]: _house(c,q+Vector2(10*i,0),.7,Color('f5e1b4'),roof)
+			_house(c,q+Vector2(0,-9),.77,Color('dcb98a'),roof)
 		'square':
 			_house(c, q + Vector2(-13, 2), .8, Color('e8dcc2'), Color('7b3b2b'))
 			_house(c, q + Vector2(13, 2), .8, Color('e8dcc2'), Color('5a4632'))

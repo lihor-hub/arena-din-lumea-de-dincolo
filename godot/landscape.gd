@@ -19,6 +19,7 @@ const DARK := '353447'
 const RUTS := 389
 
 var _sites: Dictionary
+var _doors: Dictionary = {}
 var _occluders: Array[Rect2] = []
 var _rng := RandomNumberGenerator.new()
 var _pieces: Dictionary = {}
@@ -39,6 +40,11 @@ func build(sites: Dictionary) -> void:
 	_festival = null
 	_mill_wheel = null
 	_sites = sites.duplicate()
+	_doors.clear()
+	for id in ['toader','forge','manor']:
+		if _sites.has(id):
+			var offset := -.5 if id=='toader' else (.5 if id=='forge' else 0.0)
+			_doors[id] = _site(id)+Vector3(offset,0,-2.5)
 	_occluders.clear()
 	_solids.clear()
 	_roads.clear()
@@ -53,6 +59,7 @@ func build(sites: Dictionary) -> void:
 	_terrain()
 	_bridge()
 	_village()
+	_settlements()
 	_landmarks()
 	_new_landmarks()
 	_clues()
@@ -61,6 +68,9 @@ func build(sites: Dictionary) -> void:
 	_scatter()
 	_flush(_root)
 	_festival_lights()
+
+func doors() -> Dictionary:
+	return _doors.duplicate()
 
 func _process(dt: float) -> void:
 	if mill_running and is_instance_valid(_mill_wheel):
@@ -323,6 +333,13 @@ func _road_network() -> void:
 	_road([Vector2(0,-31), Vector2(-2.6,-31.9), Vector2(-5,-33)], 1.03)
 	_road([Vector2(.1,-29), Vector2(2.7,-29.6), Vector2(5,-32)], 1.06)
 	_road([Vector2(.6,-37), Vector2(4.4,-38.7), Vector2(9,-41)], .94)
+	for id: String in _doors:
+		var p := _site(id)
+		var step: Vector3 = _doors[id]
+		_road([Vector2(p.x,p.z),Vector2(step.x,step.z)], .86)
+	_road([Vector2(7.7,4.9),Vector2(10.6,3.2),Vector2(13.5,3.1),Vector2(16.7,4.8),Vector2(21.3,5.75)], 1.03)
+	_road([Vector2(-19,1.3),Vector2(-21.7,2.1),Vector2(-24.4,1.78),Vector2(-27.6,1.28),Vector2(-29.2,2.68),Vector2(-27.6,5.22),Vector2(-24.7,5.68),Vector2(-22.2,5.22),Vector2(-21.7,2.1)], 1.04)
+	_road([Vector2(3.0,-29.66),Vector2(7.65,-28.65),Vector2(10.1,-29.3),Vector2(13.6,-31.0),Vector2(17.3,-31.4),Vector2(19.8,-30.7),Vector2(23.6,-29.4),Vector2(24.4,-25.5),Vector2(23.1,-22.4),Vector2(20.3,-22.1)], .99)
 	for branch in [
 		['mill', [Vector2(-5.4,2.7),Vector2(-9.8,3.8),Vector2(-13.3,4.0),Vector2(-16.9,3.1)], 1.07],
 		['spring', [Vector2(.2,-20.3),Vector2(4.6,-21.6),Vector2(8.7,-23.6),Vector2(13.6,-23.9),Vector2(17.5,-22.3)], .98],
@@ -491,7 +508,9 @@ func _village() -> void:
 		var p := _site(pair[0])+Vector3(0,0,-4.5)
 		_building(pair[1],p)
 		var s := -1.0 if p.x < 0 else 1.0
-		_lamp(p+Vector3(s*3.34,0,2.1),pair[1] in ['house','forge','manor','fort'])
+		_lamp(p+Vector3(s*3.34,0,2.1),pair[1]=='fort')
+		if _doors.has(pair[0]):
+			_door_marker(pair[0],p)
 	for x in [-3.48,3.48]:
 		_lamp(Vector3(x,0,6.1),true)
 	_fence([Vector3(-19,0,5),Vector3(-14.6,0,7.4),Vector3(-10.2,0,7.7),Vector3(-5.3,0,8.5)])
@@ -499,6 +518,185 @@ func _village() -> void:
 	_fence([Vector3(15,0,-18.2),Vector3(16,0,-14.5),Vector3(17.2,0,-12.1),Vector3(21,0,-11.7)])
 	for p in [Vector3(-13,0,5.9), Vector3(-15,0,1.0), Vector3(14,0,6), Vector3(19,0,-2), Vector3(-12,0,-24.3)]:
 		_haystack(p)
+
+func _door_marker(id: String, p: Vector3) -> void:
+	var x := -.66 if id=='toader' else (.52 if id=='forge' else 0.0)
+	var face := p+Vector3(x,0,1.54)
+	var lantern := face+Vector3(-.84 if id=='toader' else .87,1.74,.22)
+	_timber(lantern+Vector3(0,.15,-.27),lantern+Vector3.UP*.15,.051,'4a3b3c',false,'box')
+	_put('spire',lantern+Vector3.UP*.12,Vector3(.32,.132,.30),'494040',PI/8)
+	_put('box',lantern+Vector3.DOWN*.101,Vector3(.207,.045,.185),'493a39')
+	_put('amber',lantern,Vector3(.123,.193,.123),'ffc277')
+	for side in [-1,1]:
+		_put('beam',lantern+Vector3(side*.072,0,.052),Vector3(.023,.22,.023),'4a3a39')
+	var light := OmniLight3D.new()
+	light.position = lantern+Vector3.BACK*.20
+	light.light_color = Color('ffab62')
+	light.light_energy = 1.26
+	light.omni_range = 4.25
+	_root.add_child(light)
+	var badge := face+Vector3(-.52 if id=='forge' else .12,2.25,.25)
+	_put('box',badge,Vector3(.52,.38,.093),'62443e',0,0,true)
+	_put('box',badge+Vector3.BACK*.056,Vector3(.444,.308,.038),'312d42')
+	if id=='forge':
+		_put('box',badge+Vector3(0,.047,.085),Vector3(.285,.061,.027),'e2b580')
+		_put('box',badge+Vector3(0,-.013,.085),Vector3(.11,.105,.027),'e2b580')
+		_put('box',badge+Vector3(0,-.078,.085),Vector3(.172,.033,.027),'e2b580')
+	else:
+		for i in (4 if id=='toader' else 1):
+			var spin := Basis(Vector3.BACK,(i+.50)*PI/4).scaled_local(Vector3(.206,.034,.023) if id=='toader' else Vector3(.163,.163,.023))
+			_piece('box',Transform3D(spin,badge+Vector3.BACK*.086),'c99c68')
+
+func _settlements() -> void:
+	# Mill green: doors face the shared drying yard, with the road looping around it.
+	_croft(Vector3(-25.65,0,-2.62),0.0,4.72,3.38,0)
+	_croft(Vector3(-30.15,0,3.92),PI/2,4.04,3.10,1)
+	_croft(Vector3(-25.61,0,8.52),PI,4.54,3.19,0)
+	_lamp(Vector3(-23.56,0,3.82),true)
+	_rack(Vector3(-25.20,0,3.88),0.0)
+	_market(Vector3(-28.03,0,6.03),PI*.5,'79656d')
+	_fence([Vector3(-32.15,0,-.8),Vector3(-32.25,0,-3.3),Vector3(-30.0,0,-3.5),Vector3(-28.47,0,-3.5)])
+	# The market street fills the space east of the smithy without closing its aisle.
+	_croft(Vector3(12.81,0,-.42),0.0,4.44,3.47,1)
+	_croft(Vector3(18.14,0,1.31),0.0,4.57,3.33,0)
+	_market(Vector3(11.13,0,6.18),PI,'89594c')
+	_market(Vector3(16.37,0,6.35),PI,'6c7d72')
+	# The fort's bailey has an open west gate, and an east track out to the spring.
+	_croft(Vector3(12.47,0,-34.42),0.0,4.04,2.95,2)
+	_croft(Vector3(17.16,0,-35.13),0.0,4.37,3.05,2)
+	_croft(Vector3(16.66,0,-27.58),PI,4.32,2.85,2)
+	_stockade(Vector3(10.03,0,-36.95),Vector3(20.03,0,-37.32))
+	_stockade(Vector3(10.03,0,-36.95),Vector3(10.03,0,-31.06))
+	_stockade(Vector3(10.03,0,-27.81),Vector3(10.03,0,-25.34))
+	_stockade(Vector3(10.03,0,-25.34),Vector3(20.03,0,-25.34))
+	_stockade(Vector3(20.03,0,-37.32),Vector3(20.03,0,-32.33))
+	_stockade(Vector3(20.03,0,-29.13),Vector3(20.03,0,-25.34))
+	for z in [-31.08,-27.81]:
+		_put('box',Vector3(10.03,.66,z),Vector3(.49,1.34,.49),'63534a',0,0,true)
+		_put('box',Vector3(10.03,1.95,z),Vector3(.38,1.30,.38),'59483f',0,0,true)
+		_put('spire',Vector3(10.03,2.77,z),Vector3(.53,.43,.53),'7b6858',PI/4,0,true)
+		_timber(Vector3(10.03,1.89,z),Vector3(10.03,2.49,z+signf(-29.44-z)*.61),.138,'624b3f',true,'box')
+	_put('box',Vector3(10.03,2.58,-29.44),Vector3(.31,.185,3.54),'74584b',0,0,true)
+	_lamp(Vector3(11.25,0,-29.04),true)
+	_rack(Vector3(18.36,0,-32.17),PI*.5)
+
+func _fit(frame: Transform3D, p: Vector3, size: Vector3, ink: String, angles := Vector3.ZERO, shape := 'box', shadow := false) -> void:
+	_piece(shape,frame*Transform3D(Basis.from_euler(angles).scaled_local(size),p),ink,shadow)
+
+func _croft(p: Vector3, yaw: float, w: float, d: float, style: int) -> void:
+	var frame := Transform3D(Basis(Vector3.UP,yaw),p)
+	var eave := 2.22 if style==2 else 1.92
+	var rise := .94 if style==2 else 1.26
+	var depth := d+.47
+	var slant := Vector2(depth*.5,rise).length()
+	var tilt := atan2(rise,depth*.5)
+	var wall: String = ['a09776','827d68','626173'][style]
+	var roof: String = ['927551','624f55','4d505e'][style]
+	var tiles: Array = [['a08859','977b51','9e8154','8c704d'],['775f5a','806963','6e5755','8b6960'],['656272','555564','6e6675','555260']][style]
+	_fit(frame,Vector3(0,.14,0),Vector3(w+.09,.28,d+.12),'565464',Vector3.ZERO,'box',true)
+	_fit(frame,Vector3(0,eave*.5,0),Vector3(w,eave,d),wall,Vector3.ZERO,'box',true)
+	for sign in [-1,1]:
+		_fit(frame,Vector3(0,eave+rise*.5,sign*depth*.25),Vector3(w+.46,.17,slant+.07),roof,Vector3(sign*tilt,0,0),'box',true)
+		for row in 5:
+			var f := (row+.53)/5.0
+			for col in 10:
+				var x := (col-4.5+.16*(row%2))*(w+.36)/10.0
+				var z: float = sign*(depth*.5*f+sin(tilt)*.105)
+				var y := eave+rise*(1.0-f)+cos(tilt)*.105
+				_fit(frame,Vector3(x,y,z),Vector3((w+.36)*.097,.057,slant*.198),tiles[(row*7+col*13+style*3)%tiles.size()],Vector3(sign*tilt,0,0))
+		for i in 4:
+			var f := i*.224
+			_fit(frame,Vector3(sign*(w*.5-.031),eave+.093+i*rise*.184,0),Vector3(.12,.22,d*(1.0-f)*.94),wall)
+		var endwall: float = sign*(w*.5+.039)
+		_fit(frame,Vector3(endwall,eave-.15,0),Vector3(.105,.103,d+.044),'675144')
+		for edge in [-1,1]:
+			_fit(frame,Vector3(endwall,eave*.55,edge*(d*.5-.12)),Vector3(.095,eave*.84,.102),'675144')
+		if style==2:
+			for row in 8:
+				for col in 6:
+					var z := (col-2.5+.22*(row%2))*d*.155
+					_fit(frame,Vector3(endwall,.24+row*.226,z),Vector3(.061,.204,d*.145),SLATE[(row*7+col)%SLATE.size()])
+		_fit(frame,Vector3(endwall+sign*.055,1.25,0),Vector3(.078,.55,.57),'58464a')
+		_fit(frame,Vector3(endwall+sign*.100,1.25,0),Vector3(.040,.36,.33),'cda16b',Vector3.ZERO,'amber')
+		_fit(frame,Vector3(endwall+sign*.125,1.25,0),Vector3(.026,.43,.045),'624d48')
+		var face: float = sign*(d*.5+.027)
+		for y in [.27,eave-.15]:
+			_fit(frame,Vector3(0,y,face),Vector3(w+.12,.105,.093),'645044')
+		for x in [-w*.5+.16,0.0,w*.5-.16]:
+			_fit(frame,Vector3(x,eave*.56,face),Vector3(.11,eave*.86,.096),'675144')
+		if style==2:
+			for row in 8:
+				for col in 8:
+					var x := (col-3.5+(.21 if row%2 else -.10))*w*.119
+					_fit(frame,Vector3(x,.24+row*.226,face),Vector3(w*.109,.205,.068),SLATE[(row*3+col)%SLATE.size()])
+		else:
+			for x in [-w*.5+.24,w*.5-.24]:
+				var arm: float = .51 if x<0 else -.51
+				var a := frame*Vector3(x,.43,face)
+				var b := frame*Vector3(x+arm,1.06,face)
+				_timber(a,b,.085,'675243',false,'box')
+	var face := d*.5+.091
+	_fit(frame,Vector3(-.57,.82,face),Vector3(.84,1.61,.111),'514244')
+	for i in 5:
+		_fit(frame,Vector3(-.90+i*.16,.79,face+.064),Vector3(.145,1.50,.041),['775748','825f4b','715245'][i%3])
+	_fit(frame,Vector3(-.55,.97,face+.102),Vector3(.81,.106,.045),'473b3f')
+	_fit(frame,Vector3(-.26,.83,face+.136),Vector3(.085,.089,.057),'b38659')
+	_fit(frame,Vector3(-.56,.078,face+.26),Vector3(1.02,.16,.53),'6e625d')
+	for x in ([w*.258,-w*.36] if style==2 else [w*.258]):
+		_fit(frame,Vector3(x,1.21,face),Vector3(.66,.65,.105),'4f4143')
+		_fit(frame,Vector3(x,1.21,face+.063),Vector3(.405,.473,.044),'d6a86a',Vector3.ZERO,'amber')
+		_fit(frame,Vector3(x,1.21,face+.099),Vector3(.047,.55,.043),'654949')
+		for side in [-1,1]:
+			_fit(frame,Vector3(x+side*.36,1.21,face+.041),Vector3(.204,.53,.114),'655b5d' if style==2 else '4e6965')
+	_fit(frame,Vector3(0,eave+rise,0),Vector3(w+.62,.14,.24),roof,Vector3.ZERO,'box',true)
+	_fit(frame,Vector3(w*.28,eave+rise-.35,-.65),Vector3(.35,.91,.36),'615b5e',Vector3.ZERO,'box',true)
+	_fit(frame,Vector3(w*.28,eave+rise+.09,-.65),Vector3(.46,.13,.43),'716569')
+	var swapped := absf(sin(yaw))>.5
+	var width := d if swapped else w
+	var length := w if swapped else d
+	_solid(p,width,length)
+	_occluders.append(Rect2(Vector2(p.x-width*.5-.13,p.z-length*.5-.13),Vector2(width+.26,length+.26)))
+
+func _stockade(a: Vector3, b: Vector3) -> void:
+	var d := b-a
+	var n := ceili(d.length()/.62)
+	var yaw := -atan2(d.z,d.x)
+	for i in n:
+		var p := a.lerp(b,(i+.5)/n)
+		_put('box',p+Vector3.UP*.258,Vector3(d.length()/n-.014,.514,.39),_slate(),yaw)
+		for step in [-.17,.16]:
+			var peg: Vector3 = p+d.normalized()*step
+			var h := .70+.18*sin(i*2.39+step*8)
+			_put('beam',peg+Vector3.UP*(.45+h*.5),Vector3(.23,h,.235),'61534c',yaw+.13*sin(i))
+			_put('spire',peg+Vector3.UP*(.47+h),Vector3(.22,.19,.22),'7c6553',yaw)
+		_solid(p,absf(d.x)/n+.32,absf(d.z)/n+.32)
+	_timber(a+Vector3.UP*.83,b+Vector3.UP*.83,.111,'544644',false,'box')
+
+func _rack(p: Vector3, yaw: float) -> void:
+	var frame := Transform3D(Basis(Vector3.UP,yaw),p)
+	for x in [-1.04,1.04]:
+		_fit(frame,Vector3(x,.92,0),Vector3(.095,1.84,.095),'684d40')
+	_fit(frame,Vector3(0,1.77,0),Vector3(2.22,.079,.084),'806048')
+	for i in 5:
+		var x := (i-2)*.34
+		var tag: String = ['9f7951','b0a081','a16859','8e9590','a58c64'][i]
+		_fit(frame,Vector3(x,1.50+.06*sin(i),.04),Vector3(.27,.40,.049),tag,Vector3(.10*sin(i),0,.12*sin(i)))
+		_fit(frame,Vector3(x,1.69,.041),Vector3(.028,.12,.021),'d0b596')
+
+func _market(p: Vector3, yaw: float, cloth: String) -> void:
+	var frame := Transform3D(Basis(Vector3.UP,yaw),p)
+	for x in [-.74,.74]:
+		for z in [-.44,.44]:
+			_fit(frame,Vector3(x,.91,z),Vector3(.093,1.82,.094),'6e5243')
+	_fit(frame,Vector3(0,.78,0),Vector3(1.68,.10,.95),'85644b')
+	_fit(frame,Vector3(0,.30,-.20),Vector3(1.57,.09,.43),'694e40')
+	for i in 7:
+		_fit(frame,Vector3((i-3)*.255,1.78,0),Vector3(.25,.055,1.27),cloth if i%2 else 'b4a07d',Vector3(-.12,0,0))
+		_fit(frame,Vector3((i-3)*.255,1.66,.63),Vector3(.242,.13,.038),cloth if i%2 else 'a39176')
+	for i in 6:
+		_fit(frame,Vector3((i-2.5)*.24,.90,.17*sin(i*2.1)),Vector3(.205,.194,.233),['a97b54','947364','ba9a6c'][i%3],Vector3(0,i*.43,0),'rock')
+	var swapped := absf(sin(yaw))>.5
+	_solid(p,.91 if swapped else 1.61,1.61 if swapped else .91)
 
 func _building(kind: String, p: Vector3) -> void:
 	# Compress depth slightly so the nominal 6x5 footprint leaves the site clear.
@@ -529,7 +727,8 @@ func _building(kind: String, p: Vector3) -> void:
 			_put('box',p+Vector3(0,2.87,-.7),Vector3(1.71,2.55,1.42),'5d5868',0,0,true)
 			_put('spire',p+Vector3(0,4.8,-.7),Vector3(2.23,1.55,2.23),'343c55',PI/4,0,true)
 	_solid(p,6.0,3.70)
-	_occluders.append(Rect2(p.x-3.32,p.z-2.14,6.64,4.28))
+	var view_depth := 4.0 if kind in ['house','forge','manor'] else 4.28
+	_occluders.append(Rect2(p.x-3.32,p.z-2.14,6.64,view_depth))
 
 func _fence(line: Array[Vector3]) -> void:
 	for i in range(1,line.size()):

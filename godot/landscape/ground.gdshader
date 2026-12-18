@@ -1,48 +1,106 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode specular_disabled;
+
 uniform sampler2D routes : filter_linear, repeat_disable;
 // The investigation tracks are painted into the road instead of floating above it.
 uniform vec2 clue_ruts = vec2(0.0, -1000.0);
+
 varying vec3 world;
+varying float f_stroke;
+
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
 	q += dot(q, q.yzx + 33.33);
 	return fract((q.x + q.y) * q.z);
 }
+
 float noise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
+	vec2 i = floor(p);
+	vec2 f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1)), f.x), f.y);
+	return mix(
+		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+		f.y
+	);
 }
-void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
 void fragment() {
 	vec2 p = world.xz;
-	float basin = noise(p * 0.135);
-	float brush = noise(p * vec2(1.48, 0.85));
-	float grain = noise(p * 13.0);
-	float north = smoothstep(25.0, 52.0, -p.y);
-	vec3 meadow = mix(vec3(0.064, 0.125, 0.099), vec3(0.222, 0.243, 0.104), basin);
-	vec3 heath = mix(vec3(0.072, 0.091, 0.128), vec3(0.153, 0.156, 0.204), basin);
-	float moor = smoothstep(44.0, 51.5, -p.y);
-	float veins = noise(p * vec2(0.27, 0.83) + vec2(brush * 0.7));
-	vec3 silver = mix(vec3(0.073, 0.088, 0.151), vec3(0.155, 0.187, 0.221), veins);
-	vec3 soil = mix(mix(meadow, heath, north * 0.92), silver, moor * 0.78);
-	soil *= 0.68 + 0.52 * brush + 0.13 * grain;
+	// Layered directional gouache brushwork (two crossed stroke angles + subtle canvas tooth).
+	vec2 p_rot = vec2(p.x * 0.82 - p.y * 0.57, p.x * 0.57 + p.y * 0.82);
+	float basin = noise(p * 0.125);
+	float dapple = noise(p * 0.30 + vec2(basin * 1.2, -basin * 0.7));
+	float stroke_a = noise(p_rot * vec2(2.4, 0.85));
+	float stroke_b = noise(p * vec2(0.95, 2.85) + vec2(stroke_a * 0.42));
+	float brush = mix(stroke_a, stroke_b, 0.46);
+	float grain = noise(p * 11.0 + vec2(stroke_b * 0.9));
+
+	float north = smoothstep(23.0, 51.0, -p.y);
+	float moor = smoothstep(43.0, 51.5, -p.y);
+	float veins = noise(p * vec2(0.27, 0.83) + vec2(brush * 0.75));
+
+	// Lush Carpathian meadow: mossy emerald hollows to warm sunlit olive-gold swells.
+	vec3 meadow_deep = vec3(0.088, 0.156, 0.114);
+	vec3 meadow_warm = vec3(0.238, 0.264, 0.122);
+	vec3 meadow_gold = vec3(0.305, 0.276, 0.140);
+	vec3 meadow = mix(meadow_deep, meadow_warm, smoothstep(0.16, 0.84, basin));
+	meadow = mix(meadow, meadow_gold, smoothstep(0.52, 0.88, dapple) * 0.42);
+
+	// Cool readable northern heath and silvered moor beyond the bronze gate.
+	vec3 heath = mix(vec3(0.102, 0.124, 0.180), vec3(0.198, 0.204, 0.272), basin);
+	vec3 silver = mix(vec3(0.106, 0.128, 0.205), vec3(0.212, 0.242, 0.292), veins);
+	vec3 soil = mix(mix(meadow, heath, north * 0.88), silver, moor * 0.78);
+
+	float dab = smoothstep(0.18, 0.84, brush);
+	soil *= 0.82 + 0.25 * dab + 0.08 * (grain - 0.5);
+
+	// Earthy ochre-umber village roads with worn wheel ruts and soft mossy verges.
 	vec2 path = texture(routes, (p - vec2(-33.0, -62.0)) / vec2(66.0, 76.0)).rg;
-	float edge = smoothstep(0.04, 0.63, path.r + (brush - 0.5) * 0.29);
-	float rut = (1.0 - smoothstep(0.035, 0.13, abs(path.g - 0.47))) * 0.18;
-	vec3 clay = mix(vec3(0.294, 0.203, 0.132), vec3(0.205, 0.189, 0.191), north);
-	clay = mix(clay, vec3(0.167, 0.165, 0.201) + vec3(0.046, 0.046, 0.050) * veins, moor * 0.64);
-	clay *= 0.77 + 0.35 * brush + 0.11 * grain - rut;
-	float gravel = smoothstep(0.69, 0.86, grain) * smoothstep(0.42, 0.69, brush);
-	clay += gravel * vec3(0.063, 0.052, 0.034);
+	float edge = smoothstep(0.05, 0.62, path.r + (brush - 0.5) * 0.26);
+	float verge = smoothstep(0.02, 0.28, path.r) * (1.0 - edge);
+	soil = mix(soil, soil * vec3(1.09, 1.05, 0.93), verge * 0.42);
+
+	float rut = (1.0 - smoothstep(0.032, 0.135, abs(path.g - 0.47))) * 0.19;
+	float crown = (1.0 - smoothstep(0.0, 0.38, path.g)) * 0.08;
+	vec3 clay_south = mix(vec3(0.270, 0.205, 0.148), vec3(0.335, 0.260, 0.188), dab);
+	vec3 clay_north = mix(vec3(0.205, 0.196, 0.228), vec3(0.258, 0.245, 0.265), dab);
+	vec3 clay = mix(clay_south, clay_north, north);
+	clay = mix(clay, vec3(0.185, 0.192, 0.242) + vec3(0.048, 0.048, 0.056) * veins, moor * 0.64);
+	clay *= (0.88 + 0.14 * stroke_b + 0.07 * grain + crown - rut);
+
+	float gravel = smoothstep(0.72, 0.90, grain) * smoothstep(0.45, 0.78, brush);
+	clay += gravel * vec3(0.034, 0.029, 0.022);
+
+	// Investigation wagon wheel tracks painted directly into the road.
 	vec2 trail = p - clue_ruts;
 	float cut = abs(abs(trail.x + 0.63 - trail.y * 0.081 + (brush - 0.5) * 0.069) - 0.43);
 	float visible = 1.0 - smoothstep(2.4, 4.1, abs(trail.y));
 	float gouge = (1.0 - smoothstep(0.067, 0.151, cut)) * visible;
 	float lip = (1.0 - smoothstep(0.035, 0.071, abs(cut - 0.154))) * visible;
-	clay = mix(clay, clay * 0.40, gouge);
-	clay += vec3(0.084, 0.057, 0.034) * lip;
-	ALBEDO = mix(soil, clay, edge) * (0.60 + 0.40 * smoothstep(-0.74, 0.0, world.y));
-	ROUGHNESS = 1.0;
+	clay = mix(clay, clay * 0.38, gouge);
+	clay += vec3(0.085, 0.060, 0.038) * lip;
+
+	// Damp darkened silt & moss along the cut brook banks.
+	float bank_wet = 1.0 - smoothstep(-0.68, -0.02, world.y);
+	vec3 base_col = mix(soil, clay, edge);
+	base_col = mix(base_col, base_col * vec3(0.58, 0.65, 0.72), bank_wet * 0.62);
+
+	ALBEDO = base_col;
+	ROUGHNESS = mix(0.96, 0.44, bank_wet * 0.6);
+	f_stroke = brush - 0.5;
+}
+
+void light() {
+	float ndl = dot(NORMAL, LIGHT);
+	float wrap = clamp((ndl + 0.26) / 1.26, 0.0, 1.0);
+	float painterly = mix(wrap, smoothstep(0.06, 0.88, wrap + f_stroke * 0.07), 0.38);
+	float lit = painterly * ATTENUATION;
+	// Cool twilight blue-violet fill inside cast shadows so terrain stays airy and legible.
+	vec3 cool_shadow = vec3(0.18, 0.21, 0.34) * (1.0 - ATTENUATION) * max(ndl, 0.0) * 0.38;
+	DIFFUSE_LIGHT += ALBEDO * (LIGHT_COLOR * lit * 0.88 + cool_shadow);
 }

@@ -1,9 +1,15 @@
 extends Node3D
 
 # Village folk built from shared low-poly parts. Faces +Z, origin on the ground.
-# Usage: add_child(folk); folk.build('toader'); folk.react(true/false).
+# Usage: add_child(folk); folk.build('toader'); folk.react(true/false); folk.speak(true/false).
 
 const LOOKS := {
+	'hamlet': {'height':1.71,'skin':'dca97d','shirt':'f3dbb9','stitch':'ae472a','stitch2':'385558','vest':'ac522b','trim':'ecbb79',
+		'legs':'653129','belt':'674039','hat':'marama','hat_color':'daa453','hair':'624931','beard':'none','prop':'basket','skirt':true,'apron':'34494b','skirt_color':'903d2b','braid':true},
+	'market': {'height':1.79,'skin':'b97c51','shirt':'f2e7cb','stitch':'2d716c','stitch2':'d79045','vest':'258389','trim':'fad086',
+		'legs':'414154','belt':'973e29','hat':'palarie','hat_color':'412e2b','hair':'573522','beard':'goatee','prop':'scroll','bulk':1.13},
+	'bailey': {'height':1.9,'skin':'bf815e','shirt':'dfcea8','stitch':'694446','stitch2':'ba874a','vest':'414160','trim':'bfb9ab',
+		'legs':'312a35','belt':'814535','hat':'helm','hat_color':'736b67','hair':'44291d','beard':'full','prop':'spear','cloak':'454164','bulk':1.08},
 	'toader': {'height': 1.84, 'skin': 'd9a27e', 'shirt': 'f3ead6', 'stitch': 'a3172b', 'stitch2': '1d1a24', 'vest': '4a2f22', 'trim': 'e9dcc0',
 		'legs': 'ece2cb', 'belt': '8e1e26', 'hat': 'caciula', 'hat_color': '24201f', 'hair': 'e6e2d9', 'beard': 'long', 'prop': 'staff', 'coat': true, 'stoop': .12},
 	'forge': {'height': 1.94, 'skin': 'b97a55', 'shirt': 'd9cdb4', 'stitch': '7d1b1b', 'stitch2': '2a2422', 'vest': '5b3a22', 'trim': '3b261a',
@@ -22,6 +28,11 @@ const LOOKS := {
 		'legs':'c3b399', 'belt':'844238', 'hat':'none', 'hair':'814734', 'beard':'none', 'prop':'none', 'bulk':.9},
 	'costea': {'height':1.87, 'skin':'bd825f', 'shirt':'635456', 'stitch':'aa482b', 'stitch2':'bea27a', 'vest':'362c37', 'trim':'bc8141',
 		'legs':'352934', 'belt':'772e32', 'hat':'hood', 'hat_color':'68616a', 'hair':'291f23', 'beard':'goatee', 'prop':'scroll', 'cloak':'514f5d', 'coat':true, 'fur':'57464b'},
+	'scribe': {'height':1.73, 'skin':'e2b189', 'shirt':'d8e6e3', 'stitch':'49738b', 'stitch2':'28364f', 'vest':'445775', 'trim':'a5bcb1',
+		'legs':'5b626e', 'belt':'34475c', 'hat':'none', 'hair':'754b35', 'beard':'none', 'prop':'scroll', 'bulk':.86, 'iris':'546d62'},
+	'steward': {'height':1.92, 'skin':'c69172', 'shirt':'e9d8b8', 'stitch':'a57c49', 'stitch2':'59364c', 'vest':'38304f', 'trim':'d9b477',
+		'legs':'332939', 'belt':'755263', 'hat':'boyar', 'hat_color':'3c2b3c', 'hair':'beb5a4', 'beard':'long', 'prop':'scroll',
+		'coat':true, 'fur':'786356', 'bulk':1.11, 'iris':'5e6267'},
 	'child': {'height': 1.22, 'skin': 'efc29d', 'shirt': 'fbf6ea', 'stitch': 'e1343e', 'stitch2': '2a63b8', 'vest': 'c63a2b', 'trim': 'f6d65a',
 		'legs': 'f1e9d8', 'belt': 'e1343e', 'hat': 'none', 'hair': 'b77834', 'beard': 'none', 'prop': 'none', 'kid': true, 'bulk': .92},
 	'mill': {'height': 1.74, 'skin': 'd99670', 'shirt': 'f3e4bf', 'stitch': 'a63d33', 'stitch2': '34606a', 'vest': '784233', 'trim': 'e0af69',
@@ -54,6 +65,20 @@ var prop := Node3D.new()
 var tail: Node3D
 var prop_detail: Node3D
 var eyes: Array[Node3D] = []
+var pupils: Array[Node3D] = []
+var brows: Array[MeshInstance3D] = []
+var mouth: Node3D
+var opening: MeshInstance3D
+var lower_lip: MeshInstance3D
+var teeth: MeshInstance3D
+var beard_jaw: MeshInstance3D
+var beard_y := 0.0
+var speaking := false
+var voice := 0.0
+var phrase_clock := 0.0
+var gaze := Vector2.ZERO
+var gaze_target := Vector2.ZERO
+var next_glance := 0.0
 var near := false
 var warmth := 0.0
 var clock := 0.0
@@ -90,9 +115,13 @@ func react(is_near: bool) -> void:
 	if is_near and not near: greet = 1.0
 	near = is_near
 
+func speak(on: bool) -> void:
+	if on and not speaking: phrase_clock = 0.0
+	speaking = on
+
 func _stance_height() -> float:
 	if look.get('kid', false): return .55
-	return .88 if id in ['mill', 'spring', 'shrine', 'watch'] else .93
+	return .88 if id in ['mill', 'spring', 'shrine', 'watch', 'scribe', 'steward'] else .93
 
 # ---------- anatomy ----------
 
@@ -211,36 +240,35 @@ func _head(kid: bool) -> void:
 		eyes.append(eye)
 		_part(eye,'ball',Vector3.ZERO,Vector3(.040,.024,.016),_shade(look.skin,.57))
 		_part(eye,'ball',Vector3(0,0,.005),Vector3(.033,.016,.013),'f1dfca')
-		_part(eye,'ball',Vector3(-side*.001,0,.011),Vector3(.014,.017,.007),look.get('iris','4b352d'))
-		_part(eye,'ball',Vector3(-.002,.0005,.014),Vector3(.007,.012,.004),'211b23')
-		_part(eye,'ball',Vector3(-.005,.004,.0155),Vector3(.005,.005,.003),'fff1cc',true)
+		var iris := Node3D.new()
+		eye.add_child(iris)
+		pupils.append(iris)
+		_part(iris,'ball',Vector3(-side*.001,0,.011),Vector3(.014,.017,.007),look.get('iris','4b352d'))
+		_part(iris,'ball',Vector3(-.002,.0005,.014),Vector3(.007,.012,.004),'211b23')
+		_part(iris,'ball',Vector3(-.005,.004,.0155),Vector3(.005,.005,.003),'fff1cc',true)
 		var brow := .13 if id in ['mill','shrine'] else -.20
-		_part(head,'ball',Vector3(side*.045,.155,r*.94),Vector3(.047,.012,.022),look.hair,false,Vector3(0,side*.18,brow*side))
+		brows.append(_part(head,'ball',Vector3(side*.045,.155,r*.94),Vector3(.047,.012,.022),look.hair,false,Vector3(0,side*.18,brow*side)))
 		_part(head,'ball',Vector3(side*r*.98,.1,0),Vector3(.03,.05,.04),look.skin)
 		if kid or id in ['ilinca','mill','shrine']:
 			_part(head,'ball',Vector3(side*.063,.081,r*.845),Vector3(.038,.023,.013),_shade(look.skin,.85),true)
-	if look.beard in ['none','goatee']:
-		var lip: String = look.get('lip',_shade(look.skin,.62))
-		_part(head,'ball',Vector3(0,.047,r*.981),Vector3(.057,.010,.013),lip)
-		if id in ['mill','shrine']:
-			for side in [-1,1]:
-				_part(head,'ball',Vector3(side*.024,.050,r*.971),Vector3(.021,.009,.012),lip,false,Vector3(0,0,side*.29))
+	_mouth(r)
 	_part(head,'ball',Vector3(0,.174,-.030),Vector3(r*2.08,r*1.48,r*2.07),look.hair)
 	match look.beard:
 		'goatee':
 			for side in [-1,1]:
 				_part(head,'ball',Vector3(side*.066,.037,.087),Vector3(.06,.099,.053),look.hair,false,Vector3(0,0,side*-.3))
-			_part(head,'cone',Vector3(.005,-.059,.11),Vector3(.104,.154,.088),look.hair,false,Vector3(.13,0,PI),.12)
+			beard_jaw = _part(head,'cone',Vector3(.005,-.059,.11),Vector3(.104,.154,.088),look.hair,false,Vector3(.13,0,PI),.12)
 			_part(head,'ball',Vector3(.003,-.012,.133),Vector3(.048,.080,.026),'e4d7bf')
 		'long':
-			_part(head, 'cone', Vector3(0, -.06, r * .62), Vector3(.2, .3, .12), look.hair, false, Vector3(.25 + PI, 0, 0))
+			beard_jaw = _part(head, 'cone', Vector3(0, -.06, r * .62), Vector3(.2, .3, .12), look.hair, false, Vector3(.25 + PI, 0, 0))
 			_part(head, 'box', Vector3(0, .045, r * 1.02), Vector3(.12, .03, .03), look.hair)
 		'full':
-			_part(head, 'ball', Vector3(0, .01, r * .6), Vector3(.22, .2, .14), look.hair)
+			beard_jaw = _part(head, 'ball', Vector3(0, .01, r * .6), Vector3(.22, .2, .14), look.hair)
 			_part(head, 'box', Vector3(0, .05, r * 1.0), Vector3(.13, .035, .03), look.hair)
 		'mustache':
 			for side in [-1, 1]:
 				_part(head, 'cyl', Vector3(side * .045, .05, r * .95), Vector3(.025, .09, .025), look.hair, false, Vector3(0, 0, side * 1.1))
+	if beard_jaw: beard_y = beard_jaw.position.y
 	if look.get('braid', false):
 		for i in 6:
 			_part(head, 'ball', Vector3(0, .05 - i * .07, -r - .02 - i * .005), Vector3(.06, .08, .05), look.hair)
@@ -303,6 +331,24 @@ func _head(kid: bool) -> void:
 			for i in 7:
 				var a := -1.4 + i * .47
 				_part(head, 'ball', Vector3(sin(a) * .125, .23 + (i % 2) * .015, cos(a) * .125), Vector3(.055, .05, .055), look.hat_color if i % 2 else 'f9f2e6', true)
+
+func _mouth(r: float) -> void:
+	mouth = Node3D.new()
+	head.add_child(mouth)
+	mouth.position = Vector3(0,.047,r*.987)
+	match look.beard:
+		'long': mouth.position = Vector3(0,.035,.153)
+		'full': mouth.position = Vector3(0,.032,.138)
+		'mustache': mouth.position.y = .028
+	var lip: String = look.get('lip',_shade(look.skin,.75))
+	if look.beard in ['long','full']: lip = _shade(look.hair,.86)
+	opening = _part(mouth,'ball',Vector3.ZERO,Vector3(.049,.009,.012),'42252a')
+	lower_lip = _part(mouth,'ball',Vector3(0,-.005,.003),Vector3(.044,.007,.010),lip)
+	teeth = _part(mouth,'box',Vector3(0,.002,.006),Vector3(.026,.005,.002),'e2c9ac',true)
+	teeth.hide()
+	if id in ['mill','shrine','ilinca','child']:
+		for side in [-1,1]:
+			_part(mouth,'ball',Vector3(side*.023,.001,0),Vector3(.018,.007,.010),lip,false,Vector3(0,0,side*.29))
 
 func _arms(bulk: float, kid: bool) -> void:
 	var h := .42 if kid else .6
@@ -440,8 +486,7 @@ func _process(dt: float) -> void:
 	torso.rotation = Vector3(stoop * (1.0 - w * .5) + breath * .01, sin(clock * .7) * .05, sin(clock * 1.05) * .02)
 	head.rotation = Vector3(-w * .12 + sin(clock * .6) * .03, sin(clock * .45 + 1.0) * .35 * (1.0 - w), sin(clock * .8) * .04)
 	hips.position.y = _stance_height() - absf(sin(clock * 1.4)) * .004
-	var blink := absf(fposmod(clock+.38*sin(clock*.75),4.3)-.12)
-	for eye in eyes: eye.scale.y = lerpf(.12,1.0,smoothstep(.018,.086,blink))
+	var stress := _face_motion(dt)
 	if tail: tail.rotation.x = .12 + sin(clock * 1.7) * .05 + w * .06
 	var la := Vector3(0, 0, -.08)
 	var ra := Vector3(0, 0, .08)
@@ -470,8 +515,14 @@ func _process(dt: float) -> void:
 			la = Vector3(-g * 1.0 - 2.6 * w, 0, -.2 - .6 * w)
 			le = -.3 - .5 * w + wave * .5
 			head.rotation.z += sin(clock * 2.0) * .06 * w
-		'manor':
-			# proud, scroll in hand, places hand on chest and bows when greeted
+		'scribe':
+			ra = Vector3(-.43-.39*g-.14*w,0,.14)
+			re = -.91-.39*g
+			la = Vector3(-.41-.34*w,0,.13)
+			le = -.71
+			head.rotation.x += .23*g*(1.0-w)
+		'manor','steward':
+			# Proud, scroll in hand, places hand on chest and bows when greeted.
 			torso.rotation.x += -.06 + .28 * sin(greet * PI)
 			head.rotation.x += -.1
 			ra = Vector3(-.6 - g * .5, 0, .1)
@@ -543,6 +594,15 @@ func _process(dt: float) -> void:
 			re = -.3 - 1.4 * maxf(g, w) + sin(clock * 9.0) * .15 * g
 			la = Vector3(.1, 0, -.1)
 			torso.rotation.x += .14 * sin(greet * PI)
+	if voice > .001:
+		# Gesture with the free hand, without disturbing the prop grip or feet.
+		var lift := .39 if id in ['fort','manor','watch','toader'] else .64
+		var inward := .17 if id in ['fort','manor','watch'] else -.14
+		la = la.lerp(Vector3(-.39-lift*stress,-.14*stress,inward),voice*.88)
+		le = lerpf(le,-.73-.43*stress,voice*.88)
+		head.rotation.x += voice*(.051*sin(phrase_clock*3.2)-.09*stress)
+		head.rotation.z += .053*voice*sin(phrase_clock*2.7)
+		torso.rotation.y += voice*.042*sin(phrase_clock*2.4)
 	arms[0].rotation = la
 	arms[1].rotation = ra
 	elbows[0].rotation.x = le
@@ -553,6 +613,40 @@ func _process(dt: float) -> void:
 	if not look.get('skirt', false):
 		legs[0].rotation.x = sin(clock * 1.4) * .02
 		legs[1].rotation.x = -sin(clock * 1.4) * .02
+
+func _face_motion(dt: float) -> float:
+	voice = move_toward(voice,1.0 if speaking else 0.0,dt*(6.8 if speaking else 5.2))
+	if voice > 0.0: phrase_clock += dt*(1.17 if id in ['luca','ilinca','child'] else 1.0)
+	var t := phrase_clock
+	# Vary the vowel shape, and leave brief gaps between clusters of syllables.
+	var phrase := smoothstep(-.44,.24,sin(t*4.1+.63)+.33*sin(t*8.6))
+	var vowels := pow(.5+.5*sin(t*23.4+1.26*sin(t*8.2)),1.4)
+	var open_amount := voice*phrase*vowels
+	var shape := .5+.5*sin(t*10.0+.45)
+	opening.scale.x = .049 + open_amount*lerpf(-.016,.005,shape)
+	opening.scale.y = .008+open_amount*.032
+	opening.position.y = -open_amount*.007
+	lower_lip.position.y = -.005-open_amount*.019
+	lower_lip.position.z = .003-open_amount*(.007 if look.beard == 'long' else .002)
+	lower_lip.scale.x = opening.scale.x*.88
+	teeth.visible = open_amount > .25
+	if beard_jaw: beard_jaw.position.y = beard_y-open_amount*.011
+	var brow_stress := phrase*(.62+.38*sin(t*6.7))*voice
+	var blink_phase := absf(fposmod(clock+.38*sin(clock*.75),4.3)-.12)
+	var blink := 1.0-smoothstep(.016,.09,blink_phase)
+	next_glance -= dt
+	if next_glance <= 0.0:
+		next_glance = 1.3+.74*(.5+.5*sin(clock*1.91))
+		gaze_target = Vector2(sin(clock*1.53),sin(clock*.91+.5)*.49)
+	gaze = gaze.lerp(gaze_target*(1.0-maxf(warmth*.71,voice*.80)),1.0-exp(-dt*13.0))
+	var resting_angle := .13 if id in ['mill','shrine'] else -.20
+	for i in eyes.size():
+		var side := float(i*2-1)
+		eyes[i].scale.y = lerpf(1.0+.12*brow_stress,.10,blink)
+		pupils[i].position = Vector3(gaze.x*.005,gaze.y*.004,0)
+		brows[i].position.y = .155+brow_stress*(.008+.003*side*sin(t*3.6))-.003*blink
+		brows[i].rotation.z = side*(resting_angle+.25*brow_stress)+gaze.x*.074
+	return phrase*(.48+.52*sin(t*5.4)*sin(t*5.4))
 
 # ---------- shared geometry ----------
 

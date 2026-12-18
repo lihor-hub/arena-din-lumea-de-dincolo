@@ -1,6 +1,6 @@
 # Arena din Lumea de Dincolo — Jurământul celor Trei Clopote
 
-Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ziua de Sânziene. Clopotul a amuțit, iar Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 20 de locuri de cercetat și șase dueluri. Pe urmele omului cu glugă cenușie vei trece pe la moară, izvor, troiță și turn. Cele patru fire noi adaugă 20 de pași poveștii, printre care patru ghicitori, patru probe de memorie și patru hotărâri care se adaugă celor trei din povestea de bază.
+Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ziua de Sânziene. Clopotul a amuțit, iar Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 23 de locuri pe hartă, trei case de cercetat și șase dueluri. Pe urmele omului cu glugă cenușie vei trece pe la moară, izvor, troiță și turn. Cele patru fire noi adaugă 20 de pași poveștii, printre care patru ghicitori, patru probe de memorie și patru hotărâri care se adaugă celor trei din povestea de bază.
 
 ## Pornire
 
@@ -26,7 +26,13 @@ Alege numele, meșteșugul, culoarea straielor, părul și tenul. Numai meșteș
 | E / Enter | Vorbește, cercetează sau continuă. Alege răspunsul cu 1 ori 2 sau prin clic. |
 | M / J | Harta ilustrată / jurnalul. Alege o destinație pe hartă sau în legendă (clic ori Tab și Enter). Eroul merge pe jos; poți roti camera și pe drum. |
 | I / F | Echipament și straie / cumpărături lângă fierărie. |
+| T | Intră la jude, la fierărie sau la conac. Tot cu T ieși din casă. |
+| 1–3 în casă | Mergi la un obiect. Apasă E sau fă clic pe butonul de jos pentru a-l cerceta. |
 | Esc / F2 | Pauză sau înapoi / oprește sau pornește sunetul. |
+
+**Răbojul rindeluit** este o poveste opțională, disponibilă și în salvările vechi. Conacul pretinde doisprezece saci de grâu, dar satul numără opt. Poți cerceta cele trei case în orice ordine. În jurnal (J), în dreapta, găsești indiciile strânse. Întoarce-te la masa judelui pentru a-l întreba pe Grigore. Dacă închizi jocul în casă, la reluare vei fi afară, cu indiciile păstrate.
+
+**Straie noi.** Vizitează Cătunul țesătoarelor, Ulița târgului și Curtea străjerilor. Vorbește cu oamenii de acolo pentru a primi trei vopsele: Aramă, Peruzea și Amurg. Le poți refolosi gratuit în Echipament. Culoarea nu schimbă puterea eroului.
 
 **La probele de memorie**, urmărește semnele luminoase și ascultă. Când îți vine rândul, repetă șirul prin clic sau cu tastele 1–4. R repetă exemplul, H arată sau ascunde soluția. Nu ai limită de timp și poți juca fără sunet.
 
@@ -41,6 +47,9 @@ Camera se mută în lateral pentru a lăsa la vedere brațele, pașii și lamele
 | Enter / Spațiu | Acceptă provocarea. |
 | A / D sau ← / → | Retrage-te sau înaintează. |
 | J / K | Tăietură rapidă / lovitură grea, cu revenire mai lungă. |
+| W + J | Tăietură de sus. Mai lentă și mai puternică, cere mai mult suflu la parare. |
+| S + J | Tăietură de jos. Ajunge mai puțin departe, dar poate trece pe sub gardă. |
+| Ține A ori D și apasă Shift | Pas iute, cu direcție fixă. Costă 22 de puncte de suflu. Loviturile te pot opri. |
 | L ținută apăsată | Ridică sabia în gardă. O lovitură îți poate frânge garda dacă rămâi fără suflu. |
 | I | Cheltuiește mană pentru un scut magic care absoarbe 80% dintr-o lovitură. |
 | U, numai pentru Arcaș | Întinde arcul și trage o săgeată. Costă 26 de puncte de suflu. |
@@ -64,6 +73,9 @@ godot --headless --editor --import
 godot --headless -s tests/duel_test.gd
 godot --headless -s tests/test_dress.gd
 godot --headless -s folk/test_folk.gd
+godot --headless -s expression/test_expression.gd
+godot --headless -s tests/secrets_test.gd
+godot --headless -s tests/houses_test.gd
 for stil in 0 1 2; do godot --headless -s tests/campaign_test.gd -- "$stil"; done
 ```
 
@@ -85,6 +97,7 @@ Modelele `.glb`, panorama SVG și înregistrările WAV sunt incluse. Pentru rege
 ```sh
 python art/heads.py
 python art/costumes.py
+python art/rig.py
 python art/village.py
 python art/landmarks.py
 python art/dusk.py
@@ -92,6 +105,6 @@ python art/music.py
 python art/chimes.py
 ```
 
-Luptătorii folosesc încă piese rigide articulate prin cod, nu schelete cu deformarea continuă a pielii. Unitatea scenei este metrul. În arenă, +X este direcția de atac a eroului, +Y în sus și +Z spre cameră. Păstrează numele componentelor din `art/costumes.py` și verifică poziția vârfului după orice modificare a lamei. Contactele se calculează pe traiectoriile animate la 120 de pași pe secundă. Pânza și ceața sunt decorative.
+Corpul eroului folosește un schelet cu 13 oase și deformare prin ponderi, modelat în Blender. `rig.gd` urmărește pozițiile calculate pentru mers și duel. Capul, echipamentul, adversarii și sătenii păstrează componente articulate separat. Unitatea scenei este metrul. În arenă, +X este direcția de atac a eroului, +Y în sus și +Z spre cameră. Păstrează numele componentelor din `art/costumes.py` și verifică poziția vârfului după orice modificare a lamei. Contactele se calculează pe traiectoriile animate la 120 de pași pe secundă. Pânza și ceața sunt decorative.
 
 Muzica și efectele sunt sintetizate în `art/music.py`. Fontul Liberation Serif Bold este distribuit sub SIL Open Font License 1.1; vezi `fonts/LICENSE.txt`.

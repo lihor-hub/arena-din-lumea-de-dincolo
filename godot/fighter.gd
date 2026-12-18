@@ -12,12 +12,24 @@ const QUICK := 1
 const COMMITTED := 2
 const WARD := 3
 const SHOT := 6
+const HIGH := 7
+const LOW := 8
+const STEP := 9
+const STEP_COST := 22.0
+const STEP_TRAVEL := .25
+const STEP_RECOVERY := .18
+const STEP_SPEED := 5.1
 const DRAW_TIME := .44
 const BOW_RECOVERY := .30
 const BOW_COOLDOWN := 1.60
 const BOW_COST := 26.0
 # wind-up, live edge, recovery (seconds)
-const TIMING := [Vector3.ZERO, Vector3(.20,.145,.38), Vector3(.51,.21,.76)]
+const TIMING := {
+	QUICK: Vector3(.20,.145,.38),
+	COMMITTED: Vector3(.51,.21,.76),
+	HIGH: Vector3(.34,.17,.48),
+	LOW: Vector3(.15,.14,.34),
+}
 const EXHAUSTED_UNTIL := 28.0
 const STUN_TIME := .32
 const BREAK_TIME := .64
@@ -41,6 +53,7 @@ var stamina_rate := 30.0
 var mana_rate := 4.0
 var walk_speed := 2.18
 var wind_scale := 1.0
+var wind_raise := 1.0
 var recovery_scale := 1.0
 var damage := Vector2i(21, 38)
 var strike_cost := Vector2(17, 33)
@@ -52,6 +65,7 @@ var bow_cooldown := 0.0
 var state := 'ready'
 var clock := 0.0
 var attack := 0
+var step_direction := 0.0
 var spent := false
 var travel := 0.0
 var previous_x := 0.0
@@ -145,6 +159,7 @@ func reset(at_x: float) -> void:
 	state = 'ready'
 	clock = 0.0
 	attack = 0
+	step_direction = 0.0
 	spent = false
 	speed = 0.0
 	travel = 0.0
@@ -209,14 +224,45 @@ func begin(next: String) -> void:
 	state = next
 	clock = 0
 
+static func is_cut(kind: int) -> bool:
+	return TIMING.has(kind)
+
+func cut_cost(kind: int) -> float:
+	match kind:
+		COMMITTED: return strike_cost.y
+		HIGH: return strike_cost.x+7.0
+		LOW: return strike_cost.x-3.0
+		_: return strike_cost.x
+
+func cut_damage() -> int:
+	match attack:
+		COMMITTED: return damage.y
+		HIGH: return damage.x+5
+		LOW: return damage.x-5
+		_: return damage.x
+
+func parry_cost() -> float:
+	match attack:
+		COMMITTED: return 35.0
+		HIGH: return 26.0
+		LOW: return 13.0
+		_: return 17.0
+
 func strike(kind: int) -> bool:
-	if not attacks_enabled or exhausted or kind not in [QUICK,COMMITTED]: return false
-	if stamina < strike_cost[kind-1]: return false
-	spend_stamina(strike_cost[kind-1])
+	if not attacks_enabled or exhausted or not is_cut(kind): return false
+	var cost := cut_cost(kind)
+	if stamina < cost: return false
+	spend_stamina(cost)
 	attack = kind
 	spent = false
 	begin('swing')
 	return true
+
+func _commit_step(direction: float) -> void:
+	if exhausted or stamina < STEP_COST or is_zero_approx(direction): return
+	spend_stamina(STEP_COST)
+	step_direction = signf(direction)
+	begin('step')
 
 func cast_ward() -> bool:
 	if not attacks_enabled or mana < ward_cost or ward_left > 0: return false
@@ -232,7 +278,7 @@ func spend_stamina(cost: float) -> void:
 	if stamina <= 0.0: exhausted = true
 
 func timing() -> Vector3:
-	var base: Vector3 = TIMING[attack]
+	var base: Vector3 = TIMING.get(attack,Vector3.ZERO)
 	return Vector3(base.x*wind_scale,base.y,base.z*recovery_scale)
 
 func live() -> bool:
@@ -257,6 +303,8 @@ func update(dt: float, move: float, command: int, defending: bool) -> void:
 			if clock >= PARRY_TIME: begin('ready')
 		'cast':
 			if clock >= CAST_TIME: begin('ready')
+		'step':
+			if clock >= STEP_TRAVEL+STEP_RECOVERY: begin('ready')
 		'draw':
 			if clock >= DRAW_TIME+BOW_RECOVERY: begin('ready')
 	bow_cooldown = maxf(0.0,bow_cooldown-dt)
@@ -281,8 +329,10 @@ func update(dt: float, move: float, command: int, defending: bool) -> void:
 				state = 'guard'
 				spend_stamina(12.0*dt)
 				if exhausted: begin('broken')
-			elif command in [QUICK,COMMITTED]:
+			elif is_cut(command):
 				strike(command)
+			elif command == STEP:
+				_commit_step(move)
 			elif command == SHOT and bow and attacks_enabled and not exhausted:
 				if bow_cooldown == 0.0 and stamina >= BOW_COST:
 					spend_stamina(BOW_COST)
@@ -291,8 +341,11 @@ func update(dt: float, move: float, command: int, defending: bool) -> void:
 	guard_lift = move_toward(guard_lift,1.0 if state == 'guard' else 0.0,dt*9)
 	var goal := move*walk_speed*(.72 if exhausted else 1.0)
 	if state == 'guard': goal *= .47
+	elif state == 'step':
+		var ramp := smoothstep(0.0,.07,clock)*(1.0-smoothstep(.14,STEP_TRAVEL,clock))
+		goal = STEP_SPEED*step_direction*ramp
 	elif state != 'ready': goal = 0.0
-	speed = move_toward(speed,goal,dt*21)
+	speed = move_toward(speed,goal,dt*(68.0 if state == 'step' else 21.0))
 	position.x = clampf(position.x+speed*dt,-ARENA_EDGE,ARENA_EDGE)
 
 func pose(dt: float) -> void:
@@ -310,18 +363,40 @@ func pose(dt: float) -> void:
 	var heavy := attack == COMMITTED
 	var t := timing()
 	if swing:
-		var wind := smoothstep(0.0,t.x,clock)
+		var wind := smoothstep(0.0,t.x*wind_raise,clock)
 		var slash := smoothstep(t.x,t.x+t.y,clock)
 		var reset := smoothstep(t.x+t.y+.08,t.x+t.y+t.z,clock)
-		var high := Vector3(.04,1.93,.145) if heavy else Vector3(.34,1.44,.145)
+		var load := Vector3(.04,1.93,.145) if heavy else Vector3(.34,1.44,.145)
 		var reach := Vector3(.95,1.34,.145) if heavy else Vector3(.846,1.24,.145)
 		var load_angle := 137.0 if heavy else 91.0
 		var end_angle := -49.0 if heavy else -17.0
-		hand = hand.lerp(high,wind).lerp(reach,slash).lerp(hand,reset)
+		var crouch := (.12 if heavy else .06)*slash
+		var brace := -.24*wind
+		if attack == HIGH:
+			load = Vector3(.16,1.80,.145)
+			reach = Vector3(.81,1.57,.145)
+			load_angle = 152.0
+			end_angle = -6.0
+			brace = -.30*wind
+			crouch = .045*slash
+		elif attack == LOW:
+			load = Vector3(.25,1.08,.145)
+			reach = Vector3(.52,.75,.145)
+			load_angle = -78.0
+			end_angle = -7.0
+			brace = .13*wind
+			crouch = .18*wind+.045*slash
+		hand = hand.lerp(load,wind).lerp(reach,slash).lerp(hand,reset)
 		angle = lerpf(lerpf(lerpf(angle,load_angle,wind),end_angle,slash),angle,reset)
-		lean += (-.24*wind+(.60 if heavy else .45)*slash)*(1-reset)
-		dip = (.12 if heavy else .06)*slash*(1-reset)
+		lean += (brace+(.60 if heavy else .45)*slash)*(1-reset)
+		dip = crouch*(1-reset)
 		stride = (.15 if heavy else .07)*slash*(1-reset)
+	elif state == 'step':
+		var push := smoothstep(0.0,.09,clock)*(1.0-smoothstep(.20,STEP_TRAVEL+STEP_RECOVERY,clock))
+		lean += .26*step_direction*facing*push
+		dip = .14*push
+		stride = .13*step_direction*facing*push
+		hand += Vector3(-.14,-.12,0)*push
 	elif state in ['stun','parried','broken']:
 		var recoil_time := STUN_TIME if state == 'stun' else (PARRY_TIME if state == 'parried' else BREAK_TIME)
 		var recoil := sin(PI*minf(clock/recoil_time,1))

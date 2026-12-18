@@ -4,6 +4,8 @@ const Journey = preload('res://journey.gd')
 const Tale = preload('res://tale.gd')
 const Threads = preload('res://threads.gd')
 const Atlas = preload('res://atlas.gd')
+const Secrets = preload('res://secrets.gd')
+const ROOMS := {'toader':'Casa judelui','forge':'Atelierul lui Manea','manor':'Sala boierească'}
 const Echoes = preload('res://echoes.gd')
 const Outfit = preload('res://outfit.gd')
 const Valley = preload('res://valley.gd')
@@ -12,6 +14,11 @@ const Duel = preload('res://duel.gd')
 const Sound = preload('res://soundscape.gd')
 const CLASSES := ['Mai multă viață și lovituri mai puternice.','Pași iuți, tăieturi ușoare și săgeți de la distanță (U).','Scut magic mai trainic și mană din belșug.']
 const BENEFITS := ['+5 la tăietură, +7 la lovitura grea','+12 viață și gardă mai rezistentă','+16 mană și scut mai ieftin']
+const DYERS := {
+	'hamlet':['Dochia, țesătoarea','În cătun vopsim lâna cu foi de ceapă. La umbră pare rugină, dar scoate-o în soare și lucește ca arama de pe turlă.'],
+	'market':['Sima, negustorul','Am adus vopseaua asta de la Dunăre, pe fundul unei lăzi cu sare. Îți las un dram, să porți cu tine culoarea apei.'],
+	'bailey':['Oprea, străjerul','La schimbul de seară, ne pierdem în umbra zidului. Straiele ni le vopsim cu boabe de soc. Ia și tu culoarea străjii.']
+}
 const GREETINGS := {
 	'mill':'Safta cerne făina. Pe lemnul zăgazului se mai văd trei dâre de cenușă.',
 	'spring':'Sub streașină atârnă un ulcior. Neagu îți arată unde izvorul se împarte în trei.',
@@ -54,6 +61,9 @@ var echoes: Echoes
 var drag_start := Vector2.ZERO
 var drag_button := 0
 var rotating := false
+var door_button:Button
+var inspect_button:Button
+var investigating:=''
 
 func _ready() -> void:
 	add_child(audio)
@@ -68,11 +78,12 @@ func _exit_tree() -> void:
 	if is_instance_valid(valley) and not valley.is_inside_tree(): valley.free()
 
 func _screen(next: String) -> void:
+	valley.conversation.finish(valley)
 	mode=next
 	drag_button=0
 	ui.visible=true
 	if next in ['title','create','inventory','duel']: audio.water(0)
-	valley.active=next=='walk'
+	valley.active=next in ['walk','room']
 	if not valley.active and next!='map': valley.route.clear()
 	choice_page=false
 	ui.clear()
@@ -168,6 +179,8 @@ func _walk(note: String='') -> void:
 	var from_map:=mode=='map'
 	_screen('walk')
 	ui.play_hud(story.task(),story.data.gold,_pause,_journal,_map)
+	door_button=ui.button('',22,124,345,_enter,true,43)
+	door_button.hide()
 	if not from_map: valley.set_task(story)
 	valley.marker.visible=valley.show_marker
 	valley.lens.current=true
@@ -175,11 +188,11 @@ func _walk(note: String='') -> void:
 	audio.score('night' if story.data.q in [15,16,17] else 'village')
 
 func _save() -> bool:
-	last_save=valley.hero.position
+	last_save=valley.outside_pose.origin if valley.room else valley.hero.position
 	if story.save(last_save,slot):
 		has_save=true
 		return true
-	if mode=='walk': ui.toast('Nu am putut salva. Verifică spațiul disponibil.')
+	if mode in ['walk','room']: ui.toast('Nu am putut salva. Verifică spațiul disponibil.')
 	return false
 
 func _process(dt:float) -> void:
@@ -187,7 +200,16 @@ func _process(dt:float) -> void:
 		var turn:=int(Input.is_key_pressed(KEY_C))-int(Input.is_key_pressed(KEY_Q))
 		var tilt:=int(Input.is_key_pressed(KEY_PAGEDOWN))-int(Input.is_key_pressed(KEY_PAGEUP))
 		if turn or tilt: valley.orbit(Vector2(turn,tilt*.55)*dt*2.35)
+	if mode=='room':
+		var item:=valley.nearby
+		inspect_button.disabled=item.is_empty()
+		inspect_button.text='E · '+Secrets.ROOMS[valley.room_id][item][0] if not item.is_empty() else '1 – 3 · Alege un obiect'
+		ui.age_toast(dt)
+		return
 	if mode!='walk': return
+	var door:=valley.entrance()
+	door_button.visible=not door.is_empty()
+	if door_button.visible: door_button.text='T   ·   Intră: '+ROOMS[door]
 	var p:=valley.hero.position
 	var water:=minf(p.distance_to(Journey.SITES.mill),p.distance_to(Journey.SITES.spring))
 	water=minf(water,minf(absf(p.z+7),p.distance_to(Journey.SITES.ford)))
@@ -209,6 +231,9 @@ func _interact() -> void:
 		_ending()
 	elif id==story.goal():
 		_dialogue(story.task())
+	elif DYERS.has(id):
+		var dye:int=Journey.DYES[id]
+		_dialogue({'speaker':DYERS[id][0],'words':DYERS[id][1],'dye':dye},false)
 	elif id=='forge':
 		_inventory(true)
 	else:
@@ -216,13 +241,22 @@ func _interact() -> void:
 
 func _dialogue(step:Dictionary, main:=true) -> void:
 	_screen('dialogue')
+	valley.conversation.begin(valley,step.speaker,valley.nearby)
+	if valley.conversation.actor:
+		ui.box(-8,-10,1296,44,Color('0e0a17'))
+		ui.box(-8,694,1296,40,Color('0e0a17'))
 	ui.box(143,389,994,294)
 	ui.text(step.speaker,181,405,884,48,32,ui.GOLD,true)
 	var words:String=step.words
 	if main and story.data.q==10 and not story.in_arc() and story.data.choices.get('9')==0:
 		words='Am primit și scrisoarea judelui. '+words
 	ui.text(words,181,457,915,131,22,ui.BONE,true)
-	if not main:
+	if step.has('dye'):
+		var learned:bool=bool(story.data.dyes & (1<<(step.dye-4)))
+		var action: String='Îmbracă' if learned else 'Primește și îmbracă'
+		ui.button(action+'   ·   '+Outfit.COLORS[step.dye],181,602,451,_learn_dye.bind(step.dye),true)
+		ui.button('Nu acum',642,602,450,_walk)
+	elif not main:
 		ui.button('Înapoi',181,602,911,_walk,true)
 	elif step.has('trial'):
 		ui.button('Începe proba   ·   Enter',181,602,911,_trial,true)
@@ -308,10 +342,20 @@ func _inventory(shop:=false) -> void:
 		button.add_theme_color_override('font_disabled_color',ui.FADED)
 		ui.text(BENEFITS[i],93,231+i*98,452,38,17,ui.FADED)
 	ui.button('Straie   ·   '+Outfit.COLORS[d.coat],91,483,456,_change_dye)
+	ui.text('Vopsele de descoperit: cătun, târg și curtea străjerilor.',91,535,460,38,15,ui.FADED)
 	ui.button('Înapoi în vale',91,579,456,_close_inventory,true)
 
+func _learn_dye(dye:int) -> void:
+	story.data.dyes |= 1<<(dye-4)
+	story.data.coat=dye
+	Outfit.dress(valley.hero.body,story.data)
+	_walk('Poți alege din nou culoarea în Echipament (I).')
+	_save()
+
 func _change_dye() -> void:
-	story.data.coat=(story.data.coat+1)%4
+	var next:int=(story.data.coat+1)%Outfit.COATS.size()
+	while next>=4 and not (story.data.dyes & (1<<(next-4))): next=(next+1)%Outfit.COATS.size()
+	story.data.coat=next
 	_refresh_gear()
 
 func _equip(i:int) -> void:
@@ -322,7 +366,7 @@ func _equip(i:int) -> void:
 func _refresh_gear() -> void:
 	Outfit.dress(valley.hero.body,story.data)
 	_inventory(forging)
-	if not story.save(saved_pose.origin,slot): ui.text('Nu am putut salva.',90,540,455,30,17,ui.GOLD)
+	if not story.save(saved_pose.origin,slot): ui.text('Nu am putut salva.',634,578,540,35,19,ui.GOLD,true,true)
 
 func _close_inventory() -> void:
 	valley.set_portrait(false)
@@ -330,6 +374,70 @@ func _close_inventory() -> void:
 	valley._update_camera(1)
 	_walk()
 	_save()
+
+func _enter() -> void:
+	var id:=valley.entrance()
+	if id.is_empty():
+		ui.toast('Caută intrarea la jude, la fierărie sau la conac.')
+		return
+	valley.enter(id)
+	audio.water(0)
+	audio.cue('step')
+	_room('Alege un obiect, apoi apasă E pentru a-l cerceta.')
+	_save()
+
+func _leave() -> void:
+	valley.leave(story)
+	_walk()
+	_save()
+
+func _room(note:='') -> void:
+	_screen('room')
+	ui.box(22,20,370,75)
+	ui.text(ROOMS[valley.room_id],43,29,333,34,25,ui.BONE,true)
+	ui.text('%s   ·   %d/3 indicii'%[Secrets.TITLE,story.data.secrets.get('clues',[]).size()],43,62,343,24,16,ui.GOLD)
+	ui.button('Jurnal   J',952,22,148,_journal)
+	ui.button('Ieși   T',1112,22,146,_leave)
+	for i in valley.objects.size():
+		var key:String=valley.objects.keys()[i]
+		var nameplate:String=Secrets.ROOMS[valley.room_id][key][0]
+		ui.button('%d   ·   %s'%[i+1,nameplate],22,110+i*48,259,_approach.bind(i),false,42).add_theme_font_size_override('font_size',18)
+	ui.box(22,639,1236,59,Color('121022df'))
+	inspect_button=ui.button('Cercetează   ·   E',33,646,336,_inspect,true,45)
+	inspect_button.add_theme_font_size_override('font_size',19)
+	ui.text('WASD · Mers        Mouse · Cameră        J · Jurnal        T · Ieși',380,644,851,48,19,ui.BONE,false,true)
+	ui.make_toast()
+	if not note.is_empty(): ui.toast(note)
+
+func _approach(index:int) -> void:
+	var id:String=valley.objects.keys()[index]
+	if valley.nearby==id: _inspect()
+	elif not valley.plot(valley.objects[id]): ui.toast('Apropie-te cu tastele de mers.')
+
+func _inspect() -> void:
+	investigating=valley.nearby
+	if investigating.is_empty():
+		ui.toast('Apropie-te de un obiect sau alege-l din listă.')
+		return
+	var step:=Secrets.inspect(valley.room_id,investigating,story.data.secrets)
+	_screen('inspect')
+	valley.conversation.begin(valley,step.speaker,valley.room_id)
+	ui.box(143,389,994,294)
+	ui.text(step.title+'    ·    '+step.speaker,181,405,910,48,28,ui.GOLD,true)
+	ui.text(step.words,181,457,915,131,22,ui.BONE,true)
+	choice_page=step.has('choices')
+	if choice_page:
+		for i in 2: ui.button(str(i+1)+'   '+step.choices[i],181+i*461,602,451,_record.bind(i),i==0)
+	else: ui.button('Continuă   ·   Enter',181,602,911,_record,true)
+
+func _record(answer:=-1) -> void:
+	var state:Dictionary=story.data.secrets
+	var solved:bool=state.get('solved',false)
+	var note:=Secrets.advance(valley.room_id,investigating,state,answer)
+	_room(note)
+	if not note.is_empty():
+		audio.cue('bell')
+		if _save() and not solved and state.solved: _inspect()
 
 func _journal() -> void:
 	_screen('journal')
@@ -346,8 +454,16 @@ func _journal() -> void:
 		var prior:Dictionary=Threads.ARCS[story.data.q][story.data.arc-1]
 		note=Threads.adapt(prior,story.data.decisions).words
 	ui.text(note,91,417,456,137,16,ui.FADED)
-	ui.button('Înapoi',91,580,211,_walk)
-	ui.button('Hartă',317,580,230,_map,true)
+	ui.box(617,42,606,396)
+	ui.text('Cercetare   ·   '+Secrets.TITLE,650,70,543,52,30,ui.GOLD,true)
+	var notes:=Secrets.journal(story.data.secrets)
+	if notes.is_empty(): notes='La conac se cer doisprezece saci de grâu. În sat se numără numai opt. Cine a greșit socoteala?'
+	ui.text(notes,650,128,535,203,19,ui.BONE)
+	ui.text('Apasă T lângă casa judelui, fierărie sau conac ca să intri. Cercetează obiectele cu E.',650,341,537,78,17,ui.AQUA)
+	if valley.room: ui.button('Înapoi',91,580,456,_room,true)
+	else:
+		ui.button('Înapoi',91,580,211,_walk)
+		ui.button('Hartă',317,580,230,_map,true)
 
 func _map() -> void:
 	_screen('map')
@@ -378,7 +494,7 @@ func _help() -> void:
 	return_to_title=mode=='title'
 	_screen('help')
 	ui.open_panel('Cum se joacă','Pe drum și în luptă')
-	ui.text('WASD sau săgeți: mergi. Shift: aleargă.\nTrage cu mouse-ul sau apasă Q / C și PgUp / PgDn pentru cameră. Rotița schimbă distanța. R: recentrează. V: ascunde interfața.\n\nClic pe drum: mergi acolo. Spațiu: urmează drumul spre țintă. E: vorbește sau cercetează.\nJ: jurnal. M: hartă. I: echipament. F: fierărie.\n\nÎn duel, apasă Enter, apoi A și D pentru pași. J: taie rapid. K: lovește greu. Ține L pentru gardă. I: scut magic. U: trage cu arcul (Arcaș). Retrage-te când rămâi fără suflu. Esc: pauză. F2: sunet.',91,174,457,380,18,ui.BONE)
+	ui.text('WASD, săgeți sau clic: mergi. Shift: aleargă. Spațiu: urmează ținta. E: vorbește sau cercetează. T: intră ori ieși. În casă, 1–3 te duc la obiecte.\n\nTrage cu mouse-ul pentru cameră. Rotiță: zoom. R: recentrează. V: ascunde interfața. J: jurnal. M: hartă. I: echipament. F: fierărie.\n\nÎn duel: Enter, apoi A / D pentru mers. Cu Shift faci un pas fulgerător. J: tăietură. W + J: de sus. S + J: de jos. K: lovitură grea. Ține L pentru gardă. I: scut magic. U: arc (Arcaș). Esc: pauză. F2: sunet.',91,174,457,380,18,ui.BONE)
 	ui.button('Înapoi',91,583,456,_title if return_to_title else _pause,true)
 
 func _ending() -> void:
@@ -387,7 +503,9 @@ func _ending() -> void:
 	ui.text('Jurământul celor Trei Clopote',220,140,843,72,46,ui.GOLD,true,true)
 	var end:=Tale.ending(story.data.choices)
 	if not story.data.decisions.is_empty(): end+='\n\n'+Threads.aftermath(story.data.decisions)
-	ui.text(end,229,210,822,254,21,ui.BONE,true,true)
+	var secret:=Secrets.ending(story.data.secrets)
+	if not secret.is_empty(): end+='\n'+secret
+	ui.text(end,229,210,822,263,19,ui.BONE,true,true)
 	ui.button('Rămâi în sat',247,490,378,_walk,true)
 	ui.button('Meniu principal',654,490,379,_title)
 
@@ -401,7 +519,7 @@ func _pause_duel() -> void:
 		ui.button('Reia duelul   ·   Esc',424,371,432,_pause_duel,true)
 
 func _can_orbit() -> bool:
-	return mode in ['walk','create','inventory','title']
+	return mode in ['walk','room','create','inventory','title']
 
 func _input(event:InputEvent) -> void:
 	# Capture a drag that began in the world even if it ends over a control.
@@ -412,7 +530,7 @@ func _input(event:InputEvent) -> void:
 			valley.orbit((event.position-drag_start)*Vector2(.007,.0038))
 		elif rotating: valley.orbit(event.relative*Vector2(.007,.0038))
 	elif event is InputEventMouseButton and event.button_index==drag_button and not event.pressed:
-		if not rotating and mode=='walk' and drag_button==MOUSE_BUTTON_LEFT: valley.click(event.position)
+		if not rotating and mode in ['walk','room'] and drag_button==MOUSE_BUTTON_LEFT: valley.click(event.position)
 		drag_button=0
 		get_viewport().set_input_as_handled()
 
@@ -445,8 +563,21 @@ func _unhandled_key_input(event:InputEvent) -> void:
 		elif key>=KEY_1 and key<=KEY_4: echoes.press(key-KEY_0)
 	elif mode=='duel':
 		if key==KEY_ESCAPE: _pause_duel()
+	elif mode=='room':
+		match key:
+			KEY_T,KEY_ESCAPE: _leave()
+			KEY_J: _journal()
+			KEY_1,KEY_2,KEY_3: _approach(key-KEY_1)
+			KEY_E,KEY_ENTER: _inspect()
+	elif mode=='inspect':
+		if key==KEY_ESCAPE and choice_page: _room()
+		elif not choice_page and key==KEY_ESCAPE: _record()
+		elif choice_page and key in [KEY_1,KEY_2]: _record(key-KEY_1)
+		elif not choice_page and key in [KEY_E,KEY_ENTER,KEY_KP_ENTER]: _record()
+	elif mode=='journal' and valley.room and key in [KEY_ESCAPE,KEY_J,KEY_ENTER]: _room()
 	elif mode=='walk':
 		match key:
+			KEY_T: _enter()
 			KEY_E,KEY_ENTER: _interact()
 			KEY_SPACE: _route(story.goal())
 			KEY_J: _journal()

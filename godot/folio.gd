@@ -118,15 +118,22 @@ func play_hud(task: Dictionary, gold: int, pause: Callable, journal: Callable, a
 	info=text('',542,25,237,50,18,BONE,true)
 	box(22,639,1236,59,Color('121022df'))
 	hint=text('',39,644,1202,48,19,BONE,false,true)
-	message=text('',226,569,828,51,21,GOLD,true,true)
-	message.add_theme_stylebox_override('normal',frame(Color('121022df'),Color('735041')))
-	message.hide()
+	make_toast()
 	stamina=ProgressBar.new()
 	stamina.show_percentage=false
 	stamina.add_theme_stylebox_override('background',frame(INK,Color('705436')))
 	stamina.add_theme_stylebox_override('fill',frame(Color('daa756'),GOLD))
 	put(stamina,531,624,218,8)
 	stamina.hide()
+
+func make_toast() -> void:
+	message=text('',226,569,828,51,21,GOLD,true,true)
+	message.add_theme_stylebox_override('normal',frame(Color('121022df'),Color('735041')))
+	message.hide()
+
+func age_toast(dt:float) -> void:
+	toast_left-=dt
+	if toast_left<=0: message.hide()
 
 func toast(value: String) -> void:
 	message.show()
@@ -140,8 +147,7 @@ func track(valley, place: String, near: String, dt:float) -> void:
 	info.text='%s  ·  %d m'%[place,roundi(direction.length())]
 	stamina.value=valley.sprint
 	stamina.visible=valley.sprint<99.9
-	toast_left-=dt
-	if toast_left<=0: message.hide()
+	age_toast(dt)
 	if not near.is_empty():
 		hint.text='E   •   %s          %s          J   •   Jurnal          M   •   Hartă'%[near,'F   •   Fierărie' if valley.nearby=='forge' else 'I   •   Echipament']
 	elif not valley.route.is_empty():

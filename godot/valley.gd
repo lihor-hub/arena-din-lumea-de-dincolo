@@ -1,6 +1,8 @@
 extends Node3D
 
 const Journey = preload('res://journey.gd')
+const Interior = preload('res://interior.gd')
+const Conversation = preload('res://conversation.gd')
 const Traveler = preload('res://traveler.gd')
 const Folk = preload('res://folk.gd')
 const Landscape = preload('res://landscape.gd')
@@ -39,10 +41,21 @@ var show_marker := false
 var guardian: Fighter
 var current_boss := -1
 var destination := Vector3.ZERO
+var conversation:=Conversation.new()
+var room: Interior
+var room_id:=''
+var objects:Dictionary
+var residents:Dictionary={}
+var doors:Dictionary
+var outside_pose:Transform3D
+var outside_view:Vector3
+var indoor_trail:=AStarGrid2D.new()
 
 func build(journey: Journey) -> void:
 	add_child(ground)
 	ground.build(Journey.SITES)
+	preload('res://painter.gd').apply(ground)
+	doors=ground.doors()
 	add_child(hero)
 	hero.build(journey.data)
 	add_child(lens)
@@ -50,7 +63,7 @@ func build(journey: Journey) -> void:
 	lens.near=.08
 	lens.far=195
 	lens.current=true
-	for id in ['toader','forge','manor','fort','ilinca','mill','spring','shrine','watch']:
+	for id in ['toader','forge','manor','fort','ilinca','mill','spring','shrine','watch','hamlet','market','bailey']:
 		_add_person(id,Journey.SITES[id]+Vector3(0,0,-.7))
 	_add_person('luca',Journey.SITES.forge+Vector3(-1.25,0,-.35))
 	_add_person('villager',Vector3(-2.2,0,6.6))
@@ -115,6 +128,72 @@ func set_task(journey: Journey) -> void:
 	face_route=false
 	_navigate(false)
 
+func entrance() -> String:
+	if room: return ''
+	if doors.has(nearby): return nearby
+	for id in doors:
+		if hero.position.distance_to(doors[id])<2.1: return id
+	return ''
+
+func enter(id:String) -> void:
+	outside_pose=hero.transform
+	outside_view=Vector3(yaw,pitch,zoom)
+	room_id=id
+	room=Interior.new()
+	add_child(room)
+	room.build(id)
+	objects=room.points()
+	match id:
+		'toader':
+			_host('Judele Toader','toader',Vector3(1.95,0,-3.6))
+			_host('Grigore, grămăticul','scribe',Vector3(-1.6,0,-4.31))
+		'forge': _host('Fierarul Manea','forge',Vector3(-.64,0,-2.16))
+		'manor':
+			_host('Boierul Radu','manor',Vector3(1.45,0,-3.25))
+			_host('Logofătul conacului','steward',Vector3(-2.2,0,-1.62))
+	ground.hide()
+	for person in villagers.values(): person.hide()
+	if guardian: guardian.hide()
+	marker.hide()
+	route.clear()
+	face_route=false
+	hero.position=Vector3(0,0,3)
+	hero.rotation.y=PI/2
+	yaw=0
+	pitch=.28
+	zoom=3.65
+	indoor_trail.region=Rect2i(-20,-24,41,44)
+	indoor_trail.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	indoor_trail.update()
+	for x in range(-20,21):
+		for z in range(-24,20):
+			indoor_trail.set_point_solid(Vector2i(x,z),not room.can_stand(Vector3(x*.25,0,z*.25)))
+	_navigate(false)
+	_update_camera(1)
+
+func _host(speaker:String,id:String,p:Vector3) -> void:
+	var person:=Folk.new()
+	room.add_child(person)
+	person.build(id)
+	person.position=p
+	residents[speaker]=person
+	room.solids.append(AABB(p-Vector3(.32,0,.32),Vector3(.64,1.9,.64)))
+
+func leave(journey:Journey) -> void:
+	residents.clear()
+	room.free()
+	room=null
+	room_id=''
+	ground.show()
+	for person in villagers.values(): person.show()
+	if guardian: guardian.show()
+	hero.transform=outside_pose
+	yaw=outside_view.x
+	pitch=outside_view.y
+	zoom=outside_view.z
+	set_task(journey)
+	_update_camera(1)
+
 func set_portrait(on: bool) -> void:
 	portrait=on
 	marker.visible=show_marker and not on
@@ -158,6 +237,12 @@ func _process(dt: float) -> void:
 		hero.walk(Vector3.ZERO,dt)
 		_update_camera(dt)
 		return
+	if conversation.actor:
+		conversation.update(lens,dt)
+		return
+	if room:
+		if active: _update_camera(dt)
+		return
 	marker.position=Journey.SITES[goal]+Vector3(0,2.77+.09*sin(seconds*3),0)
 	marker.rotation.y=yaw+.28*sin(seconds*2)
 	if guardian:
@@ -185,12 +270,15 @@ func _update_camera(dt: float) -> void:
 	var distance := zoom*cos(pitch)
 	# Retract immediately at walls, then ease back out. Tilt from above in tight corners.
 	for i in range(1,ceili(distance*4)+1):
-		if not ground.clear_view(p+boom*(i*.25)):
+		var sample:=p+boom*(i*.25)
+		if room: sample.y=clampf(1.21+i*.25*tan(pitch),.65,room.height-.48)
+		if not (room.clear_view(sample) if room else ground.clear_view(sample)):
 			distance=maxf(.06,i*.25-.48)
 			break
 	boom_length=minf(distance,lerpf(boom_length,distance,minf(dt*5,1)))
 	var tight := 1.0-smoothstep(.1,2.65,boom_length)
 	var height := lerpf(1.21+zoom*sin(pitch),maxf(3.9,1.21+zoom*sin(pitch)),tight)
+	if room: height=clampf(height,.65,room.height-.48)
 	lens.position=p+boom*boom_length+Vector3.UP*height
 	lens.look_at(p+Vector3.UP*1.18-boom*lerpf(.72,.12,tight))
 
@@ -205,12 +293,12 @@ func _physics_process(dt: float) -> void:
 	elif not route.is_empty():
 		while not route.is_empty() and hero.position.distance_to(route.front())<.12: route.pop_front()
 		if not route.is_empty(): direction=hero.position.direction_to(route.front())
-	running=Input.is_key_pressed(KEY_SHIFT) and not winded and direction!=Vector3.ZERO
+	running=not room and Input.is_key_pressed(KEY_SHIFT) and not winded and direction!=Vector3.ZERO
 	sprint=clampf(sprint+(-24 if running else 16)*dt,0,100)
 	if sprint<=0: winded=true
 	if sprint>=28: winded=false
 	var before := hero.position
-	var change := direction*dt*(6.55 if running else 3.85)
+	var change := direction*dt*(2.55 if room else (6.55 if running else 3.85))
 	for axis in [Vector3.AXIS_X,Vector3.AXIS_Z]:
 		if not change[axis]: continue
 		var next := hero.position
@@ -221,6 +309,7 @@ func _physics_process(dt: float) -> void:
 	_navigate(true)
 
 func can_walk(p: Vector3) -> bool:
+	if room: return room.can_stand(p)
 	if not ground.can_stand(p): return false
 	if guardian and guardian.position.distance_squared_to(p)<.56: return false
 	for actor in villagers.values():
@@ -231,6 +320,19 @@ func _navigate(allow_arrival: bool) -> void:
 	var last := nearby
 	nearby=''
 	var nearest := HAIL
+	if room:
+		for person in residents.values():
+			var offset:Vector3=hero.position-person.position
+			var close:=offset.length()<3.35
+			if close: person.rotation.y=atan2(offset.x,offset.z)
+			if close!=person.near: person.react(close)
+		nearest=1.48
+		for id in objects:
+			var distance:=hero.position.distance_to(objects[id])
+			if distance<nearest:
+				nearest=distance
+				nearby=id
+		return
 	for id in Journey.SITES:
 		var d := hero.position.distance_to(Journey.SITES[id])
 		if d<nearest:
@@ -249,6 +351,15 @@ func _navigate(allow_arrival: bool) -> void:
 		arrival.emit()
 
 func plot(end: Vector3, follow:=false) -> bool:
+	if room:
+		if not room.can_stand(end): return false
+		var origin:=Vector2i(roundi(hero.position.x*4),roundi(hero.position.z*4))
+		var target:=Vector2i(roundi(end.x*4),roundi(end.z*4))
+		var path:=indoor_trail.get_id_path(_floor_cell(origin,hero.position),_floor_cell(target,end))
+		if path.is_empty(): return false
+		route.clear()
+		for cell in path: route.append(Vector3(cell.x*.25,0,cell.y*.25))
+		return true
 	if not ground.can_stand(end): return false
 	face_route=follow
 	if trail.region!=AREA:
@@ -275,7 +386,25 @@ func plot(end: Vector3, follow:=false) -> bool:
 	for cell in trail.get_id_path(a,b,true): route.append(Vector3(cell.x*.5,0,cell.y*.5))
 	return not route.is_empty()
 
+func _floor_cell(cell:Vector2i,p:Vector3) -> Vector2i:
+	if not indoor_trail.is_point_solid(cell): return cell
+	var best:=cell
+	var distance:=.45
+	for y in range(cell.y-1,cell.y+2):
+		for x in range(cell.x-1,cell.x+2):
+			var option:=Vector2i(x,y)
+			if not indoor_trail.is_in_boundsv(option) or indoor_trail.is_point_solid(option): continue
+			var gap:=p.distance_to(Vector3(x*.25,0,y*.25))
+			if gap<distance:
+				best=option
+				distance=gap
+	return best
+
 func click(screen: Vector2) -> void:
+	if room:
+		var floor_hit=Plane(Vector3.UP,0).intersects_ray(lens.project_ray_origin(screen),lens.project_ray_normal(screen))
+		if floor_hit!=null: plot(floor_hit)
+		return
 	if marker.visible and not lens.is_position_behind(marker.position) and lens.unproject_position(marker.position).distance_to(screen)<32:
 		plot(Journey.SITES[goal])
 		return

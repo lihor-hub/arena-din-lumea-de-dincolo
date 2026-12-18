@@ -26,19 +26,19 @@ const BOSSES := [
 	  'walk': 1.46, 'wind': 1.16, 'recovery': 1.1, 'pause': .54,
 	  'pattern': [Fighter.COMMITTED,Fighter.QUICK,GUARD,Fighter.COMMITTED,Fighter.QUICK,Fighter.WARD] },
 	{ 'name': 'Strigoiul', 'place': 'Cimitirul Vechi',
-	  'hint': 'Strigoiul taie repede de două ori. Așteaptă pauza dintre serii.',
+	  'hint': 'Strigoiul taie repede, apoi se lasă spre picioare. Așteaptă pauza dintre serii.',
 	  'hp': 78, 'stamina': 88.0, 'mana': 46.0, 'damage': Vector2i(15,26),
 	  'walk': 1.92, 'wind': .92, 'recovery': .95, 'pause': .35,
-	  'pattern': [Fighter.QUICK,Fighter.QUICK,RETREAT,Fighter.COMMITTED,Fighter.WARD,Fighter.QUICK] },
+	  'pattern': [Fighter.QUICK,Fighter.LOW,RETREAT,Fighter.COMMITTED,Fighter.WARD,Fighter.QUICK] },
 	{ 'name': 'Muma Pădurii', 'place': 'Codrul Întunecat',
 	  'hint': 'Ține garda mult. O lovitură grea îi poate frânge apărarea.',
 	  'hp': 93, 'stamina': 102.0, 'mana': 72.0, 'damage': Vector2i(16,30),
 	  'walk': 1.5, 'wind': 1.06, 'recovery': 1.03, 'pause': .44,
-	  'pattern': [GUARD,Fighter.COMMITTED,GUARD,Fighter.QUICK,Fighter.WARD,Fighter.COMMITTED,Fighter.QUICK] },
+	  'pattern': [GUARD,Fighter.HIGH,GUARD,Fighter.QUICK,Fighter.WARD,Fighter.COMMITTED,Fighter.QUICK] },
 	{ 'name': 'Balaurul cu Trei Capete', 'place': 'Prăpastia Focului',
-	  'hint': 'Loviturile balaurului îți secătuiesc suflul. Fă loc și răspunde după tăietură.',
+	  'hint': 'Balaurul ține sabia sus înainte de tăietură. Așteaptă-i lovitura, apoi răspunde.',
 	  'hp': 124, 'stamina': 110.0, 'mana': 64.0, 'damage': Vector2i(18,39),
-	  'walk': 1.65, 'wind': 1.1, 'recovery': 1.02, 'pause': .34,
+	  'walk': 1.65, 'wind': 1.1, 'raise': .57, 'recovery': 1.02, 'pause': .34,
 	  'pattern': [Fighter.COMMITTED,Fighter.COMMITTED,Fighter.QUICK,Fighter.WARD,Fighter.COMMITTED,GUARD,Fighter.QUICK] },
 	{ 'name': 'Zgripțuroaica', 'place': 'Cuibul din Nori',
 	  'hint': 'Pasărea se trage înapoi. Ține pasul și prinde-o cu tăietura scurtă.',
@@ -49,8 +49,8 @@ const BOSSES := [
 	  'hint': 'Când îi scade viața, zmeul grăbește atacurile. Păstrează suflu pentru final.',
 	  'hp': 148, 'stamina': 118.0, 'mana': 80.0, 'damage': Vector2i(20,37),
 	  'walk': 1.88, 'wind': .91, 'recovery': .92, 'pause': .31,
-	  'pattern': [GUARD,Fighter.COMMITTED,Fighter.QUICK,Fighter.WARD,RETREAT,Fighter.QUICK,Fighter.COMMITTED],
-	  'fury': [Fighter.QUICK,Fighter.COMMITTED,Fighter.QUICK,GUARD,Fighter.COMMITTED,Fighter.QUICK] },
+	  'pattern': [GUARD,Fighter.HIGH,Fighter.LOW,Fighter.WARD,RETREAT,Fighter.QUICK,Fighter.COMMITTED],
+	  'fury': [Fighter.QUICK,Fighter.COMMITTED,Fighter.LOW,GUARD,Fighter.HIGH,Fighter.QUICK] },
 ]
 const VITAL_NAMES := ['Viață','Suflu','Mană']
 const VITAL_COLORS := [Color('ce505e'),Color('dcb351'),Color('55bbd8')]
@@ -144,6 +144,7 @@ func _configure_fighters() -> void:
 	foe.damage = profile.damage
 	foe.walk_speed = profile.walk
 	foe.wind_scale = profile.wind
+	foe.wind_raise = profile.get('raise',1.0)
 	foe.recovery_scale = profile.recovery
 	foe.ward_cost = 28.0
 	foe.ward_duration = 1.9
@@ -177,7 +178,7 @@ func _show_challenge() -> void:
 
 func _show_controls() -> void:
 	prompt_panel.hide()
-	guide.text = 'A / D  Pași     J  Tăietură rapidă     K  Lovitură grea     L  Gardă (ține)     I  Fă scut magic'
+	guide.text = 'A/D  Pași    Shift+A/D  Pas iute    J  Taie    W+J  Sus    S+J  Jos    K  Greu    L  Gardă    I  Scut magic'
 	if hero.bow: guide.text += '     U  Trage cu arcul'
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -205,7 +206,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				_show_challenge()
 		return
 	match event.keycode:
-		KEY_J: queued = Fighter.QUICK
+		KEY_J:
+			var high := Input.is_key_pressed(KEY_W)
+			var low := Input.is_key_pressed(KEY_S)
+			queued = Fighter.QUICK
+			if high != low: queued = Fighter.HIGH if high else Fighter.LOW
+		KEY_SHIFT: queued = Fighter.STEP
 		KEY_K: queued = Fighter.COMMITTED
 		KEY_I: queued = Fighter.WARD
 		KEY_U:
@@ -226,7 +232,8 @@ func _physics_process(dt: float) -> void:
 	var command := 0
 	if queued:
 		input_time -= dt
-		if hero.state in ['ready','guard'] and (not guard or queued == Fighter.WARD):
+		var has_direction := queued != Fighter.STEP or not is_zero_approx(step)
+		if has_direction and hero.state in ['ready','guard'] and (not guard or queued == Fighter.WARD):
 			command = queued
 			queued = 0
 		elif input_time <= 0.0:
@@ -253,9 +260,12 @@ func _opponent(dt: float) -> Vector3i:
 	var action: int = pattern[attack_number % pattern.size()]
 	if action == Fighter.WARD and (foe.mana < foe.ward_cost or foe.ward_left > 0):
 		action = Fighter.QUICK
-	if action in [Fighter.QUICK,Fighter.COMMITTED] and foe.stamina < foe.strike_cost[action-1]:
+	if Fighter.is_cut(action) and foe.stamina < foe.cut_cost(action):
 		return Vector3i.ZERO
-	var reach := 1.94 if action == Fighter.QUICK else 2.04
+	var reach := 2.04
+	match action:
+		Fighter.QUICK, Fighter.HIGH: reach = 1.94
+		Fighter.LOW: reach = 1.72
 	if distance > reach: return Vector3i(-1,0,0)
 	attack_number += 1
 	ai_time = float(profile.pause)*(.58 if fury else 1.0)
@@ -265,8 +275,11 @@ func _opponent(dt: float) -> Vector3i:
 			ai_time = .83 if boss == 2 else .45
 			return Vector3i(0,0,1)
 		RETREAT:
+			if boss == 4 and foe.stamina >= Fighter.STEP_COST and distance < 2.25:
+				ai_time = .08
+				return Vector3i(1,Fighter.STEP,0)
 			ai_mode = RETREAT
-			ai_time = .28 if boss == 4 else .18
+			ai_time = .18
 			return Vector3i(1,0,0)
 		_:
 			ai_time *= 1.25 if action == Fighter.COMMITTED else (.65 if boss in [1,4] else 1.0)
@@ -291,7 +304,8 @@ func simulate(dt: float, move: float, strike: int, guard: bool, rival_move: floa
 	if strike == Fighter.WARD and hero.ward_left == 0.0 and hero.mana < hero.ward_cost:
 		_feedback(hero,'Mană insuficientă',MANA_COLOR)
 	var tired_shot := strike == Fighter.SHOT and hero.bow != null and hero.bow_cooldown == 0.0
-	if hero.state == 'ready' and (strike in [Fighter.QUICK,Fighter.COMMITTED] or tired_shot):
+	var tired_step := strike == Fighter.STEP and not is_zero_approx(move)
+	if hero.state == 'ready' and (Fighter.is_cut(strike) or tired_shot or tired_step):
 		_feedback(hero,'Suflu insuficient',GOLD)
 	if not hero_was_live and hero.live(): cue.emit('blade')
 	if not foe_was_live and foe.live(): cue.emit('blade')
@@ -387,12 +401,10 @@ static func _sweep(previous: Array[Vector3], current: Array[Vector3], b: Fighter
 
 func resolve(attacker: Fighter, defender: Fighter, hit: Dictionary, ranged := false) -> void:
 	if not ranged: attacker.spent = true
-	var heavy := not ranged and attacker.attack == Fighter.COMMITTED
-	var damage := attacker.damage.y if heavy else attacker.damage.x
-	if ranged: damage = ARROW_DAMAGE
+	var damage := ARROW_DAMAGE if ranged else attacker.cut_damage()
 	damage = maxi(1,damage-defender.protection)
 	if bool(hit.guard):
-		var cost := (14.0 if ranged else (35.0 if heavy else 17.0))*defender.guard_cost_scale
+		var cost := (14.0 if ranged else attacker.parry_cost())*defender.guard_cost_scale
 		defender.spend_stamina(cost)
 		defender.block_kick = 1.0
 		if not defender.exhausted:

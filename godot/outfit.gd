@@ -1,8 +1,8 @@
 extends RefCounted
 
 const F = preload('res://form.gd')
-const COATS := ['bb1934','255aa5','15664d','823783']
-const COLORS := ['Rubiniu','Azur','Brad','Prună']
+const COATS := ['bb1934','255aa5','15664d','823783','b55f23','248389','414160']
+const COLORS := ['Rubiniu','Azur','Brad','Prună','Aramă','Peruzea','Amurg']
 const STYLES := ['Voinic','Arcaș','Descântător']
 const HAIR := ['Brun','Roșcat','Cărunt']
 const SKIN := ['Arămiu','Deschis','Brun']
@@ -18,6 +18,10 @@ const BRASS := 'e5a749'
 
 # Use overrides rather than editing the shared imported Blender materials.
 static func dress(hero, data: Dictionary) -> void:
+	if not hero.has_meta('dressed'):
+		preload('res://rig.gd').attach(hero)
+		preload('res://expression.gd').attach(hero)
+		hero.set_meta('dressed',true)
 	var old := hero.chest.get_node_or_null('Gear') as Node3D
 	if old: old.free()
 	var gear := Node3D.new()
@@ -86,3 +90,4 @@ static func dress(hero, data: Dictionary) -> void:
 		for i in 7:
 			var a := i*TAU/7
 			F.round_part(gear,Vector3(.248*cos(a),.475,.248*sin(a)),Vector3.ONE*.061,'81eade',true)
+	preload('res://rig.gd').dress(hero,data)

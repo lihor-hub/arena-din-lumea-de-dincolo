@@ -51,6 +51,8 @@ func run() -> void:
 		check(is_equal_approx(blade.get_aabb().end.y,f.point.position.y),'visible tip matches contact marker')
 
 	test_spacing()
+	test_directional_cuts()
+	test_committed_step()
 	test_resources()
 	test_bow()
 	test_ai()
@@ -202,7 +204,24 @@ func test_campaign() -> void:
 	mount({'boss':4})
 	setup(1.82)
 	duel.ai_time = 0.0
-	check(duel._opponent(DT).x==1,'Zgripțuroaica opens with a backstep')
+	var backstep := duel._opponent(DT)
+	check(backstep.x==1 and backstep.y==Fighter.STEP,'Zgripțuroaica opens with a committed backstep')
+	mount({'boss':1})
+	setup(1.65)
+	duel.attack_number = 1
+	duel.ai_time = 0.0
+	check(duel._opponent(DT).y==Fighter.LOW,'Strigoiul follows the opening slash with a low cut')
+	mount({'boss':2})
+	setup(1.65)
+	duel.attack_number = 1
+	duel.ai_time = 0.0
+	check(duel._opponent(DT).y==Fighter.HIGH,'Muma Pădurii follows her guard with a high cut')
+	mount({'boss':3})
+	setup(2.0)
+	ticks(42,0,false,Fighter.COMMITTED)
+	var raised_tip := duel.foe.edge[1]
+	ticks(12)
+	check(duel.foe.edge[1].is_equal_approx(raised_tip) and not duel.foe.live() and duel.hero.hp==duel.hero.max_hp,'Balaurul visibly holds the wind-up before the heavy cut')
 	mount({'style':1})
 	check(duel.hero.walk_speed>2.18 and duel.hero.strike_cost.x<17 and duel.hero.wind_scale<1,'Arcaș moves and cuts more readily')
 
@@ -310,3 +329,97 @@ func test_bow() -> void:
 	duel.hero.stamina=10.0
 	ticks(1,Fighter.SHOT)
 	check(duel.hero.state=='ready' and not duel.arrow.visible,'insufficient stamina prevents a shot')
+
+func hold(key: Key, down: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func test_directional_cuts() -> void:
+	setup(1.70)
+	hold(KEY_W,true)
+	press(KEY_J)
+	hold(KEY_W,false)
+	check(duel.queued==Fighter.HIGH,'W plus J queues the high cut')
+	ticks(35,duel.queued)
+	var high_tip := duel.hero.edge[1].y
+	var high_cost := duel.hero.max_stamina-duel.hero.stamina
+	var high_timing := duel.hero.timing()
+	check(duel.foe.hp==duel.foe.max_hp and high_tip>2.2,'high cut shows the blade raised with no wind-up damage')
+	ticks(95)
+	check(duel.foe.hp==duel.foe.max_hp-duel.hero.damage.x-5 and sounds==['blade','impact'],'high sweep lands once with extra damage')
+
+	setup(1.70)
+	hold(KEY_S,true)
+	press(KEY_J)
+	hold(KEY_S,false)
+	check(duel.queued==Fighter.LOW,'S plus J queues the low cut')
+	ticks(15,duel.queued)
+	var low_cost := duel.hero.max_stamina-duel.hero.stamina
+	var low_timing := duel.hero.timing()
+	check(duel.foe.hp==duel.foe.max_hp and duel.hero.edge[1].y<.45,'low cut dips the blade before its live swing')
+	check(high_cost>low_cost and high_timing.x>low_timing.x and high_timing.z>low_timing.z,'directional cuts have distinct costs and timing')
+	ticks(115)
+	check(duel.foe.hp==duel.foe.max_hp-duel.hero.damage.x+5 and sounds==['blade','impact'],'low sweep lands once for lighter damage')
+
+	setup(1.70)
+	for i in 100:
+		duel.simulate(DT,0,Fighter.HIGH if i==0 else 0,false,0,0,true)
+	check(duel.foe.hp==duel.foe.max_hp and sounds==['blade','guard'] and duel.feedback[1].text.contains('26'),'high cut strains a raised blade without bypassing it')
+	setup(1.70)
+	for i in 100:
+		duel.simulate(DT,0,Fighter.LOW if i==0 else 0,false,0,0,true)
+	check(duel.foe.hp==duel.foe.max_hp-duel.hero.damage.x+5 and sounds==['blade','impact'],'low blade reaches below a standing guard at close range')
+
+	setup(2.10)
+	ticks(120,Fighter.LOW)
+	check(duel.foe.hp==duel.foe.max_hp and duel.feedback[0].text=='Ratat','low cut falls short where high cut reaches')
+	for kind in [Fighter.HIGH,Fighter.LOW]:
+		setup(2.6)
+		ticks(130,kind)
+		check(duel.foe.hp==duel.foe.max_hp and is_equal_approx(duel.hero.position.x,-1.3),'directional cut misses beyond reach without closing the gap')
+
+func test_committed_step() -> void:
+	setup(2.0)
+	press(KEY_SHIFT)
+	duel._physics_process(DT)
+	check(duel.queued==Fighter.STEP and duel.hero.state=='ready','Shift tap waits for a direction')
+	hold(KEY_A,true)
+	duel._physics_process(DT)
+	hold(KEY_A,false)
+	check(duel.hero.state=='step' and duel.hero.stamina==duel.hero.max_stamina-Fighter.STEP_COST,'Shift plus direction commits and pays once')
+	var start := duel.hero.position.x
+	var largest_move := 0.0
+	for i in 47:
+		var old := duel.hero.position.x
+		duel.simulate(DT,1,Fighter.QUICK,true,0,0,false)
+		largest_move = maxf(largest_move,absf(duel.hero.position.x-old))
+	check(start-duel.hero.position.x>.70 and largest_move<=Fighter.STEP_SPEED*DT+.0001,'step moves continuously in its original direction')
+	check(duel.hero.state=='step' and duel.hero.speed==0.0 and not duel.hero.blocking() and duel.hero.attack==0,'step recovery prevents guarding, steering and sword cancels')
+	ticks(10)
+	check(duel.hero.state=='ready','footwork returns to normal after recovery')
+
+	setup(2.0)
+	for i in 111:
+		duel.simulate(DT,-1 if i==45 else 0,Fighter.STEP if i==45 else 0,false,0,Fighter.COMMITTED if i==0 else 0,false)
+	check(duel.hero.hp==duel.hero.max_hp and duel.foe.state=='swing' and not duel.foe.spent,'timed retreat step makes the committed swing miss')
+	setup(1.70)
+	for i in 43:
+		duel.simulate(DT,1 if i==16 else 0,Fighter.STEP if i==16 else 0,false,0,Fighter.QUICK if i==0 else 0,false)
+	check(duel.hero.hp==duel.hero.max_hp-duel.foe.damage.x and duel.hero.state=='stun','a blade can interrupt a step in range')
+
+	setup(Duel.MIN_SPACE)
+	var rival_x := duel.foe.position.x
+	for i in 55:
+		duel.simulate(DT,1,Fighter.STEP if i==0 else 0,false,0,0,false)
+	check(is_equal_approx(duel.foe.position.x,rival_x) and is_equal_approx(duel.foe.position.x-duel.hero.position.x,Duel.MIN_SPACE),'step cannot cross or move a planted opponent')
+
+	setup(2.0)
+	duel.hero.stamina = Fighter.STEP_COST-1
+	duel.hero.stamina_delay = .1
+	duel.simulate(DT,-1,Fighter.STEP,false,0,0,false)
+	check(duel.hero.state=='ready' and is_equal_approx(duel.hero.stamina,Fighter.STEP_COST-1),'insufficient stamina refuses the burst')
+	duel.restart()
+	check(duel.hero.state=='ready' and duel.hero.step_direction==0.0,'restart clears committed footwork')

@@ -2,9 +2,12 @@ extends RefCounted
 
 const Tale = preload('res://tale.gd')
 const Threads = preload('res://threads.gd')
+const Secrets = preload('res://secrets.gd')
 const Outfit = preload('res://outfit.gd')
 const SLOT := 'user://juramant.json'
+const DYES := {'hamlet':4,'market':5,'bailey':6}
 const SITES := {
+	'hamlet':Vector3(-26,0,1), 'market':Vector3(14,0,4), 'bailey':Vector3(14,0,-30),
 	'mill':Vector3(-19,0,1), 'spring':Vector3(20,0,-22), 'shrine':Vector3(-19,0,-31), 'watch':Vector3(17,0,-51),
 	'square':Vector3(0,0,6), 'toader':Vector3(-6,0,2), 'forge':Vector3(7,0,2),
 	'bridge':Vector3(0,0,-7), 'grave':Vector3(-12,0,-14), 'manor':Vector3(11,0,-15),
@@ -13,6 +16,7 @@ const SITES := {
 	'throne':Vector3(0,0,-57), 'ruts':Vector3(1,0,-20), 'plume':Vector3(-9,0,-36), 'ford':Vector3(0,0,-52)
 }
 const PLACES := {
+	'hamlet':'Cătunul țesătoarelor', 'market':'Ulița târgului', 'bailey':'Curtea străjerilor',
 	'mill':'Moara din luncă', 'spring':'Izvorul Tămăduirii', 'shrine':'Troița din munte', 'watch':'Turnul de veghe',
 	'square':'Piața satului', 'toader':'Judele Toader', 'forge':'Fierăria lui Manea',
 	'bridge':'Podul de Piatră', 'grave':'Cimitirul', 'manor':'Conacul lui Radu',
@@ -28,7 +32,7 @@ func _init() -> void:
 
 func create(hero_name: String, style: int, coat: int) -> void:
 	data = {'name':hero_name.strip_edges().left(20), 'style':style, 'coat':coat, 'q':0,
-		'arc':0, 'decisions':{}, 'hair':0, 'skin':0, 'clue':false, 'gold':0, 'owned':0, 'weapon':0, 'armor':0, 'charm':0, 'choices':{}, 'x':START.x,'z':START.z}
+		'dyes':0, 'secrets':{}, 'arc':0, 'decisions':{}, 'hair':0, 'skin':0, 'clue':false, 'gold':0, 'owned':0, 'weapon':0, 'armor':0, 'charm':0, 'choices':{}, 'x':START.x,'z':START.z}
 	if data.name.is_empty(): data.name = 'Toma'
 
 func in_arc() -> bool:
@@ -93,10 +97,12 @@ func resume(slot := SLOT) -> bool:
 
 static func valid(d: Dictionary) -> bool:
 	if not d.get('name') is String or d.name.strip_edges().is_empty() or d.name.length()>20: return false
+	if not d.has('secrets'): d.secrets={}
+	if not d.secrets is Dictionary or not Secrets.valid(d.secrets): return false
 	if not d.get('choices') is Dictionary or not d.get('clue') is bool: return false
-	for key in ['hair','skin']:
+	for key in ['hair','skin','dyes']:
 		if not d.has(key): d[key]=0
-	for key in ['q','style','coat','hair','skin','gold','owned','weapon','armor','charm','x','z']:
+	for key in ['q','style','coat','dyes','hair','skin','gold','owned','weapon','armor','charm','x','z']:
 		if typeof(d.get(key)) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(d[key]): return false
 		if key in ['x','z']: continue
 		if int(d[key])!=d[key] or d[key]<0: return false
@@ -115,6 +121,7 @@ static func valid(d: Dictionary) -> bool:
 		if not key in ['1','6','10','15'] or int(key)>d.q: return false
 		if typeof(v) not in [TYPE_INT,TYPE_FLOAT] or (v!=0 and v!=1): return false
 		d.decisions[key]=int(v)
+	if d.dyes>7 or (d.coat>=4 and not (d.dyes & (1<<(d.coat-4)))): return false
 	if d.hair>=Outfit.HAIR.size() or d.skin>=Outfit.SKIN.size(): return false
 	if d.clue and not Tale.CLUES.has(d.q): return false
 	if absf(d.x)>33 or d.z< -62 or d.z>14: return false
