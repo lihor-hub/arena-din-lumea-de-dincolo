@@ -1,0 +1,501 @@
+extends RefCounted
+
+# Clothing is baked into one colored surface per existing joint. Only the original
+# joints move. Hats, facial rig, tool pivots and their descendants remain untouched.
+static func fit(person: Node3D) -> void:
+	if person.has_node('TailoredClothes'): return
+	var look: Dictionary = person.get('look')
+	var role: String = person.get('id')
+	var torso: Node3D = person.get('torso')
+	var hips: Node3D = person.get('hips')
+	var arms: Array = person.get('arms')
+	var elbows: Array = person.get('elbows')
+	var legs: Array = person.get('legs')
+	var tail: Node3D = person.get('tail')
+	var kid: bool = look.get('kid',false)
+	var skirt: bool = look.get('skirt',false)
+	var bulk: float = look.get('bulk',1.0)
+	var height := .42 if kid else .60
+	var width := .36*bulk
+	_hide_meshes(torso)
+	_hide_meshes(hips)
+	_fit_torso(torso,look,role,height,width)
+
+	if skirt:
+		for drape in hips.get_children():
+			if drape != torso and drape not in legs and not drape is MeshInstance3D:
+				if drape is Node3D: drape.hide()
+		_fit_skirt(hips,look,role,bulk)
+	if tail:
+		_hide_meshes(tail)
+		_fit_cloak(tail,look,width)
+
+	for i in 2:
+		var side := 2*i-1
+		_hide_meshes(legs[i])
+		_hide_meshes(arms[i])
+		_hide_meshes(elbows[i])
+		_fit_leg(legs[i],look,role,side,bulk,kid,hips.position.y)
+		_fit_arm(arms[i],elbows[i],look,role,side,bulk,kid)
+
+	var motion := ClothMotion.new()
+	motion.name = 'TailoredClothes'
+	motion.bind(person,role,torso,hips,arms,elbows,tail)
+	person.add_child(motion)
+
+static func _hide_meshes(joint: Node3D) -> void:
+	for child in joint.get_children():
+		if child is MeshInstance3D: child.hide()
+
+# A profile row is [height, half width, half depth, depth offset]. Front is +Z.
+static func _fit_torso(joint: Node3D, look: Dictionary, role: String, h: float, w: float) -> void:
+	var shirt := Color(look.shirt)
+	var vest := Color(look.vest)
+	var trim := Color(look.trim)
+	var stitch := Color(look.stitch)
+	var thread := Color(look.stitch2)
+	var skin := Color(look.skin)
+	var coat: bool = look.get('coat',false)
+	var skirt: bool = look.get('skirt',false)
+	var cloth := Patch.new()
+	var linen := [
+		Vector4(-h*.33,w*.52,w*.36,.012),
+		Vector4(-h*.27,w*.535,w*.37,.009),
+		Vector4(-h*.17,w*.49,w*.345,.005),
+		Vector4(h*.11,w*.425,w*.315,0),
+		Vector4(h*.27,w*.445,w*.337,.006),
+		Vector4(h*.50,w*.495,w*.386,.012),
+		Vector4(h*.72,w*.525,w*.378,.006),
+		Vector4(h*.83,w*.525,w*.350,-.006),
+		Vector4(h*.93,w*.410,w*.280,-.012),
+		Vector4(h*.99,w*.219,w*.209,-.007),
+	]
+	if coat:
+		for i in 4:
+			var row: Vector4 = linen[i]
+			linen[i] = Vector4(row.x,row.y*.84,row.z*.84,row.w)
+	cloth.loft(linen,shirt,16,.034)
+	cloth.loft([
+		Vector4(h*.94,.064,.053,-.007),Vector4(h*1.08,.055,.048,0),
+		Vector4(h*1.15,.058,.050,.003)],skin,12,.0)
+	var outer := [
+		Vector4(h*.10,w*.461,w*.355,0),Vector4(h*.27,w*.481,w*.376,.006),
+		Vector4(h*.50,w*.531,w*.425,.012),Vector4(h*.72,w*.561,w*.416,.006),
+		Vector4(h*.82,w*.562,w*.386,-.006),Vector4(h*.94,w*.432,w*.314,-.012),
+		Vector4(h*.991,w*.268,w*.247,-.007),
+	]
+	if coat:
+		outer.push_front(Vector4(-h*.74,w*.60,w*.43,-.014))
+		outer.insert(1,Vector4(-h*.63,w*.596,w*.418,-.018))
+		outer.insert(2,Vector4(-h*.33,w*.527,w*.404,-.014))
+	var opening := .46 if role in ['manor','steward','ilinca','shrine'] else .61
+	cloth.loft(outer,vest,16,.027,Vector2(opening,TAU-opening),Vector3.ZERO,.40,h)
+	# Fitted binding follows the curved opening and widens into the lapels.
+	for side in [-1,1]:
+		for i in range(outer.size()-1):
+			var a: Vector4 = outer[i]
+			var b: Vector4 = outer[i+1]
+			var aa: float = (opening+Patch.neck(a.x,h)*.40)*side
+			var ab: float = (opening+Patch.neck(b.x,h)*.40)*side
+			cloth.seam(outer,Vector2(aa,a.x+.002),Vector2(ab,b.x-.002),.025,trim,.027,.005)
+		for y in [h*.32,h*.43,h*.54,h*.65]:
+			cloth.diamond(outer,(opening+.18)*side,y,.07,.012,thread.lightened(.20),.027,.007)
+
+	if not skirt and not coat:
+		cloth.band(linen,-h*.30,-h*.278,Vector2(0,TAU),stitch,.034,.004,16)
+		for i in range(-4,5):
+			cloth.diamond(linen,i*.235,-h*.225,.073,.014,thread,.034,.004)
+	for row in 6:
+		var y := h*(.35+row*.088)
+		for col in [-1,0,1]:
+			var at: float = col*.22
+			cloth.diamond(linen,at,y,.073 if col==0 else .058,.015,stitch,.034,.004)
+			if row%2==0:
+				cloth.diamond(linen,at,y,.035,.007,thread,.034,.006)
+	# Folded collar and wrapped sash, with thin woven border details.
+	cloth.band(linen,h*.939,h*.981,Vector2(0,TAU),trim,.034,.009,16)
+	if look.has('fur') or role=='toader':
+		var collar := Color(look.get('fur',look.trim))
+		var collar_rows := [
+			Vector4(h*.816,w*.562,w*.405,-.006),Vector4(h*.87,w*.542,w*.397,-.006),
+			Vector4(h*.941,w*.449,w*.348,-.012),Vector4(h*.995,w*.280,w*.266,-.006),
+		]
+		cloth.loft(collar_rows,collar,14,.067,Vector2(.58,TAU-.58),Vector3.ZERO,.36,h)
+	var sash := [
+		Vector4(-h*.015,w*.497,w*.406,.001),Vector4(h*.022,w*.516,w*.421,.002),
+		Vector4(h*.118,w*.505,w*.411,.001),Vector4(h*.152,w*.497,w*.399,0),
+	]
+	cloth.loft(sash,Color(look.belt),16,.014)
+	cloth.band(sash,h*.019,h*.035,Vector2(0,TAU),trim,.014,.003,16)
+	cloth.band(sash,h*.107,h*.123,Vector2(0,TAU),trim,.014,.003,16)
+	for i in range(-7,8):
+		cloth.diamond(sash,i*.283,h*.072,.090,.010,thread.lightened(.20),.014,.004)
+
+	if look.has('apron') and not skirt:
+		var leather := Color(look.apron)
+		var apron := [
+			Vector4(-h*.75,w*.455,w*.405,.074),Vector4(-h*.70,w*.452,w*.414,.072),
+			Vector4(-h*.42,w*.408,w*.417,.071),Vector4(-h*.045,w*.381,w*.420,.061),
+			Vector4(h*.18,w*.369,w*.426,.061),Vector4(h*.38,w*.315,w*.433,.045),
+			Vector4(h*.70,w*.291,w*.406,.047),
+		]
+		cloth.loft(apron,leather,10,.031,Vector2(-1.07,1.07))
+		cloth.band(apron,-h*.705,-h*.678,Vector2(-1.06,1.06),leather.lightened(.30),.031,.003,10)
+		for side in [-1,1]:
+			for i in 5:
+				cloth.diamond(apron,1.0*side,-h*.66+i*h*.15,.038,.007,trim,.031,.004)
+		var buckle_at := cloth.location(sash,0,h*.066,.014,.012)
+		cloth.badge(buckle_at,Vector2(.062,.020),Color('b48c56'))
+		cloth.badge(buckle_at+Vector3.BACK*.002,Vector2(.042,.010),leather.darkened(.22))
+	if role in ['bailey','fort','watch']:
+		# Cross-body leather baldric and a small metal brooch.
+		cloth.seam(outer,Vector2(-1.06,h*.30),Vector2(.79,h*.76),.062,Color('734d33'),.027,.010)
+		cloth.badge(cloth.location(outer,.48,h*.68,.027,.018),Vector2(.049,.030),trim)
+	elif role in ['shrine','spring']:
+		cloth.badge(cloth.location(outer,-.80,h*.67,.027,.012),Vector2(.042,.016),trim)
+	cloth.mount(joint,'FittedTunic')
+
+static func _fit_skirt(joint: Node3D, look: Dictionary, role: String, bulk: float) -> void:
+	var cloth := Patch.new()
+	var wool := Color(look.get('skirt_color',look.shirt))
+	var apron_color := Color(look.apron)
+	var thread := Color(look.stitch)
+	var trim := Color(look.trim)
+	var pleats := [
+		Vector4(-.737,.292*bulk,.244,.004),Vector4(-.711,.295*bulk,.247,.004),
+		Vector4(-.59,.277*bulk,.228,.005),Vector4(-.38,.254*bulk,.206,.001),
+		Vector4(-.20,.214*bulk,.177,0),Vector4(-.052,.172*bulk,.145,0),
+		Vector4(.039,.162*bulk,.135,0),
+	]
+	cloth.loft(pleats,wool,20,.056)
+	# Broad hem with a woven running diamond pattern rather than raised blocks.
+	cloth.band(pleats,-.724,-.691,Vector2(0,TAU),wool.darkened(.25),.056,.004,20)
+	cloth.band(pleats,-.687,-.674,Vector2(0,TAU),trim,.056,.004,20)
+	for i in 20:
+		cloth.diamond(pleats,TAU*i/20.0,-.644,.087,.013,thread,.056,.005)
+	var apron := [
+		Vector4(-.68,.288*bulk,.255,.014),Vector4(-.651,.29*bulk,.260,.016),
+		Vector4(-.49,.277*bulk,.244,.018),Vector4(-.28,.244*bulk,.205,.013),
+		Vector4(-.095,.20*bulk,.172,.010),Vector4(.034,.164*bulk,.158,.008),
+	]
+	cloth.loft(apron,apron_color,12,.034,Vector2(-.83,.83))
+	for y in [-.658,-.622,-.537,-.521]:
+		cloth.band(apron,y,y+.011,Vector2(-.831,.831),trim if y<-.63 else thread,.034,.004,12)
+	for i in range(-3,4):
+		cloth.diamond(apron,i*.217,-.576,.088,.023,thread,.034,.005)
+		cloth.diamond(apron,i*.217,-.576,.044,.010,trim,.034,.007)
+	if role=='mill':
+		var towel := [
+			Vector4(-.40,.233*bulk,.225,.040),Vector4(-.35,.233*bulk,.230,.041),
+			Vector4(-.21,.224*bulk,.213,.035),Vector4(-.051,.20*bulk,.186,.025),
+			Vector4(.025,.167*bulk,.170,.016),
+		]
+		cloth.loft(towel,Color('eae0c4'),6,.043,Vector2(-.91,-.46))
+		cloth.band(towel,-.38,-.367,Vector2(-.91,-.46),thread,.043,.004,6)
+	cloth.mount(joint,'PleatedSkirt')
+
+static func _fit_cloak(joint: Node3D, look: Dictionary, width: float) -> void:
+	var cloth := Patch.new()
+	var dye := Color(look.cloak)
+	var trim := Color(look.trim)
+	var profile := [
+		Vector4(-1.04,width*.83,.078,-.14),Vector4(-.986,width*.82,.079,-.131),
+		Vector4(-.77,width*.75,.073,-.100),Vector4(-.52,width*.66,.064,-.074),
+		Vector4(-.25,width*.60,.071,-.034),Vector4(-.07,width*.49,.075,-.013),
+		Vector4(.021,width*.33,.064,.008),
+	]
+	cloth.loft(profile,dye,12,.12,Vector2(PI*.55,PI*1.45))
+	cloth.band(profile,-1.022,-1.002,Vector2(PI*.55,PI*1.45),trim,.12,.005,12)
+	cloth.mount(joint,'DrapedMantle')
+
+static func _fit_leg(joint: Node3D, look: Dictionary, role: String, side: int, bulk: float, kid: bool, stance: float) -> void:
+	var length := stance-.009
+	var trousers := Color(look.legs)
+	var leather := Color('3f3334' if role in ['watch','fort','bailey','forge'] else '60422e')
+	var cloth := Patch.new()
+	var leg := [
+		Vector4(-length*.91,.044,.061,.009),Vector4(-length*.77,.053,.058,-.003),
+		Vector4(-length*.56,.060,.066,.015),Vector4(-length*.49,.066,.077,.022),
+		Vector4(-length*.41,.068,.081,.017),Vector4(-length*.28,.076,.087,.003),
+		Vector4(-length*.10,.082,.084,-.006),Vector4(-length*.007,.077,.073,-.005),
+	]
+	var wear := .79 if kid else lerpf(.90,1.09,clampf(bulk-.60,0,1))
+	for i in leg.size():
+		var ring: Vector4 = leg[i]
+		ring.y *= wear
+		ring.z *= wear
+		leg[i] = ring
+	cloth.loft(leg,trousers,10,.045)
+	var bottom := -length
+	var shoe := [
+		Vector4(bottom,.067*wear,.115*wear,.056),
+		Vector4(bottom+.022,.071*wear,.123*wear,.056),
+		Vector4(bottom+.055,.069*wear,.116*wear,.055),
+		Vector4(bottom+.091,.055*wear,.083*wear,.026),
+		Vector4(bottom+.118,.050*wear,.060*wear,.005),
+	]
+	cloth.loft(shoe,leather,10,.013)
+	cloth.band(shoe,bottom+.014,bottom+.026,Vector2(0,TAU),leather.darkened(.41),.013,.003,10)
+	if role in ['watch','fort','bailey','forge','costea']:
+		var cuff := [
+			Vector4(bottom+.084,.052,.059,.006),Vector4(bottom+.145,.055,.058,.000),
+			Vector4(bottom+.256,.061,.069,.004),Vector4(bottom+.289,.067,.070,.009),
+			Vector4(bottom+.303,.064,.067,.009),
+		]
+		cloth.loft(cuff,leather,10,.039)
+		cloth.band(cuff,bottom+.283,bottom+.295,Vector2(0,TAU),leather.lightened(.32),.039,.004,10)
+	else:
+		for i in 3:
+			var y := bottom+.12+i*length*.075
+			var slant := side*float(i%2*2-1)
+			cloth.seam(leg,Vector2(-.87,y+.019*slant),Vector2(.87,y-.019*slant),.035,leather,.045,.004)
+	cloth.mount(joint,'WoolAndLeather')
+
+static func _fit_arm(arm: Node3D, elbow: Node3D, look: Dictionary, role: String, side: int, bulk: float, kid: bool) -> void:
+	var upper := .22 if kid else .30
+	var lower := .20 if kid else .28
+	var weave := clampf(bulk,.84,1.19)*(.84 if kid else 1.0)
+	var linen := Color(look.shirt)
+	var cuff := Color(look.stitch)
+	var trim := Color(look.trim)
+	var thread := Color(look.stitch2)
+	var skin := Color(look.skin)
+	var cloth := Patch.new()
+	var top := [
+		Vector4(-upper-.052,.061*weave,.061*weave,-.005),
+		Vector4(-upper-.018,.065*weave,.067*weave,-.001),
+		Vector4(-upper*.74,.070*weave,.073*weave,-.004),
+		Vector4(-upper*.53,.072*weave,.075*weave,-.009),
+		Vector4(-upper*.35,.078*weave,.083*weave,-.006),
+		Vector4(-upper*.13,.081*weave,.087*weave,-.004),
+		Vector4(.033,.063*weave,.071*weave,-.006),
+		Vector4(.052,.026*weave,.042*weave,-.009),
+	]
+	cloth.loft(top,linen,10,.052)
+	var shoulder := Color(look.vest) if role in ['bailey','fort','watch','costea'] else cuff
+	cloth.band(top,-upper*.28,-upper*.113,Vector2(0,TAU),shoulder,.052,.004,10)
+	for i in 8:
+		cloth.diamond(top,TAU*i/8.0,-upper*.193,.13,.011,trim,.052,.006)
+	cloth.band(top,-upper*.50,-upper*.46,Vector2(0,TAU),thread,.052,.003,10)
+	cloth.mount(arm,'CurvedSleeve')
+
+	cloth = Patch.new()
+	var fore := [
+		Vector4(-lower-.022,.033*weave,.034*weave,0),
+		Vector4(-lower-.005,.048*weave,.048*weave,.001),
+		Vector4(-lower*.85,.053*weave,.054*weave,.001),
+		Vector4(-lower*.66,.057*weave,.059*weave,-.002),
+		Vector4(-lower*.45,.072*weave,.075*weave,-.005),
+		Vector4(-lower*.20,.067*weave,.070*weave,-.007),
+		Vector4(.015,.065*weave,.069*weave,0),
+		Vector4(.042,.046*weave,.048*weave,0),
+	]
+	cloth.loft(fore,linen,10,.056)
+	cloth.band(fore,-lower*.990,-lower*.848,Vector2(0,TAU),cuff,.056,.005,10)
+	cloth.band(fore,-lower*.932,-lower*.907,Vector2(0,TAU),trim,.056,.007,10)
+	var grip: bool = side==1 and look.prop!='none'
+	var z := .011 if grip else -.003
+	var wrist := -lower
+	var hand := [
+		Vector4(wrist-.071,.024*weave,.022*weave,z),
+		Vector4(wrist-.055,.038*weave,.025*weave,z),
+		Vector4(wrist-.036,.034*weave,.024*weave,z-.003),
+		Vector4(wrist-.011,.025*weave,.020*weave,0),
+		Vector4(wrist+.012,.026*weave,.022*weave,0),
+	]
+	cloth.loft(hand,skin,10,.014)
+	for i in 4:
+		var x := (i-1.5)*.017*weave
+		var length := [.036,.046,.048,.041][i] as float
+		var tip_y := wrist-.065-length*weave*(.70 if grip else 1.0)
+		var curl := .025 if grip else .007
+		var finger := [
+			Vector4(tip_y,.003,.003,z+curl),
+			Vector4(tip_y+.011,.008*weave,.008*weave,z+curl*.72),
+			Vector4(wrist-.061,.009*weave,.009*weave,z-.003),
+		]
+		cloth.loft(finger,skin.darkened(.048 if i%2 else .019),5,.0,Vector2(0,TAU),Vector3(x,0,0))
+	var thumb := [
+		Vector4(wrist-.065,.003,.004,.024),
+		Vector4(wrist-.056,.012*weave,.010*weave,.019),
+		Vector4(wrist-.039,.013*weave,.013*weave,.010),
+		Vector4(wrist-.024,.009*weave,.011*weave,.001),
+	]
+	cloth.loft(thumb,skin.lightened(.03),6,.0,Vector2(0,TAU),Vector3(-side*.029*weave,0,0))
+	cloth.mount(elbow,'CuffAndHand')
+
+
+class ClothMotion extends Node:
+	var actor: Node3D
+	var torso: Node3D
+	var hips: Node3D
+	var tail: Node3D
+	var arms: Array
+	var elbows: Array
+	var role: String
+
+	func bind(person: Node3D, job: String, trunk: Node3D, pelvis: Node3D, upper: Array, lower: Array, cape: Node3D) -> void:
+		actor = person
+		role = job
+		torso = trunk
+		hips = pelvis
+		arms = upper
+		elbows = lower
+		tail = cape
+		process_priority = 30
+
+	func _process(_dt: float) -> void:
+		if not actor.is_visible_in_tree(): return
+		var t: float = actor.get('clock')
+		var warmth: float = actor.get('warmth')
+		var voice: float = actor.get('voice')
+		var idle := (1.0-warmth)*(1.0-voice)
+		if role != 'ilinca':
+			hips.rotation.z = .027*sin(t*1.08)*idle
+		if tail:
+			tail.rotation.z = .044*sin(t*1.07-.7)*idle
+		if role == 'forge':
+			# Consecutive hammer blows: longer lift, brisk strike and a short recoil.
+			var beat := fposmod(t*1.24,1.0)
+			var lift := smoothstep(.10,.59,beat)*(1.0-smoothstep(.61,.79,beat))
+			var rebound := smoothstep(.77,.85,beat)*(1.0-smoothstep(.87,.99,beat))
+			var arm: Node3D = arms[1]
+			var elbow: Node3D = elbows[1]
+			var brace: Node3D = arms[0]
+			arm.rotation.x = lerpf(arm.rotation.x,-.52-1.64*lift-.30*rebound,idle)
+			elbow.rotation.x = lerpf(elbow.rotation.x,-.34-.82*lift-.42*rebound,idle)
+			torso.rotation.y += (.14*lift-.07*rebound)*idle
+			torso.rotation.x += (.09-.13*lift+.10*rebound)*idle
+			brace.rotation.x -= (.09+.11*lift)*idle
+		elif role in ['luca','scribe','mill']:
+			var fatigue := sin(t*1.37-.64)*idle
+			torso.rotation.z += .026*fatigue
+			var free_hand: Node3D = elbows[0]
+			free_hand.rotation.x += .048*fatigue
+
+
+class Patch:
+	static var _cloth_material: StandardMaterial3D
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var index := PackedInt32Array()
+
+	static func neck(y: float, h: float) -> float:
+		return smoothstep(h*.69,h*.991,y)
+
+
+	static func _material() -> StandardMaterial3D:
+		if _cloth_material == null:
+			_cloth_material = StandardMaterial3D.new()
+			_cloth_material.vertex_color_use_as_albedo = true
+			_cloth_material.vertex_color_is_srgb = true
+			_cloth_material.roughness = .91
+			_cloth_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return _cloth_material
+
+	func _vertex(p: Vector3, n: Vector3, tint: Color) -> int:
+		var id := vertices.size()
+		vertices.append(p)
+		normals.append(n)
+		colors.append(tint)
+		return id
+
+	func _quad(a: int, b: int, c: int, d: int) -> void:
+		index.append_array([a,c,b,b,c,d])
+
+	static func _point(row: Vector4, angle: float, fold: float, rise: float) -> Vector3:
+		var ripple := 1.0+fold*(cos(angle*6.0+row.x*4.4)+.32*sin(angle*11.0-row.x*9.1))
+		return Vector3(sin(angle)*(row.y*ripple+rise),row.x,cos(angle)*(row.z*ripple+rise)+row.w)
+
+	func loft(rows: Array, dye: Color, sides: int, fold: float, span := Vector2(0,TAU),
+			offset := Vector3.ZERO, neckline := 0.0, shoulder := .60) -> void:
+		var start := vertices.size()
+		for r in rows.size():
+			var row: Vector4 = rows[r]
+			var before: Vector4 = rows[maxi(0,r-1)]
+			var after: Vector4 = rows[mini(rows.size()-1,r+1)]
+			var opening := neck(row.x,shoulder)*neckline
+			for i in sides+1:
+				var angle := lerpf(span.x+opening,span.y-opening,float(i)/sides)
+				var p := _point(row,angle,fold,0)
+				var across := _point(row,angle+.01,fold,0)-_point(row,angle-.01,fold,0)
+				var along := _point(after,angle,fold,0)-_point(before,angle,fold,0)
+				var n := across.cross(along).normalized()
+				var fleck := .016*sin(7.0*angle+row.x*33.0)+.023*sin(3.0*angle-row.x*18.0)
+				var tint := dye.lightened(fleck) if fleck>=0.0 else dye.darkened(-fleck)
+				_vertex(p+offset,n,tint)
+		for r in range(rows.size()-1):
+			for i in sides:
+				var a := start+r*(sides+1)+i
+				_quad(a,a+1,a+sides+1,a+sides+2)
+		if is_equal_approx(span.y-span.x,TAU):
+			for end in [0,rows.size()-1]:
+				var row: Vector4 = rows[end]
+				var base: int = start+end*(sides+1)
+				var mid := _vertex(Vector3(0,row.x,row.w)+offset,Vector3.DOWN if end==0 else Vector3.UP,dye)
+				for i in sides:
+					index.append_array([mid,base+i,base+i+1] if end==0 else [mid,base+i+1,base+i])
+
+	static func _row(rows: Array, y: float) -> Vector4:
+		for i in range(1,rows.size()):
+			var b: Vector4 = rows[i]
+			if y<=b.x:
+				var a: Vector4 = rows[i-1]
+				return a.lerp(b,clampf(inverse_lerp(a.x,b.x,y),0,1))
+		return rows.back()
+
+	func location(rows: Array, angle: float, y: float, fold: float, lift: float) -> Vector3:
+		return _point(_row(rows,y),angle,fold,lift)
+
+	func band(rows: Array, bottom: float, top: float, span: Vector2, tint: Color, fold: float, lift: float, cells: int) -> void:
+		var start := vertices.size()
+		for i in cells+1:
+			var angle := lerpf(span.x,span.y,float(i)/cells)
+			var normal := Vector3(sin(angle),0,cos(angle))
+			_vertex(location(rows,angle,bottom,fold,lift),normal,tint)
+			_vertex(location(rows,angle,top,fold,lift),normal,tint)
+		for i in cells:
+			var a := start+2*i
+			_quad(a,a+2,a+1,a+3)
+
+	func seam(rows: Array, a: Vector2, b: Vector2, width: float, tint: Color, fold: float, lift: float) -> void:
+		var start := vertices.size()
+		var direction := (b-a)*Vector2(.20,1.0)
+		var edge := direction.orthogonal().normalized()*Vector2(5.0,1.0)*width*.5
+		for i in 5:
+			var p := a.lerp(b,float(i)/4)
+			for side in [-1,1]:
+				var q: Vector2 = p+edge*side
+				_vertex(location(rows,q.x,q.y,fold,lift),Vector3(sin(q.x),0,cos(q.x)),tint)
+		for i in 4:
+			var k := start+i*2
+			_quad(k,k+1,k+2,k+3)
+
+	func diamond(rows: Array, angle: float, y: float, wide: float, tall: float, dye: Color, fold: float, lift: float) -> void:
+		var p := vertices.size()
+		var n := Vector3(sin(angle),.10,cos(angle)).normalized()
+		for delta in [Vector2(-wide,0),Vector2(0,-tall),Vector2(wide,0),Vector2(0,tall)]:
+			_vertex(location(rows,angle+delta.x,y+delta.y,fold,lift),n,dye)
+		index.append_array([p,p+3,p+1,p+1,p+3,p+2])
+
+	func badge(center: Vector3, extent: Vector2, dye: Color) -> void:
+		var p := vertices.size()
+		for corner: Vector2 in [Vector2.LEFT,Vector2.DOWN,Vector2.RIGHT,Vector2.UP]:
+			_vertex(center+Vector3(corner.x*extent.x,corner.y*extent.y,0),Vector3.BACK,dye)
+		index.append_array([p,p+3,p+1,p+1,p+3,p+2])
+
+	func mount(parent: Node3D, label: String) -> void:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_INDEX] = index
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		var part := MeshInstance3D.new()
+		part.name = label
+		part.mesh = mesh
+		part.material_override = _material()
+		parent.add_child(part)

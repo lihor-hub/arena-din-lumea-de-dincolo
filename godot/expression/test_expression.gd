@@ -4,6 +4,7 @@ extends SceneTree
 const FaceExpressions = preload('res://expression.gd')
 const Fighter = preload('res://fighter.gd')
 const Folk = preload('res://folk.gd')
+const Outfit = preload('res://outfit.gd')
 var failures := 0
 
 func _initialize() -> void:
@@ -31,33 +32,43 @@ func _run() -> void:
 	_check(mesh.get_surface_override_material(0) == dye and mesh.mesh.get_surface_count() == original.get_surface_count(), 'Cosmetic overrides and slots survive')
 	_check(hero.head.transform == before,'Attach leaves the rig unchanged')
 	if driver:
-		var deformed: Array[bool] = [false,false,false]
-		var has_renderer := DisplayServer.get_name() != 'headless'
-		var moved := 0
-		var vertices := 0
-		for i in original.get_surface_count():
-			var source := original.surface_get_arrays(i)
-			var base := mesh.mesh.surface_get_arrays(i)
-			var original_points: PackedVector3Array = source[Mesh.ARRAY_VERTEX]
-			var new_points: PackedVector3Array = base[Mesh.ARRAY_VERTEX]
-			_check(original_points.size() == new_points.size() and source[Mesh.ARRAY_INDEX] == base[Mesh.ARRAY_INDEX], 'Original mesh topology is unchanged')
-			for j in original_points.size():
-				if original_points[j].distance_squared_to(new_points[j]) > .00000001: moved += 1
-			vertices += original_points.size()
-			# The headless dummy renderer cannot read blend-shape buffers back.
-			if has_renderer:
-				var targets: Array = mesh.mesh.surface_get_blend_shape_arrays(i)
-				for j in targets.size():
-					deformed[j] = deformed[j] or targets[j][Mesh.ARRAY_VERTEX] != base[Mesh.ARRAY_VERTEX]
-		_check(moved > 0 and moved < vertices*.14, 'Only the raised eye area is adjusted in the neutral face')
-		_check(not has_renderer or deformed == [true,true,true], 'Blink, glance and brow targets deform the imported mesh')
+		_check(mesh.mesh == original and driver.face == mesh, 'Attach uses the authored mesh and morphs')
+		_check(mesh.find_blend_shape_by_name('Blink') == driver.blink_index
+			and mesh.find_blend_shape_by_name('Glance') == driver.glance_index
+			and mesh.find_blend_shape_by_name('SetBrow') == driver.brow_index,
+			'Driver resolves each sculpted target by name')
+		if DisplayServer.get_name() != 'headless':
+			var deformed: Array[bool] = [false,false,false]
+			for i in original.get_surface_count():
+				for j in original.get_blend_shape_count():
+					var targets := original.surface_get_blend_shape_arrays(i)
+					for offset: Vector3 in targets[j][Mesh.ARRAY_VERTEX]:
+						if offset.length_squared() > .000000001:
+							deformed[j] = true
+							break
+			_check(deformed == [true,true,true], 'Each exported target has vertex motion')
 		driver.until = 0.0
 		driver._process(.05)
-		_check(mesh.get_blend_shape_value(0) > .9,'Eyes actually blink')
+		_check(mesh.get_blend_shape_value(driver.blink_index) > .9, 'Eyes actually blink')
+		driver._process(.23)
+		_check(is_zero_approx(mesh.get_blend_shape_value(driver.blink_index)), 'Eyes reopen')
+		_check(absf(mesh.get_blend_shape_value(driver.glance_index)) > .08, 'Gaze moves with open eyes')
 		hero.begin('guard')
 		driver._process(.17)
-		_check(mesh.get_blend_shape_value(2) > .9,'Eyes settle into focus when guarding')
-	hero.free()
+		_check(mesh.get_blend_shape_value(driver.brow_index) > .9, 'Brows settle into focus when guarding')
+		hero.begin('dead')
+		hero.clock = .60
+		driver._process(.12)
+		_check(is_equal_approx(mesh.get_blend_shape_value(driver.blink_index),1), 'Eyes stay closed in defeat')
+		Outfit.dress(hero,{'coat':2,'hair':2,'skin':2,'style':0,'weapon':0,'armor':0,'charm':0})
+		for name in ['Copper skin','Russet face planes','Black walnut hair','Chestnut hair planes']:
+			var found := false
+			for i in original.get_surface_count():
+				if original.surface_get_material(i).resource_name != name: continue
+				var material := mesh.get_surface_override_material(i) as StandardMaterial3D
+				found = material != null and material.albedo_color.is_equal_approx(Color(Outfit.FEATURES[name][2]))
+				break
+			_check(found,name + ' still supports customization')
 	for id in Folk.LOOKS:
 		var actor := Folk.new()
 		root.add_child(actor)

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Tale = preload('res://tale.gd')
+const Midsummer = preload('res://midsummer.gd')
 const Threads = preload('res://threads.gd')
 const Secrets = preload('res://secrets.gd')
 const Outfit = preload('res://outfit.gd')
@@ -32,19 +33,33 @@ func _init() -> void:
 
 func create(hero_name: String, style: int, coat: int) -> void:
 	data = {'name':hero_name.strip_edges().left(20), 'style':style, 'coat':coat, 'q':0,
-		'dyes':0, 'secrets':{}, 'arc':0, 'decisions':{}, 'hair':0, 'skin':0, 'clue':false, 'gold':0, 'owned':0, 'weapon':0, 'armor':0, 'charm':0, 'choices':{}, 'x':START.x,'z':START.z}
+		'eve':0, 'vow':-1, 'dyes':0, 'secrets':{}, 'arc':0, 'decisions':{}, 'hair':0, 'skin':0, 'clue':false, 'gold':0, 'owned':0, 'weapon':0, 'armor':0, 'charm':0, 'choices':{}, 'x':START.x,'z':START.z}
 	if data.name.is_empty(): data.name = 'Toma'
+
+func in_prologue() -> bool:
+	return data.eve<Midsummer.STEPS.size()
+
+func celebrating() -> bool:
+	if not in_prologue(): return false
+	for i in data.eve:
+		if Midsummer.STEPS[i].has('omen'): return false
+	return true
 
 func in_arc() -> bool:
 	return Threads.ARCS.has(data.q) and data.arc<Threads.ARCS[data.q].size()
 
 func task() -> Dictionary:
+	if in_prologue():
+		var page:=Midsummer.adapt(Midsummer.STEPS[data.eve],data.vow).duplicate()
+		page.chapter='Noaptea de Sânziene'
+		return page
 	if in_arc():
 		var step := Threads.adapt(Threads.ARCS[data.q][data.arc],data.decisions)
 		step.chapter=Tale.STEPS[data.q].chapter
 		return step
 	if not data.clue and Tale.CLUES.has(data.q): return Tale.CLUES[data.q]
-	return Threads.adapt(Tale.STEPS[data.q],data.decisions) if data.q<Tale.STEPS.size() else {}
+	if data.q>=Tale.STEPS.size(): return {}
+	return Midsummer.adapt(Threads.adapt(Tale.STEPS[data.q],data.decisions),data.vow)
 
 func goal() -> String:
 	return task().get('at','square')
@@ -52,6 +67,10 @@ func goal() -> String:
 func advance(answer := 0) -> void:
 	var step := task()
 	if step.is_empty(): return
+	if in_prologue():
+		if step.has('choices'): data.vow=answer
+		data.eve+=1
+		return
 	if in_arc():
 		if step.has('correct'):
 			if step.correct!=answer: return
@@ -107,6 +126,18 @@ static func valid(d: Dictionary) -> bool:
 		if key in ['x','z']: continue
 		if int(d[key])!=d[key] or d[key]<0: return false
 		d[key] = int(d[key])
+	# Pre-festival characters stay on their saved objective, with no invented promise.
+	if not d.has('eve') and not d.has('vow'):
+		d.eve=Midsummer.STEPS.size()
+		d.vow=-1
+	for field in ['eve','vow']:
+		if typeof(d.get(field)) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(d[field]) or int(d[field])!=d[field]: return false
+		d[field]=int(d[field])
+	if d.eve<0 or d.eve>Midsummer.STEPS.size() or d.vow not in [-1,0,1]: return false
+	if d.eve<Midsummer.STEPS.size():
+		if d.q!=0: return false
+		for i in Midsummer.STEPS.size():
+			if Midsummer.STEPS[i].has('choices') and (i<d.eve)!=(d.vow!=-1): return false
 	if d.q>Tale.STEPS.size() or d.style>=Outfit.STYLES.size() or d.coat>=Outfit.COATS.size() or d.owned>7: return false
 	# Previous saves keep their current objective; later chapters still open the new paths.
 	var length: int=Threads.ARCS.get(d.q,[]).size()

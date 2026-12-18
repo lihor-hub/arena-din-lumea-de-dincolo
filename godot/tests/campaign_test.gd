@@ -21,7 +21,7 @@ func run() -> void:
 	game.slot=SLOT
 	if FileAccess.file_exists(SLOT): DirAccess.remove_absolute(SLOT)
 	root.add_child(game)
-	game.audio.mute(true)
+	game._toggle_sound()
 	game._create()
 	var args:=OS.get_cmdline_user_args()
 	var style:=clampi(int(args[0]),0,2) if not args.is_empty() else 0
@@ -43,7 +43,7 @@ func run() -> void:
 	valley.recenter()
 	valley._process(1)
 	valley.click(valley.lens.unproject_position(valley.marker.position))
-	check(valley.destination==Journey.SITES.toader and not valley.route.is_empty(),'click visible objective')
+	check(valley.destination==Journey.SITES.square and not valley.route.is_empty(),'click visible objective')
 	var remaining:=valley.route.size()
 	game._map()
 	game._walk()
@@ -51,6 +51,37 @@ func run() -> void:
 	var play := game.story
 	var restored := Journey.new()
 	check(not play.equip(0,true),'insufficient gold')
+	for index in Journey.Midsummer.STEPS.size():
+		var page:=play.task()
+		game._route(page.at)
+		for tick in 2400:
+			if valley.nearby==page.at: break
+			valley._physics_process(DT)
+		if not check(valley.nearby==page.at,'reach prologue '+page.at): break
+		game._interact()
+		if page.has('omen'):
+			check(game.mode=='omen' and valley.summer.active,'bell sequence starts')
+			game._process(3.1)
+			check(valley.summer.phase=='silence' and valley.ground.brook.get_shader_parameter('reversed'),'river reverses')
+			if style==1: game._finish_omen()
+			else:
+				game._process(2.8)
+				check(valley.summer.phantom.visible,'bridge apparition')
+				game._process(1.3)
+			check(valley.hero.visible and not valley.summer.active,'camera restored')
+			valley.summer.set_phase('feast')
+			valley.summer.restore(valley,play)
+			var festival:=valley.summer.festival
+			check(valley.summer.phase=='silence' and festival.stutter==0 and festival.lamp==0 and festival.fire==0,'reload without relighting the square')
+		else:
+			check(game.mode=='dialogue' and valley.conversation.actor!=null,'speaker '+page.speaker)
+			game._advance(style%2)
+		check(restored.resume(SLOT) and restored.data.eve==index+1 and restored.data.q==0 and restored.data.vow==play.data.vow,'prologue save '+str(index))
+	check(valley.summer.phase=='normal' and play.data.vow==style%2 and play.goal()=='toader','dawn and promise')
+	var old_save:=play.data.duplicate(true)
+	old_save.erase('eve')
+	old_save.erase('vow')
+	check(Journey.valid(old_save) and old_save.eve==Journey.Midsummer.STEPS.size() and old_save.vow==-1,'older heroes keep their objective without a wreath choice')
 	for q in Tale.STEPS.size():
 		if not check(play.data.q==q,'progress at '+str(q)): break
 		if play.in_arc():

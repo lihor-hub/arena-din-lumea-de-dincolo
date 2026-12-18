@@ -44,6 +44,7 @@ var story := Journey.new()
 var valley := Valley.new()
 var ui := Folio.new()
 var audio := Sound.new()
+var revel:=preload('res://revel.gd').new()
 var duel: Duel
 var mode := ''
 var slot := Journey.SLOT
@@ -67,6 +68,7 @@ var investigating:=''
 
 func _ready() -> void:
 	add_child(audio)
+	add_child(revel)
 	add_child(valley)
 	valley.build(story)
 	valley.footstep.connect(func(): audio.cue('step'))
@@ -94,15 +96,18 @@ func _camera_hint() -> void:
 
 func _title() -> void:
 	_screen('title')
+	revel.feast(false)
+	audio.score('silent')
 	var existing := Journey.new()
 	has_save=existing.resume(slot)
 	if has_save: story=existing
+	valley.summer.restore(valley,story)
 	valley.set_portrait(true)
 	Outfit.dress(valley.hero.body,story.data)
 	ui.box(57,60,547,595)
 	ui.text('A R E N A   D I N   L U M E A   D E   D I N C O L O',82,95,497,32,16,ui.GOLD,false,true)
 	ui.text('Jurământul celor\nTrei Clopote',77,145,507,152,59,ui.BONE,true,true)
-	ui.text('În ziua de Sânziene, clopotul a amuțit.\nUn ucenic a dispărut. Dincolo de pod,\nun zmeu îți așteaptă răspunsul.',95,305,470,104,21,ui.FADED,true,true)
+	ui.text('În ajun de Sânziene, satul joacă în jurul\nfocului. La miezul nopții trebuie să bată\ntrei clopote. Dar dacă unul tace?',95,305,470,104,21,ui.FADED,true,true)
 	if has_save:
 		ui.button('Continuă   ·   '+story.data.name,101,439,460,_begin,true)
 		ui.button('Erou nou',101,501,460,_new_hero)
@@ -124,6 +129,7 @@ func _new_hero() -> void:
 
 func _create() -> void:
 	story=Journey.new()
+	valley.set_task(story)
 	_creator()
 
 func _creator() -> void:
@@ -144,20 +150,31 @@ func _creator() -> void:
 		dye.add_theme_stylebox_override('normal',ui.frame(Color(Outfit.COATS[i]),ui.GOLD if d.coat==i else ui.INK,3))
 	ui.button('Păr: '+Outfit.HAIR[d.hair],91,494,222,_feature.bind('hair'),false,43)
 	ui.button('Ten: '+Outfit.SKIN[d.skin],324,494,223,_feature.bind('skin'),false,43)
-	ui.button('Pornește în sat',91,550,456,_begin,true)
+	ui.button('Mergi la hora de Sânziene',91,550,456,_begin,true)
 	ui.button('Înapoi',91,611,456,_title,false,43)
+	ui.button('Chip',671,595,142,_portrait_view.bind(true),false,42)
+	ui.button('Ținută',1044,595,142,_portrait_view.bind(false),false,42)
+
+func _portrait_view(close:bool) -> void:
+	valley.recenter()
+	if close:
+		valley.portrait_yaw=.39
+		valley.portrait_zoom=1.45
 
 func _feature(key:String) -> void:
 	story.data[key]=(story.data[key]+1)%3
 	_creator()
+	_portrait_view(true)
 
 func _cycle_style() -> void:
 	story.data.style=(story.data.style+1)%3
 	_creator()
+	_portrait_view(false)
 
 func _cycle_coat(i:int) -> void:
 	story.data.coat=i
 	_creator()
+	_portrait_view(false)
 
 func _begin() -> void:
 	if mode=='create':
@@ -168,12 +185,16 @@ func _begin() -> void:
 	valley.pitch=valley.DEFAULT_PITCH
 	valley.zoom=5.2
 	valley.set_task(story)
+	if story.in_prologue() and story.data.eve>0 and story.goal()=='square':
+		var offset:Vector3=valley.hero.position-valley.villagers.child.position
+		valley.yaw=atan2(offset.x,offset.z)
+		valley.zoom=3.4
 	if not valley.can_walk(valley.hero.position): valley.hero.position=Journey.START
 	valley.set_portrait(false)
 	Outfit.dress(valley.hero.body,story.data)
 	_walk('Spațiu: urmează drumul   ·   Trage cu mouse-ul: rotește camera' if not story.task().is_empty() else 'Bine ai revenit la sărbătoare!')
 	_save()
-	audio.cue('bell')
+	if not story.in_prologue(): audio.cue('bell')
 
 func _walk(note: String='') -> void:
 	var from_map:=mode=='map'
@@ -185,7 +206,10 @@ func _walk(note: String='') -> void:
 	valley.marker.visible=valley.show_marker
 	valley.lens.current=true
 	if not note.is_empty(): ui.toast(note)
-	audio.score('night' if story.data.q in [15,16,17] else 'village')
+	var dancing:bool=story.celebrating() or story.data.q>=19
+	revel.feast(dancing)
+	if dancing: audio.score('silent')
+	else: audio.score('night' if story.in_prologue() or story.data.q in [15,16,17] else 'village')
 
 func _save() -> bool:
 	last_save=valley.outside_pose.origin if valley.room else valley.hero.position
@@ -196,6 +220,9 @@ func _save() -> bool:
 	return false
 
 func _process(dt:float) -> void:
+	if mode=='omen':
+		if valley.summer.tick(valley,dt): _finish_omen()
+		return
 	if _can_orbit() and not get_viewport().gui_get_focus_owner() is LineEdit:
 		var turn:=int(Input.is_key_pressed(KEY_C))-int(Input.is_key_pressed(KEY_Q))
 		var tilt:=int(Input.is_key_pressed(KEY_PAGEDOWN))-int(Input.is_key_pressed(KEY_PAGEUP))
@@ -230,7 +257,13 @@ func _interact() -> void:
 	if story.task().is_empty() and id=='square':
 		_ending()
 	elif id==story.goal():
-		_dialogue(story.task())
+		if story.task().has('omen'):
+			_screen('omen')
+			audio.water(0)
+			revel.feast(false)
+			valley.summer.start(valley,ui)
+			revel.omen()
+		else: _dialogue(story.task())
 	elif DYERS.has(id):
 		var dye:int=Journey.DYES[id]
 		_dialogue({'speaker':DYERS[id][0],'words':DYERS[id][1],'dye':dye},false)
@@ -238,6 +271,12 @@ func _interact() -> void:
 		_inventory(true)
 	else:
 		_dialogue({'speaker':Journey.PLACES[id],'words':GREETINGS[id]},false)
+
+func _finish_omen() -> void:
+	valley.summer.finish(valley)
+	revel.mute(true)
+	revel.mute(muted)
+	_advance()
 
 func _dialogue(step:Dictionary, main:=true) -> void:
 	_screen('dialogue')
@@ -250,7 +289,7 @@ func _dialogue(step:Dictionary, main:=true) -> void:
 	var words:String=step.words
 	if main and story.data.q==10 and not story.in_arc() and story.data.choices.get('9')==0:
 		words='Am primit și scrisoarea judelui. '+words
-	ui.text(words,181,457,915,131,22,ui.BONE,true)
+	ui.text(words,181,457,915,131,20 if words.length()>220 else 22,ui.BONE,true)
 	if step.has('dye'):
 		var learned:bool=bool(story.data.dyes & (1<<(step.dye-4)))
 		var action: String='Îmbracă' if learned else 'Primește și îmbracă'
@@ -279,7 +318,12 @@ func _trial() -> void:
 func _advance(answer:=0) -> void:
 	var before: int=story.data.q
 	var task := story.task()
+	var prologue:=story.in_prologue()
 	story.advance(answer)
+	if prologue:
+		_walk(story.task().title if story.in_prologue() else 'În zori   ·   De vorbă cu judele Toader')
+		_save()
+		return
 	if task.has('correct'):
 		if task.correct==answer:
 			audio.cue('bell')
@@ -444,13 +488,22 @@ func _journal() -> void:
 	var task := story.task()
 	ui.open_panel('Jurnalul lui '+story.data.name,Outfit.STYLES[story.data.style]+'   ·   '+str(story.data.gold)+' de galbeni')
 	var chapter: String=task.get('chapter','')
-	for i in Tale.CHAPTERS.size():
-		var active: bool=Tale.CHAPTERS[i]==chapter
-		ui.text('%d.   %s'%[i+1,Tale.CHAPTERS[i]],91,172+i*40,450,40,22,ui.GOLD if active else ui.FADED,true)
+	if story.in_prologue():
+		ui.text('Prolog   ·   '+chapter,91,178,455,44,26,ui.GOLD,true)
+		ui.text('La miezul nopții, trei clopote își răspund: cel al boierului, cel al cetății și cel al satului.',91,229,450,95,19,ui.FADED)
+	else:
+		for i in Tale.CHAPTERS.size():
+			var active: bool=Tale.CHAPTERS[i]==chapter
+			ui.text('%d.   %s'%[i+1,Tale.CHAPTERS[i]],91,172+i*40,450,40,22,ui.GOLD if active else ui.FADED,true)
 	ui.text(task.get('title','Legământul a fost rostit.'),91,344,459,69,25,ui.BONE,true)
 	var previous: int=story.data.q-1
 	var note:String=Tale.STEPS[previous].words if previous>=0 else 'Caută-l pe judele Toader în sat. El știe ce s-a petrecut de Sânziene.'
-	if story.data.arc>0:
+	if story.in_prologue():
+		note='În ajun, caută-i pe cei din piață. La miezul nopții, satul așteaptă glasul celor trei clopote.'
+		if task.has('omen'):
+			note='Cununa mea a rămas pe acoperișul judelui.' if story.data.vow==0 else 'I-am dăruit cununa Mărioarei. Pe a ei a luat-o râul.'
+		elif story.data.eve>0: note=Journey.Midsummer.adapt(Journey.Midsummer.STEPS[story.data.eve-1],story.data.vow).words
+	elif story.data.arc>0:
 		var prior:Dictionary=Threads.ARCS[story.data.q][story.data.arc-1]
 		note=Threads.adapt(prior,story.data.decisions).words
 	ui.text(note,91,417,456,137,16,ui.FADED)
@@ -488,6 +541,7 @@ func _pause() -> void:
 func _toggle_sound() -> void:
 	muted=not muted
 	audio.mute(muted)
+	revel.mute(muted)
 	if mode=='pause': _pause()
 
 func _help() -> void:
@@ -505,7 +559,9 @@ func _ending() -> void:
 	if not story.data.decisions.is_empty(): end+='\n\n'+Threads.aftermath(story.data.decisions)
 	var secret:=Secrets.ending(story.data.secrets)
 	if not secret.is_empty(): end+='\n'+secret
-	ui.text(end,229,210,822,263,19,ui.BONE,true,true)
+	var promise:=Journey.Midsummer.ending(story.data.vow)
+	if not promise.is_empty(): end+=' '+promise
+	ui.text(end,229,205,822,272,18 if end.length()>550 else 19,ui.BONE,true,true)
 	ui.button('Rămâi în sat',247,490,378,_walk,true)
 	ui.button('Meniu principal',654,490,379,_title)
 
@@ -552,6 +608,8 @@ func _unhandled_key_input(event:InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	var key: Key=event.keycode
 	if key==KEY_F2: _toggle_sound()
+	elif mode=='omen':
+		if key==KEY_ESCAPE: _finish_omen()
 	elif key==KEY_R and _can_orbit(): valley.recenter()
 	elif key==KEY_V and mode=='walk':
 		ui.visible=not ui.visible

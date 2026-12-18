@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Take a close shot from the player's side. Never rotate the exploration camera or move either actor.
-const NAMES := {'Ilinca':'ilinca','Judele Toader':'toader','Boierul Radu':'manor','Voievodul Mircea':'fort',
+const NAMES := {'Mărioara':'child','Bătrânul clopotar':'villager','Fierarul Manea':'forge','Ilinca':'ilinca','Judele Toader':'toader','Boierul Radu':'manor','Voievodul Mircea':'fort',
 	'Morărița Safta':'mill','Vraciul Neagu':'spring','Păstorița Ana':'shrine','Străjerul Dinu':'watch',
 	'Vătaful Costea':'costea','Grăjdarul conacului':'villager'}
 var actor: Node3D
@@ -43,9 +43,10 @@ func begin(world, speaker:String, site:String) -> void:
 		original_yaw=actor.rotation.y
 		actor.rotation.y=atan2(direction.x,direction.z)-angle*.32
 		actor.speak(true)
-		var height:float=actor.look.height
-		start=actor.position+direction*1.98+Vector3.UP*(height-.15)
-		focus=actor.position+Vector3.UP*(height-.58)+direction.cross(Vector3.UP)*.16
+		var eyes:float=actor.head.global_position.y+.12
+		var distance:=1.52 if actor.look.hat=='caciula' else 1.26
+		start=actor.position+direction*distance+Vector3.UP*(eyes+.015)
+		focus=actor.position+Vector3.UP*(eyes-distance*.196)+direction.cross(Vector3.UP)*.09
 		world.marker.hide()
 		# Normally the hero's shoulder frames the shot. Cut it if it would block the speaker.
 		var occluder:=Geometry3D.get_closest_point_to_segment(world.hero.position,actor.position,actor.position+direction*2.15)

@@ -1,4 +1,5 @@
 shader_type sky;
+uniform float midnight = 0.0;
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -87,5 +88,9 @@ void sky() {
 	float below = smoothstep(0.02, -0.18, d.y);
 	c = mix(c, vec3(0.12, 0.13, 0.20), below);
 
-	COLOR = c;
+	vec3 night = vec3(.022, .035, .098) + vec3(.19, .23, .36) * exp(-elev * 7.0);
+	night += vec3(.045, .078, .14) * cloud_mask;
+	float moon = max(dot(d, normalize(vec3(.21, .24, -.97))), 0.0);
+	night += vec3(.48, .71, .95) * (smoothstep(.9988, .9991, moon) + .36 * pow(moon, 146.0));
+	COLOR = mix(c, night, midnight);
 }

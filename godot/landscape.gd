@@ -30,6 +30,9 @@ var _road_widths: PackedFloat32Array = []
 var _root: Node3D
 var _festival: Node3D
 var _celebrating := false
+var brook: ShaderMaterial
+var sky_paint: ShaderMaterial
+var lamps: Array[Node3D]=[]
 var _mill_wheel: Node3D
 var mill_running := true
 
@@ -40,6 +43,7 @@ func build(sites: Dictionary) -> void:
 	_festival = null
 	_mill_wheel = null
 	_sites = sites.duplicate()
+	lamps.clear()
 	_doors.clear()
 	for id in ['toader','forge','manor']:
 		if _sites.has(id):
@@ -68,6 +72,8 @@ func build(sites: Dictionary) -> void:
 	_scatter()
 	_flush(_root)
 	_festival_lights()
+	for node in _root.get_children():
+		if node is OmniLight3D and node.position.z> -10: lamps.append(node)
 
 func doors() -> Dictionary:
 	return _doors.duplicate()
@@ -242,6 +248,7 @@ func _flush(parent: Node3D) -> void:
 			batch.set_instance_color(i, entries[i][1])
 		var item := MultiMeshInstance3D.new()
 		item.multimesh = batch
+		if shape=='amber' and parent==_root: lamps.append(item)
 		item.material_override = glow if shape == 'amber' else (grass if shape in ['grass','fern'] else paint)
 		if not key.ends_with('+'):
 			item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -250,7 +257,8 @@ func _flush(parent: Node3D) -> void:
 
 func _atmosphere() -> void:
 	var sky := Sky.new()
-	sky.sky_material = _shaded(SKY)
+	sky_paint = _shaded(SKY)
+	sky.sky_material = sky_paint
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
@@ -421,7 +429,8 @@ func _terrain() -> void:
 	for flank in [-1, 1]:
 		var edge := -87.0 if flank < 0 else 41.0
 		_show(_river_strip(edge, flank, false), paint)
-	_show(_river_strip(0.0, 0, true), _shaded(BROOK))
+	brook = _shaded(BROOK)
+	_show(_river_strip(0.0, 0, true), brook)
 
 func _river_strip(edge: float, side: int, water: bool) -> Mesh:
 	var surface := SurfaceTool.new()
@@ -1081,8 +1090,34 @@ func _bell() -> void:
 	_put('box',p+Vector3.UP*1.78,Vector3(1.56,.156,.23),'735144',0,0,true)
 	_put('box',p+Vector3.UP*1.88,Vector3(1.66,.073,.28),'8c6b58',0,0,true)
 	_put('beam',p+Vector3.UP*1.585,Vector3(.067,.23,.067),'3d2c37')
-	_put('spire',p+Vector3.UP*1.277,Vector3(.56,.51,.56),'a77945',.21,0,true)
-	_put('wheel',p+Vector3.UP*1.027,Vector3(.644,.093,.644),'bd9053',.21,0,true)
+	# Cast lip, waist and crown, with the three gilded stars of the oath.
+	var profile:=[Vector2(.33,.989),Vector2(.34,1.02),Vector2(.33,1.05),Vector2(.265,1.11),Vector2(.221,1.20),Vector2(.185,1.42),Vector2(.177,1.46),Vector2(.119,1.51),Vector2(.047,1.53)]
+	var bronze:=SurfaceTool.new()
+	bronze.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in profile.size()-1:
+		var tint:=Color(['78502d','deb05b','b17939','86512e','a77037','d29a4c','b17939','81522c'][i])
+		for j in 28:
+			for corner in [Vector2i(0,0),Vector2i(1,0),Vector2i(0,1),Vector2i(0,1),Vector2i(1,0),Vector2i(1,1)]:
+				var v:Vector2=profile[i+corner.y]
+				var a:float=TAU*(j+corner.x)/28
+				bronze.set_color(tint)
+				bronze.add_vertex(Vector3(v.x*cos(a),v.y,v.x*sin(a)))
+	bronze.generate_normals()
+	var alloy:=StandardMaterial3D.new()
+	alloy.vertex_color_use_as_albedo=true
+	alloy.metallic=.46
+	alloy.roughness=.38
+	alloy.cull_mode=BaseMaterial3D.CULL_DISABLED
+	_show(bronze.commit(),alloy,p)
+	for h in [1.13,1.16,1.374,1.4]:
+		var width:float=.52-(h-1.13)*.46
+		_put('wheel',p+Vector3.UP*h,Vector3(width,.015,width),'eebb61')
+	for i in [-1,0,1]:
+		var spin:=Basis(Vector3.UP,i*.53)
+		var center:=p+spin*Vector3(0,1.268,.216)
+		var star:=spin*Basis(Vector3.RIGHT,-.16)*Basis(Vector3.BACK,PI/4)
+		_piece('box',Transform3D(star.scaled_local(Vector3(.066,.066,.015)),center),'f5c669')
+		_piece('box',Transform3D(star.scaled_local(Vector3(.031,.031,.023)),center),'62352b')
 	_put('rock',p+Vector3.UP*.95,Vector3(.094,.23,.094),'533849')
 	_solid(p,1.51,.80)
 

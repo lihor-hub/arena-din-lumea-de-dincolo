@@ -1,6 +1,6 @@
 # Arena din Lumea de Dincolo — Jurământul celor Trei Clopote
 
-Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ziua de Sânziene. Clopotul a amuțit, iar Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 23 de locuri pe hartă, trei case de cercetat și șase dueluri. Pe urmele omului cu glugă cenușie vei trece pe la moară, izvor, troiță și turn. Cele patru fire noi adaugă 20 de pași poveștii, printre care patru ghicitori, patru probe de memorie și patru hotărâri care se adaugă celor trei din povestea de bază.
+Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ajunul Sânzienelor. În prologul jucabil „Noaptea de Sânziene”, alegi soarta unei cununi, iar la miezul nopții afli de ce s-a oprit hora. Dimineața, Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 23 de locuri pe hartă, trei case de cercetat și șase dueluri. Pe urmele omului cu glugă cenușie vei trece pe la moară, izvor, troiță și turn. Cele patru fire noi adaugă 20 de pași poveștii, printre care patru ghicitori, patru probe de memorie și patru hotărâri care se adaugă celor trei din povestea de bază.
 
 ## Pornire
 
@@ -13,7 +13,7 @@ Nu ai nevoie de Blender, extensii sau conexiune la internet ca să joci ediția 
 
 ## Primii pași
 
-Alege numele, meșteșugul, culoarea straielor, părul și tenul. Numai meșteșugul influențează lupta. Pornește în sat, caută rombul auriu și apropie-te de Toader. Poți apăsa **Spațiu** pentru a merge pe jos spre țintă și **E** pentru a vorbi. Înainte de a ajunge la pod, ajut-o pe Safta să repornească moara. După duelul de pe pod, eliberează-l pe Luca înainte de a te întoarce la fierărie.
+Alege numele, meșteșugul, culoarea straielor, părul și tenul. Numai meșteșugul influențează lupta. Cu **Chip** și **Ținută** schimbi distanța camerei fără să modifici eroul. Pornește spre horă și caut-o pe Mărioara în piață. Poți apăsa **Spațiu** pentru a merge pe jos spre rombul auriu și **E** pentru a vorbi. La miezul nopții apasă **E** în piață ca să asculți clopotele. Scena de șapte secunde are subtitrări; **Esc** o sare fără să anuleze alegerea cununii. Dacă închizi jocul în timpul scenei, o poți relua din piață. Înainte de a ajunge la pod, ajut-o pe Safta să repornească moara. După duelul de pe pod, eliberează-l pe Luca înainte de a te întoarce la fierărie.
 
 | În vale | Acțiune |
 | --- | --- |
@@ -60,7 +60,7 @@ Camera se mută în lateral pentru a lăsa la vedere brațele, pașii și lamele
 
 ## Salvare
 
-Salvările ediției 3D anterioare păstrează obiectivul curent și deblochează noile probe din etapele viitoare. Pentru întreaga poveste, începe cu un erou nou. Aceasta înlocuiește aventura existentă după confirmare.
+Salvările vechi păstrează obiectivul curent și nu trec din nou prin prolog. Dacă ai început cu ediția Vatra, creează un erou nou pentru a juca „Noaptea de Sânziene”. Nu se inventează o alegere pentru personajele vechi. Pentru întreaga poveste, începe cu un erou nou. Aceasta înlocuiește aventura existentă după confirmare.
 
 Există un singur loc de salvare, `user://juramant.json`. Progresul, cumpărăturile, alegerile, înfățișarea și poziția se păstrează local. Se salvează la pașii poveștii, în timpul mersului și la pauză. Un duel întrerupt se reia de la provocare. Jocul cere confirmare înainte de a înlocui aventura cu una nouă. În browser, păstrează aceeași adresă și același profil; navigarea privată sau ștergerea datelor site-ului poate pierde progresul.
 
@@ -103,8 +103,9 @@ python art/landmarks.py
 python art/dusk.py
 python art/music.py
 python art/chimes.py
+python art/sanziene.py
 ```
 
-Corpul eroului folosește un schelet cu 13 oase și deformare prin ponderi, modelat în Blender. `rig.gd` urmărește pozițiile calculate pentru mers și duel. Capul, echipamentul, adversarii și sătenii păstrează componente articulate separat. Unitatea scenei este metrul. În arenă, +X este direcția de atac a eroului, +Y în sus și +Z spre cameră. Păstrează numele componentelor din `art/costumes.py` și verifică poziția vârfului după orice modificare a lamei. Contactele se calculează pe traiectoriile animate la 120 de pași pe secundă. Pânza și ceața sunt decorative.
+Corpul eroului folosește un schelet cu 13 oase și deformare prin ponderi, modelat în Blender. `rig.gd` urmărește pozițiile calculate pentru mers și duel. Capul eroului are trei forme pentru clipit, privire și sprâncene. `visage.gd` construiește chipurile sătenilor, iar `tailor.gd` le îmbracă articulațiile cu mâneci, cămăși, mâini și port popular. Adversarii și sătenii păstrează componente articulate separat. Dealurile, drumul în serpentine și mănăstirea din depărtare sunt decor, nu destinații accesibile. Unitatea scenei este metrul. În arenă, +X este direcția de atac a eroului, +Y în sus și +Z spre cameră. Păstrează numele componentelor din `art/costumes.py` și verifică poziția vârfului după orice modificare a lamei. Contactele se calculează pe traiectoriile animate la 120 de pași pe secundă. Pânza și ceața sunt decorative.
 
 Muzica și efectele sunt sintetizate în `art/music.py`. Fontul Liberation Serif Bold este distribuit sub SIL Open Font License 1.1; vezi `fonts/LICENSE.txt`.

@@ -3,6 +3,7 @@ extends Node3D
 # Village folk built from shared low-poly parts. Faces +Z, origin on the ground.
 # Usage: add_child(folk); folk.build('toader'); folk.react(true/false); folk.speak(true/false).
 
+const Visage = preload('res://visage.gd')
 const LOOKS := {
 	'hamlet': {'height':1.71,'skin':'dca97d','shirt':'f3dbb9','stitch':'ae472a','stitch2':'385558','vest':'ac522b','trim':'ecbb79',
 		'legs':'653129','belt':'674039','hat':'marama','hat_color':'daa453','hair':'624931','beard':'none','prop':'basket','skirt':true,'apron':'34494b','skirt_color':'903d2b','braid':true},
@@ -67,12 +68,12 @@ var prop_detail: Node3D
 var eyes: Array[Node3D] = []
 var pupils: Array[Node3D] = []
 var brows: Array[MeshInstance3D] = []
+var brow_y := .155
 var mouth: Node3D
 var opening: MeshInstance3D
 var lower_lip: MeshInstance3D
 var teeth: MeshInstance3D
 var beard_jaw: MeshInstance3D
-var beard_y := 0.0
 var speaking := false
 var voice := 0.0
 var phrase_clock := 0.0
@@ -230,53 +231,21 @@ func _role_clothes() -> void:
 
 func _head(kid: bool) -> void:
 	var r := .13 if kid else .115
-	_part(head, 'ball', Vector3(0, .1, 0), Vector3(r * 2, r * 2.25, r * 2.05), look.skin)
-	_part(head, 'ball', Vector3(0, .09, r * 1.00), Vector3(.039, .05, .055), _shade(look.skin, .94))
-	for side in [-1, 1]:
-		var eye := Node3D.new()
-		head.add_child(eye)
-		eye.position = Vector3(side * .041,.13,r*.95)
-		eye.rotation.y = side*.17
-		eyes.append(eye)
-		_part(eye,'ball',Vector3.ZERO,Vector3(.040,.024,.016),_shade(look.skin,.57))
-		_part(eye,'ball',Vector3(0,0,.005),Vector3(.033,.016,.013),'f1dfca')
-		var iris := Node3D.new()
-		eye.add_child(iris)
-		pupils.append(iris)
-		_part(iris,'ball',Vector3(-side*.001,0,.011),Vector3(.014,.017,.007),look.get('iris','4b352d'))
-		_part(iris,'ball',Vector3(-.002,.0005,.014),Vector3(.007,.012,.004),'211b23')
-		_part(iris,'ball',Vector3(-.005,.004,.0155),Vector3(.005,.005,.003),'fff1cc',true)
-		var brow := .13 if id in ['mill','shrine'] else -.20
-		brows.append(_part(head,'ball',Vector3(side*.045,.155,r*.94),Vector3(.047,.012,.022),look.hair,false,Vector3(0,side*.18,brow*side)))
-		_part(head,'ball',Vector3(side*r*.98,.1,0),Vector3(.03,.05,.04),look.skin)
-		if kid or id in ['ilinca','mill','shrine']:
-			_part(head,'ball',Vector3(side*.063,.081,r*.845),Vector3(.038,.023,.013),_shade(look.skin,.85),true)
-	_mouth(r)
-	_part(head,'ball',Vector3(0,.174,-.030),Vector3(r*2.08,r*1.48,r*2.07),look.hair)
-	match look.beard:
-		'goatee':
-			for side in [-1,1]:
-				_part(head,'ball',Vector3(side*.066,.037,.087),Vector3(.06,.099,.053),look.hair,false,Vector3(0,0,side*-.3))
-			beard_jaw = _part(head,'cone',Vector3(.005,-.059,.11),Vector3(.104,.154,.088),look.hair,false,Vector3(.13,0,PI),.12)
-			_part(head,'ball',Vector3(.003,-.012,.133),Vector3(.048,.080,.026),'e4d7bf')
-		'long':
-			beard_jaw = _part(head, 'cone', Vector3(0, -.06, r * .62), Vector3(.2, .3, .12), look.hair, false, Vector3(.25 + PI, 0, 0))
-			_part(head, 'box', Vector3(0, .045, r * 1.02), Vector3(.12, .03, .03), look.hair)
-		'full':
-			beard_jaw = _part(head, 'ball', Vector3(0, .01, r * .6), Vector3(.22, .2, .14), look.hair)
-			_part(head, 'box', Vector3(0, .05, r * 1.0), Vector3(.13, .035, .03), look.hair)
-		'mustache':
-			for side in [-1, 1]:
-				_part(head, 'cyl', Vector3(side * .045, .05, r * .95), Vector3(.025, .09, .025), look.hair, false, Vector3(0, 0, side * 1.1))
-	if beard_jaw: beard_y = beard_jaw.position.y
-	if look.get('braid', false):
-		for i in 6:
-			_part(head, 'ball', Vector3(0, .05 - i * .07, -r - .02 - i * .005), Vector3(.06, .08, .05), look.hair)
-		_part(head, 'ball', Vector3(0, -.38, -r - .05), Vector3(.05, .04, .03), look.stitch, true)
+	var sculpt := Visage.build(head,id,look)
+	eyes = sculpt.eyes
+	pupils = sculpt.pupils
+	brows = sculpt.brows
+	brow_y = sculpt.brow_y
+	mouth = sculpt.mouth
+	opening = sculpt.opening
+	lower_lip = sculpt.lower_lip
+	teeth = sculpt.teeth
+	beard_jaw = sculpt.beard
 	match look.hat:
 		'caciula':
 			# tall lambskin cap with a slight forward lean
-			_part(head, 'cone', Vector3(0, .32, -.01), Vector3(.27, .3, .27), look.hat_color, false, Vector3(.1, 0, 0), .82)
+			_part(head,'cone',Vector3(0,.307,.009),Vector3(.305,.204,.295),look.hat_color,false,Vector3(.046,0,0),.76)
+			_part(head,'cyl',Vector3(0,.213,.005),Vector3(.308,.024,.299),'544043',false,Vector3(.046,0,0))
 		'palarie':
 			_part(head, 'cyl', Vector3(0, .22, 0), Vector3(.44, .025, .44), look.hat_color)
 			_part(head, 'cyl', Vector3(0, .28, 0), Vector3(.2, .12, .2), look.hat_color)
@@ -291,12 +260,9 @@ func _head(kid: bool) -> void:
 			_part(head, 'cyl', Vector3(0, .2, 0), Vector3(.29, .04, .29), '5c606a')
 			_part(head, 'box', Vector3(0, .11, r + .015), Vector3(.022, .1, .02), look.hat_color)
 		'marama':
-			_part(head,'ball',Vector3(0,.179,-.035),Vector3(.287,.195,.267),look.hat_color)
-			_part(head,'ball',Vector3(0,.218,.092),Vector3(.222,.043,.107),'ac633d',false,Vector3(0,0,.13))
+			_part(head,'ball',Vector3(0,.218,.087),Vector3(.217,.031,.087),'ac633d',false,Vector3(0,0,.13))
 			for i in range(-2,3):
 				_diamond(head,Vector3(i*.034,.224+i*.005,.142-absf(i)*.009),.021,'f5da92')
-			for side in [-1,1]:
-				_part(head,'ball',Vector3(side*.107,.075,-.023),Vector3(.095,.245,.201),look.hat_color,false,Vector3(0,0,-side*.14))
 			var knot := Vector3(-.106,-.005,-.05)
 			_part(head,'ball',knot,Vector3(.108,.083,.101),'e9aa56')
 			for i in 2:
@@ -312,11 +278,6 @@ func _head(kid: bool) -> void:
 			for i in 7:
 				var a := -1.53+i*.51
 				_rosette(head,Vector3(sin(a)*.126,.223+.013*sin(i*3),cos(a)*.127), ['e1bb68','f3e7ad','c67b81'][i%3],'b68537',.79)
-			for side in [-1,1]:
-				for i in 6:
-					var x: float = side*(.106+i*.011+sin(i*4)*.009)
-					_part(head,'ball',Vector3(x,.047-i*.055,.006+i*.017),Vector3(.067,.080,.058),['74432c','583221'][i%2],false,Vector3(0,0,side*.23))
-				_part(head,'ball',Vector3(side*.164,-.275,.108),Vector3(.054,.045,.048),'ad594e')
 		'strajer':
 			# Căciulă with ochre braid and winter earflaps.
 			_part(head,'cone',Vector3(0,.276,-.033),Vector3(.287,.192,.249),look.hat_color,false,Vector3(.08,0,-.055),.78)
@@ -330,25 +291,7 @@ func _head(kid: bool) -> void:
 			_part(head, 'cyl', Vector3(0, .2, 0), Vector3(.25, .04, .25), look.stitch)
 			for i in 7:
 				var a := -1.4 + i * .47
-				_part(head, 'ball', Vector3(sin(a) * .125, .23 + (i % 2) * .015, cos(a) * .125), Vector3(.055, .05, .055), look.hat_color if i % 2 else 'f9f2e6', true)
-
-func _mouth(r: float) -> void:
-	mouth = Node3D.new()
-	head.add_child(mouth)
-	mouth.position = Vector3(0,.047,r*.987)
-	match look.beard:
-		'long': mouth.position = Vector3(0,.035,.153)
-		'full': mouth.position = Vector3(0,.032,.138)
-		'mustache': mouth.position.y = .028
-	var lip: String = look.get('lip',_shade(look.skin,.75))
-	if look.beard in ['long','full']: lip = _shade(look.hair,.86)
-	opening = _part(mouth,'ball',Vector3.ZERO,Vector3(.049,.009,.012),'42252a')
-	lower_lip = _part(mouth,'ball',Vector3(0,-.005,.003),Vector3(.044,.007,.010),lip)
-	teeth = _part(mouth,'box',Vector3(0,.002,.006),Vector3(.026,.005,.002),'e2c9ac',true)
-	teeth.hide()
-	if id in ['mill','shrine','ilinca','child']:
-		for side in [-1,1]:
-			_part(mouth,'ball',Vector3(side*.023,.001,0),Vector3(.018,.007,.010),lip,false,Vector3(0,0,side*.29))
+				_rosette(head,Vector3(sin(a)*.125,.23+(i%2)*.015,cos(a)*.125), look.hat_color if i%2 else 'f9f2e6','dca557',.87)
 
 func _arms(bulk: float, kid: bool) -> void:
 	var h := .42 if kid else .6
@@ -468,6 +411,7 @@ func _prop() -> void:
 # ---------- motion ----------
 
 func _process(dt: float) -> void:
+	if not is_visible_in_tree(): return
 	if arms.is_empty(): return
 	clock += dt
 	warmth = move_toward(warmth, 1.0 if near else 0.0, dt * 2.6)
@@ -600,8 +544,9 @@ func _process(dt: float) -> void:
 		var inward := .17 if id in ['fort','manor','watch'] else -.14
 		la = la.lerp(Vector3(-.39-lift*stress,-.14*stress,inward),voice*.88)
 		le = lerpf(le,-.73-.43*stress,voice*.88)
-		head.rotation.x += voice*(.051*sin(phrase_clock*3.2)-.09*stress)
-		head.rotation.z += .053*voice*sin(phrase_clock*2.7)
+		head.rotation.x += voice*(.041*sin(phrase_clock*3.2)-.064*stress)
+		head.rotation.y = lerpf(head.rotation.y,0.0,voice*.94)
+		head.rotation.z += .039*voice*sin(phrase_clock*2.7)
 		torso.rotation.y += voice*.042*sin(phrase_clock*2.4)
 	arms[0].rotation = la
 	arms[1].rotation = ra
@@ -624,13 +569,13 @@ func _face_motion(dt: float) -> float:
 	var open_amount := voice*phrase*vowels
 	var shape := .5+.5*sin(t*10.0+.45)
 	opening.scale.x = .049 + open_amount*lerpf(-.016,.005,shape)
-	opening.scale.y = .008+open_amount*.032
-	opening.position.y = -open_amount*.007
-	lower_lip.position.y = -.005-open_amount*.019
+	opening.scale.y = .008+open_amount*.024
+	opening.position.y = -open_amount*.005
+	lower_lip.position.y = -.005-open_amount*.014
 	lower_lip.position.z = .003-open_amount*(.007 if look.beard == 'long' else .002)
 	lower_lip.scale.x = opening.scale.x*.88
 	teeth.visible = open_amount > .25
-	if beard_jaw: beard_jaw.position.y = beard_y-open_amount*.011
+	if beard_jaw: beard_jaw.position.y = -open_amount*.005
 	var brow_stress := phrase*(.62+.38*sin(t*6.7))*voice
 	var blink_phase := absf(fposmod(clock+.38*sin(clock*.75),4.3)-.12)
 	var blink := 1.0-smoothstep(.016,.09,blink_phase)
@@ -638,14 +583,16 @@ func _face_motion(dt: float) -> float:
 	if next_glance <= 0.0:
 		next_glance = 1.3+.74*(.5+.5*sin(clock*1.91))
 		gaze_target = Vector2(sin(clock*1.53),sin(clock*.91+.5)*.49)
-	gaze = gaze.lerp(gaze_target*(1.0-maxf(warmth*.71,voice*.80)),1.0-exp(-dt*13.0))
+	var aim := Vector2.ZERO if speaking else gaze_target*(1.0-warmth*.78)
+	gaze = gaze.lerp(aim,1.0-exp(-dt*(22.0 if speaking else 13.0)))
 	var resting_angle := .13 if id in ['mill','shrine'] else -.20
 	for i in eyes.size():
 		var side := float(i*2-1)
-		eyes[i].scale.y = lerpf(1.0+.12*brow_stress,.10,blink)
-		pupils[i].position = Vector3(gaze.x*.005,gaze.y*.004,0)
-		brows[i].position.y = .155+brow_stress*(.008+.003*side*sin(t*3.6))-.003*blink
-		brows[i].rotation.z = side*(resting_angle+.25*brow_stress)+gaze.x*.074
+		eyes[i].scale.y = lerpf(1.0+.12*brow_stress,.07,blink)
+		pupils[i].visible=blink<.91
+		pupils[i].position = Vector3(gaze.x*.0037,gaze.y*.003,0)
+		brows[i].position.y = brow_y+brow_stress*(.005+.002*side*sin(t*3.6))-.002*blink
+		brows[i].rotation.z = side*(resting_angle*.30+.15*brow_stress)+gaze.x*.05
 	return phrase*(.48+.52*sin(t*5.4)*sin(t*5.4))
 
 # ---------- shared geometry ----------
@@ -725,6 +672,3 @@ static func _shadow_material() -> StandardMaterial3D:
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_materials['shadow'] = paint
 	return paint
-
-static func _shade(color: String, k: float) -> String:
-	return Color(color).darkened(1.0 - k).to_html(false)

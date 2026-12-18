@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode specular_disabled, cull_disabled;
 
+uniform bool reversed = false;
 varying vec3 world;
 varying float f_ripple;
 
@@ -27,7 +28,7 @@ void vertex() {
 
 void fragment() {
 	vec2 p = world.xz;
-	float t = TIME;
+	float t = reversed ? -TIME : TIME;
 
 	// Elongated downstream brushstroke currents flowing along the brook channel.
 	float flow_a = noise(vec2(p.x * 0.55 - t * 0.52, p.y * 4.4 + sin(p.x * 0.55) * 0.45));

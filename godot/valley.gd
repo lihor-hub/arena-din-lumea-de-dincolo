@@ -5,6 +5,8 @@ const Interior = preload('res://interior.gd')
 const Conversation = preload('res://conversation.gd')
 const Traveler = preload('res://traveler.gd')
 const Folk = preload('res://folk.gd')
+const Tailor = preload('res://tailor.gd')
+const Solstice = preload('res://solstice.gd')
 const Landscape = preload('res://landscape.gd')
 const F = preload('res://form.gd')
 const Fighter = preload('res://fighter.gd')
@@ -14,6 +16,7 @@ const HAIL := 2.45
 signal footstep
 signal arrival
 var ground := Landscape.new()
+var summer:=Solstice.new()
 var hero := Traveler.new()
 var lens := Camera3D.new()
 var villagers := {}
@@ -55,6 +58,7 @@ func build(journey: Journey) -> void:
 	add_child(ground)
 	ground.build(Journey.SITES)
 	preload('res://painter.gd').apply(ground)
+	preload('res://uplands.gd').build(ground)
 	doors=ground.doors()
 	add_child(hero)
 	hero.build(journey.data)
@@ -70,6 +74,8 @@ func build(journey: Journey) -> void:
 	_add_person('ionut',Journey.SITES.mill+Vector3(0,0,-.7))
 	_add_person('costea',Journey.SITES.manor+Vector3(0,0,-.7))
 	_add_person('child',Vector3(2.4,0,5))
+	ground.add_child(summer)
+	summer.build(self,Tailor.fit)
 	add_child(marker)
 	for i in 4:
 		var p := Vector3(sin(i*PI/2)*.225,cos(i*PI/2)*.315,0)
@@ -85,13 +91,15 @@ func _add_person(id: String, p: Vector3) -> void:
 	var actor := Folk.new()
 	add_child(actor)
 	actor.build(id)
+	Tailor.fit(actor)
 	actor.position=p
 	villagers[id]=actor
 
 func set_task(journey: Journey) -> void:
 	var q: int = journey.data.q
 	goal=journey.goal()
-	ground.mill_running=q>1 or (q==1 and journey.data.arc>=2)
+	summer.restore(self,journey)
+	ground.mill_running=journey.celebrating() or q>1 or (q==1 and journey.data.arc>=2)
 	show_marker=not journey.task().is_empty()
 	marker.visible=show_marker and not portrait
 	var speaker:String=journey.task().get('speaker','')
@@ -175,6 +183,7 @@ func _host(speaker:String,id:String,p:Vector3) -> void:
 	var person:=Folk.new()
 	room.add_child(person)
 	person.build(id)
+	Tailor.fit(person)
 	person.position=p
 	residents[speaker]=person
 	room.solids.append(AABB(p-Vector3(.32,0,.32),Vector3(.64,1.9,.64)))
@@ -233,6 +242,7 @@ func recenter() -> void:
 
 func _process(dt: float) -> void:
 	seconds+=dt
+	if summer.active: return
 	if portrait:
 		hero.walk(Vector3.ZERO,dt)
 		_update_camera(dt)
