@@ -257,9 +257,6 @@ small {
   line-height: 1.35;
   margin-top: 3px;
 }
-.camp {
-  width: min(100%, 1000px);
-}
 .wallet {
   background: #392219;
   color: #ffe6ad;
@@ -321,9 +318,6 @@ aside {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
-  }
-  .camp .grid {
-    grid-template-columns: 1fr;
   }
   .panel {
     padding: 13px;

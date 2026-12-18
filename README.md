@@ -1,21 +1,28 @@
-# Arena din Lumea de Dincolo
+# Arena din Lumea de Dincolo — Jurământul celor Trei Clopote
 
-[Joacă în browser](https://lihor-hub.github.io/arena-din-lumea-de-dincolo/)
+[Joacă pe GitHub Pages](https://lihor-hub.github.io/arena-din-lumea-de-dincolo/). Pentru joc fără internet, descarcă arhiva, dezarhiveaz-o și deschide `index.html` în browser. Păstrează fișierele JavaScript și CSS lângă el. Jocul nu cere instalare sau server.
 
-Pentru a juca fără internet, păstrează `index.html`, `styles.css`, `arena.css`, `duel.css`, `game.js`, `art.js`, `folklore.js`, `controls.js` și `combat.js` în același dosar. Deschide `index.html` direct în browser. Nu ai nevoie de server, instalare sau internet.
+## Pe drum
 
-## Comenzi
+- Mergi cu **WASD** sau **săgețile**. Pe telefon, ține apăsate săgețile din stânga jos.
+- Apropie-te și apasă **E** sau butonul din dreapta jos ca să vorbești, să cercetezi un loc ori să treci în alt ținut. Luptele nu pornesc fără acordul tău.
+- Săgeata aurie și semnul **!** te îndrumă. Dimineața, caută-l pe judele Toader la casa din stânga fierăriei. Pentru a ajunge la clopotul din piață, ocolește-l prin dreapta.
+- Apasă **J** sau **Jurnal** pentru obiectiv, indiciu, faptele încheiate, echipament și împărțirea punctelor. La fierărie și în prăvălie poți proba obiecte înainte de cumpărare. Obiectele tale se echipează gratuit.
 
-- Pecețile de lângă tine sunt pentru mișcare, apărare și refacere. Cele de lângă adversar sunt pentru atac. Treci cu mouse-ul peste o pecete pentru a vedea costul, apoi apasă ca să acționezi. Pe ecranul tactil, prima atingere arată detaliile, iar a doua confirmă alegerea.
-- Cu tastatura, folosește Tab și Shift+Tab pentru navigare, Enter sau Spațiu pentru alegere. Butonul ♫ pornește sau oprește sunetul. Butonul Ⅱ deschide instrucțiunile și rezumatul ultimei ture.
-- Citește ce pregătește adversarul. Acționezi primul. Retragerea evită o lovitură de aproape, iar apărarea reduce pagubele doar în tura curentă. Poți trage și de aproape.
-- Așteaptă răspunsul adversarului înainte să alegi următoarea acțiune. Pentru mișcări reduse, activează opțiunea corespunzătoare din setările de accesibilitate ale dispozitivului.
-- În tabără, alege o însușire pentru a cheltui un punct. Cumpărarea echipează obiectul pe loc. Poți schimba gratuit obiectele pe care le ai.
+## În arenă
 
-## Salvare
+Pecețile de lângă tine sunt pentru mișcare, apărare și refacere. Cele de lângă adversar sunt pentru atac. Treci cu mouse-ul peste o pecete pentru cost și efect. Pe telefon, atinge o dată pentru detalii și încă o dată pentru confirmare. Cu tastatura, folosește Tab, Shift+Tab și Enter sau Spațiu.
 
-Jocul salvează automat în browser, nu într-un fișier separat. „Continuă” te readuce în tabără sau, după ultima victorie, la finalul poveștii. Folosește același browser și aceeași cale către fișier. Unele browsere limitează salvarea pe pagini locale. Nu închide pagina dacă apare avertismentul de salvare.
+Tu acționezi primul. Retragerea evită o lovitură de aproape, iar apărarea reduce pagubele doar în tura curentă. Poți trage și de aproape. După înfrângere poți reîncerca sau te poți întoarce la adăpost fără să pierzi nimic. Jocul respectă setarea pentru mișcare redusă a dispozitivului.
 
-## Verificare rapidă
+## Sunet și salvare
 
-În primul duel, apropie-te, apără-te, apoi retrage-te. Prima lovitură trebuie blocată complet, iar a doua trebuie să rateze. Atacurile de aproape trebuie să fie indisponibile până când distanța se micșorează. Viața scade la contact, nu la apăsarea butonului. Apăsările repetate în timpul loviturii nu trebuie să pornească încă o tură.
+Pe hartă, **♫** permite reglarea separată a muzicii și a efectelor. În duel, **♫** comută efectele, iar **Ⅱ** deschide instrucțiunile, rezumatul turei și comanda pentru muzică.
+
+Jocul salvează în browser progresul, alegerile, echipamentul și poziția de pe hartă. O luptă întreruptă se reia de pe hartă. Salvările din varianta veche păstrează victoriile și inventarul; aventurile respective pornesc din sat, cu obiectivul adaptat. Folosește același browser și aceeași adresă. Unele browsere restricționează salvările pentru fișierele locale.
+
+## Grafică, muzică și verificare
+
+Povestea este ficțiune inspirată din folclor. Ilustrațiile SVG, melodia, acompaniamentele și efectele sunt originale, generate de codul din acest depozit. `music.js` sintetizează variantele temei, iar `controls.js` generează efectele prin Web Audio. Nu sunt incluse imagini, înregistrări, fonturi sau alte resurse externe care necesită licențe de redistribuire.
+
+Opțional, `node tests/routes.cjs` verifică stabilitatea hărții și accesul la obiective și ieșiri din fiecare regiune deblocată. Node.js nu este necesar pentru a juca.

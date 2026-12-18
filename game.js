@@ -23,42 +23,12 @@ const items = [
   ['Colț de Lup', 30, 2, 2, 0, 0, 0],
 ];
 const foes = [
-  [
-    'Zmeul cel Tânăr',
-    'Podul de Piatră',
-    54,
-    'La amurg, în noaptea de Sânziene, treci un pod și auzi râul curgând în sus. Ai intrat în Lumea de Dincolo. Un zmeu își potrivește coiful prea mare. „Tata zice că nu pot păzi nici măcar un pod. Hai să vedem!”',
-  ],
-  [
-    'Strigoiul',
-    'Cimitirul Vechi',
-    71,
-    'O candelă pâlpâie între cruci. „De-un veac n-am simțit căldura verii”, șoptește strigoiul. „Dă-mi o bătaie din inima ta și te las să treci.” Degetele lui caută pulsul de la încheietura ta.',
-  ],
-  [
-    'Muma Pădurii',
-    'Codrul Întunecat',
-    85,
-    'Pe o cioată, o bătrână coase la loc scoarța unui brad. „Știu eu ce faceți voi cu lemnul meu. Poduri, porți, sicrie… Pe aici nu mai trece niciun topor!” Pământul se umflă sub tălpi.',
-  ],
-  [
-    'Balaurul cu Trei Capete',
-    'Prăpastia Focului',
-    103,
-    '„Să treacă!” „Să plece!” „Să cânte!” Cele trei capete nu se înțeleg decât într-o singură privință: nimeni nu le va mai fura ouăle de jăratic. O coadă cât un trunchi de stejar se ridică peste hău.',
-  ],
-  [
-    'Zgripțuroaica',
-    'Cuibul din Nori',
-    110,
-    'În cuib, printre pene, vezi clopotul din satul tău. „Îl țin aici ca să nu mai vestească dimineața. Puii abia mi-au adormit!” Dintr-o bătaie de aripi, pasărea stârnește furtuna.',
-  ],
-  [
-    'Zmeul cel Bătrân',
-    'Curtea de Aramă',
-    145,
-    'Bătrânul îți întinde cheia porții. „Am fost și eu călător. Dacă pleci, cine rămâne să țină noaptea în frâu?” Își închide pumnul peste cheie. „Arată-mi că poți deschide poarta fără să rupi zăvorul.”',
-  ],
+  ['Zmeul cel Tânăr', 'Podul de Piatră', 54],
+  ['Strigoiul', 'Cimitirul Vechi', 71],
+  ['Muma Pădurii', 'Codrul Întunecat', 85],
+  ['Balaurul cu Trei Capete', 'Prăpastia Focului', 103],
+  ['Zgripțuroaica', 'Cuibul din Nori', 110],
+  ['Zmeul cel Bătrân', 'Poarta de Aramă', 145],
 ];
 const repeat = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
 const trim = `<div class="trim" aria-hidden="true"><svg viewBox="0 0 90 26" fill="currentColor">${repeat(5, (i) => `<path transform="translate(${9 + i * 18} 13) scale(${i === 2 ? 1 : 0.6})" d="M0-12 4-5 10-7 7 0 10 7 4 5 0 12-4 5-10 7-7 0-10-7-4-5Z M0-5-4 0 0 5 4 0Z" fill-rule="evenodd"/>`)}</svg></div>`;
@@ -112,6 +82,7 @@ function valid(p) {
     p.name.length <= 24 &&
     inRange(p.style, 2) &&
     inRange(p.level, 6) &&
+    validJourney(p) &&
     inRange(p.points, 6) &&
     Array.isArray(p.stats) &&
     p.stats.length === 3 &&
@@ -178,6 +149,7 @@ const labels = [
 const button = (id, label, primary = false, disabled = false) =>
   `<button data-id="${id}" ${primary ? 'class="primary"' : ''} ${disabled ? 'disabled' : ''}>${label}</button>`;
 function display(html, focus) {
+  stopWalk();
   const root = document.querySelector('#screen');
   game.classList.toggle('duel', !!battle);
   root.innerHTML = html;
@@ -196,8 +168,9 @@ function panel(tag, title, body, actions) {
   );
 }
 function title() {
+  music('');
   display(
-    `<section class="title"><div class="eyebrow">✦ &nbsp; Noaptea de Sânziene &nbsp; ✦</div><h1>Arena<span>din Lumea de Dincolo</span></h1>${trim}${player ? button('resume', 'Continuă', true) : ''}${button('new', 'Joc nou', !player)}</section>`,
+    `<section class="title"><div class="eyebrow">Jurământul celor Trei Clopote</div><h1>Arena<span>din Lumea de Dincolo</span></h1>${trim}${player ? button('resume', 'Continuă', true) : ''}${button('new', 'Joc nou', !player)}</section>`,
   );
 }
 function create() {
@@ -208,15 +181,6 @@ function create() {
     button('title', 'Înapoi') + '<button form="create" class="primary">Pornește la drum</button>',
   );
   document.querySelector('input').focus();
-}
-function scene() {
-  const [name, place, , story] = foes[player.level];
-  panel(
-    `Duelul ${player.level + 1} din 6 · ${place}`,
-    name,
-    `<svg class="challenger" viewBox="-165 -322 330 346" aria-hidden="true">${actor('challenger', opponent(player.level), 0, -1)}</svg><p>${story.split(/(?<=[.!?]) /)[0]}</p><details><summary>Povestea duelului</summary><p>${story}</p></details>`,
-    button('camp', 'În tabără') + button('fight', 'Începe duelul', true),
-  );
 }
 function itemName(id) {
   return id === 0 ? ['Cuțit de drum', 'Arc de paltin', 'Toiag de alun'][player.style] : items[id][0];
@@ -241,27 +205,10 @@ function forge(id = 3, focus) {
     )
     .join('');
   display(
-    `<section class="panel smithy"><header>${smith()}<div><h2>Fierăria lui Manea</h2><b>${player.gold} galbeni</b></div></header><div class="counter"><div class="inventory">${inventory}</div><div class="try">${fitting(player.style, gear)}<h3>${itemName(id)}</h3><div aria-live="polite">${diff || 'Porți deja acest obiect.'}</div>${button('item' + id, active ? 'Echipat' : owned ? 'Echipează' : `Cumpără · ${price} galbeni`, true, active || (!owned && price > player.gold))}</div></div><div class="row">${button('camp', 'Înapoi în sat')}</div></section>`,
+    `<section class="panel smithy"><header>${Math.hypot(player.x - 245, player.y - 653) < 86 ? `<svg viewBox="-34 -80 68 90">${villager(0, 0, '#b5353d', false)}</svg><div><h2>Prăvălia Anicăi</h2>` : `${smith()}<div><h2>Fierăria lui Manea</h2>`}<b>${player.gold} galbeni</b></div></header><div class="counter"><div class="inventory">${inventory}</div><div class="try">${fitting(player.style, gear)}<h3>${itemName(id)}</h3><div aria-live="polite">${diff || 'Porți deja acest obiect.'}</div>${button('item' + id, active ? 'Echipat' : owned ? 'Echipează' : `Cumpără · ${price} galbeni`, true, active || (!owned && price > player.gold))}</div></div><div class="row">${button('world', 'Înapoi pe drum')}</div></section>`,
     focus,
   );
 }
-function camp(focus) {
-  const current = stats();
-  display(
-    `<section class="panel camp"><div class="eyebrow">Tabăra · Duelul ${player.level + 1} din 6</div><h2>Urmează: ${foes[player.level][0]}</h2><div class="wallet"><strong id="name"></strong> · ${styles[player.style]} · ${player.gold} galbeni · Puncte libere: ${player.points}</div>${village()}<div class="grid">${attributes.map((a, j) => button('stat' + j, `${a}: ${player.stats[j]}<small>${effects[j]}</small>`, false, !player.points)).join('')}</div><details><summary>Însușiri și echipament</summary>${current.map((v, j) => `${labels[j]}: ${v}`).join(' · ')}<p>${player.gear.map(itemName).join(' · ')}</p></details><div class="row">${button('title', 'Meniu')}</div></section>`,
-    focus,
-  );
-  document.querySelector('#name').textContent = player.name;
-}
-function ending() {
-  panel(
-    'Șase peceți desfăcute',
-    'Acasă, în zori',
-    `<p>În loc să răsucești cheia, o strecori între limbile clopotului. La prima bătaie, poarta se deschide singură. Bătrânul îți ia brațul și trece și el.</p><p>Pe podul din sat miroase a sânziene. În urma voastră, zmeul cel tânăr pune coiful deoparte și aleargă să-și ajungă tatăl din urmă.</p><b>${player.gold} galbeni · Puncte libere: ${player.points}</b>`,
-    button('title', 'Meniu') + button('new', 'Joc nou', true),
-  );
-}
-
 // Move: description, damage, stamina cost, close range only
 const moves = {
   step: ['Se apropie', 0, 0],
@@ -293,7 +240,7 @@ const patterns = [
 ];
 function plan() {
   const b = battle,
-    i = player.level;
+    i = bossId();
   const pattern = patterns[b.phase ? 6 : i];
   let move = pattern[b.index % pattern.length];
   if (i === 4 && !b.far) move = 'back';
@@ -301,7 +248,9 @@ function plan() {
   b.intent = b.energy < moves[move][2] ? 'rest' : move;
 }
 function start() {
-  const [, , hp] = foes[player.level],
+  if (task().boss !== bossId() || battle || player.level === 6) return;
+  music(player.level === 5 ? 'final' : 'duel');
+  const [, , hp] = foes[bossId()],
     s = stats();
   battle = {
     hp: s[3],
@@ -343,24 +292,23 @@ function actions() {
   }));
 }
 function finish(win) {
+  if (!battle) return;
   battle = null;
+  music(['village', 'woods', 'fort'][player.region]);
   if (!win) {
     reward(
       'Înfrângere',
       'Nu pierzi nimic. Începi din nou cu puterile refăcute.',
-      button('camp', 'În tabără') + button('fight', 'Încearcă din nou', true),
+      button('refuge', 'La adăpost') + button('fight', 'Încearcă din nou', true),
     );
     return;
   }
   player.level++;
+  player.q++;
   player.points++;
   player.gold += 25;
   save();
-  reward(
-    'Victorie!',
-    '25 de galbeni și un punct de însușire',
-    player.level === 6 ? button('end', 'Deschide poarta', true) : button('camp', 'Spre tabără', true),
-  );
+  reward('Victorie!', '25 de galbeni și un punct de însușire', button('world', 'Înapoi în vale', true));
 }
 game.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -377,8 +325,9 @@ game.addEventListener('submit', (e) => {
     owned: [0, 1, 2],
     gear: [0, 1, 2],
   };
-  save();
-  scene();
+  player.q = 0;
+  home();
+  world();
 });
 game.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-id]');
@@ -399,7 +348,7 @@ game.addEventListener('click', (e) => {
     player.points--;
     player.stats[n]++;
     save();
-    return camp(id);
+    return journal();
   }
   if (id.startsWith('look')) return forge(n, id);
   if (id.startsWith('item')) {
@@ -416,11 +365,22 @@ game.addEventListener('click', (e) => {
     title,
     forge,
     new: create,
-    resume: () => (player.level === 6 ? ending() : camp()),
-    camp,
-    scene,
+    resume,
+    world,
+    refuge,
+    journal,
+    settings,
+    tune: toggleMusic,
+    fx: toggleEffects,
+    use,
+    advance,
     fight: start,
-    end: ending,
+    share: () => advance('share'),
+    keep: () => advance('keep'),
+    pact: () => advance('pact'),
+    seal: () => advance('seal'),
+    yes: () => epilogue(true),
+    no: () => epilogue(false),
   };
   pages[id]?.();
 });

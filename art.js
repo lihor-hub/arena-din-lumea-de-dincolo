@@ -261,7 +261,7 @@ function backdrop(i) {
   return `<svg class="vista" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="skyline" x2="0" y2="1"><stop stop-color="${['#497cb2', '#111e42', '#103c35', '#441438', '#456ec2', '#642332'][i]}"/><stop offset=".54" stop-color="${['#ffcd88', '#9675aa', '#8ecb5b', '#ff6829', '#fbd3f4', '#ffb43d'][i]}"/></linearGradient></defs>${path('url(#skyline)', 'M0 0H1200V420H0Z')}${oval(600, 152, 95, 95, '#ffe899')}${oval(600, 152, 76, 76, '#fff5c3')}${repeat(6, (i) => at(i * 240, 56 + (i % 3) * 32, path('#ffecd59c', 'M-150 19Q-111-6-80 4Q-39-37 20-7Q57-15 76 9L125 20Z')))}${terrain(i)}</svg>`;
 }
 function stage() {
-  const i = player.level;
+  const i = bossId();
   const floor = ['#ecc393', '#9684aa', '#a0b45e', '#bc6950', '#f4cca4', '#d99762'][i];
   const stones = repeat(5, (j) =>
     repeat(9, (k) =>

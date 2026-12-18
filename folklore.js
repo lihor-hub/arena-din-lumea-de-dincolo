@@ -159,30 +159,6 @@ function opponent(i) {
 function fitting(style, gear) {
   return `<svg class="fitting" viewBox="-165 -311 330 341" aria-label="${styles[style]}" role="img">${oval(0, -153, 148, 148, '#e1aa64')}${oval(0, -153, 137, 137, '#ffe2a5')}${actor('model', person(style, gear), 0)}</svg>`;
 }
-function village() {
-  const forge = rig(
-    path('#a45837', 'M6 310V111L146 36 309 110V310Z') +
-      path('#774439', 'M43 66V11H109V66Z') +
-      path('#53313c', 'M-33 115 147 12 337 119 306 145 146 62-4 150Z') +
-      path('#e08f44', 'M24 148H272V304H24Z') +
-      path('#432637', 'M46 295V194Q90 135 151 194V295Z') +
-      path('#ff6820', 'M57 269 64 226 92 243 115 197 132 254 143 270Z') +
-      path(gold, 'M70 268 98 232 124 268Z') +
-      path('#402936', 'M155 290H292V324H155Z') +
-      path('#8598a2', 'M124 232H300L273 257H245L268 290H177L198 257Q153 261 124 232Z') +
-      line('#542823', 12, 'M241 217 181 162') +
-      path('#a5bdc6', 'M214 147 170 193 141 167 186 121Z'),
-  );
-  const gate = rig(
-    path('#986754', 'M736 310V62L784 38H956L1000 65V310Z') +
-      path('#482839', 'M785 312V175Q868 54 954 175V312Z') +
-      repeat(5, (j) => line('#cc7637', 13, `M${809 + j * 30} 129V${182 - (j % 2) * 20}`)) +
-      path('#5b3139', 'M697 80 865 4 1030 80Z') +
-      path('#b6342a', 'M832 66H907V135L869 158 832 135Z') +
-      path(gold, 'M869 77 877 99 895 109 878 115 869 140 859 115 844 108 859 99Z'),
-  );
-  return `<div class="village"><svg viewBox="0 0 1000 350" aria-hidden="true">${path('#f7bb74', 'M0 0H1000V350H0Z')}${oval(525, 122, 98, 98, '#ffecb8')}${path('#866f85', 'M0 201 219 67 418 209 589 111 663 150 796 60 1000 196V308H0Z')}${forest(24, 160, '#254847', 0.92)}${path('#da9950', 'M0 273H1000V350H0Z')}${path('#f2c87e', 'M290 350 832 282H950L657 350Z')}${forge}${gate}${at(0, 320, actor('model', person(player.style, player.gear), 500))}</svg>${button('forge', 'Fierărie')}${button('scene', 'Spre arenă', true)}</div>`;
-}
 function terrain(i) {
   if (!i) return bridge();
   const floor = ['', '#554868', '#526431', '#552636', '#dcb064', '#954a32'][i];

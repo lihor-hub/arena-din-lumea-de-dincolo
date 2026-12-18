@@ -1,0 +1,184 @@
+main.exploring {
+  padding: 0;
+}
+main.exploring:after {
+  display: none;
+}
+.valley {
+  width: min(100vw, 1360px);
+  height: min(100svh, 970px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  background: #182d25;
+  touch-action: none;
+  user-select: none;
+}
+.valley header,
+.valley footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: linear-gradient(#553121, #28161b);
+  border: 3px ridge #c28b4b;
+  z-index: 1;
+}
+.valley header div {
+  flex: 1;
+}
+.valley header small {
+  font-weight: bold;
+  letter-spacing: 0.1em;
+  color: #ffd781;
+  text-transform: uppercase;
+}
+.valley header b {
+  font-size: clamp(14px, 2vw, 20px);
+}
+#needle {
+  color: #ffd765;
+  font-size: 30px;
+  line-height: 1;
+  text-align: center;
+  width: 34px;
+}
+.viewport {
+  position: relative;
+  overflow: hidden;
+  background: #467245;
+}
+.land {
+  position: absolute;
+  width: 1100px;
+  height: 800px;
+  transform-origin: 0 0;
+  will-change: transform;
+  overflow: visible;
+}
+.dusk .land {
+  filter: sepia(0.25) brightness(0.84) hue-rotate(-19deg);
+}
+.dusk:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#47327355, #e654281a);
+}
+.valley footer {
+  justify-content: space-between;
+}
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  gap: 3px;
+}
+.pad button {
+  padding: 0;
+  font-size: 25px;
+  touch-action: none;
+}
+.pad button:nth-child(1) {
+  grid-area: 1/1/3/2;
+}
+.pad button:nth-child(2) {
+  grid-area: 1/3/3/4;
+}
+.pad button:nth-child(3) {
+  grid-area: 1/2;
+}
+.pad button:nth-child(4) {
+  grid-area: 2/2;
+}
+#use {
+  min-width: 190px;
+  max-width: 45%;
+  padding: 8px 12px;
+}
+.mark {
+  animation: bob 0.8s ease-in-out infinite alternate;
+}
+.walking .frontLeg,
+.walking .backLeg {
+  transform-origin: 0 -60px;
+  animation: pace 0.24s ease-in-out infinite alternate;
+}
+.walking .backLeg {
+  animation-direction: alternate-reverse;
+}
+.walking .body {
+  animation: bob 0.24s ease-out infinite alternate;
+}
+@keyframes pace {
+  from {
+    transform: rotate(-30deg);
+  }
+  to {
+    transform: rotate(30deg);
+  }
+}
+@keyframes bob {
+  to {
+    transform: translateY(-9px);
+  }
+}
+@media (max-width: 750px) {
+  .valley footer span {
+    display: none;
+  }
+  .valley header,
+  .valley footer {
+    padding: 6px;
+    gap: 6px;
+  }
+  .valley header button {
+    font-size: 13px;
+    padding: 7px;
+  }
+  .valley header small {
+    font-size: 10px;
+  }
+  .valley header b {
+    display: block;
+    line-height: 1.15;
+  }
+  #use {
+    min-width: 0;
+    font-size: 14px;
+    min-height: 62px;
+  }
+  .valley footer {
+    justify-content: space-around;
+  }
+  .pad {
+    grid-template-columns: repeat(3, 46px);
+  }
+}
+@media (max-height: 500px) {
+  .valley header {
+    padding: 2px;
+  }
+  .valley footer {
+    position: absolute;
+    bottom: 0;
+    background: none;
+    border: none;
+    width: 100%;
+    pointer-events: none;
+    justify-content: space-between;
+  }
+  .valley footer button {
+    pointer-events: auto;
+  }
+  .valley footer span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mark,
+  .walking .frontLeg,
+  .walking .backLeg,
+  .walking .body {
+    animation: none;
+  }
+}

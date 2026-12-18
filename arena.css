@@ -85,36 +85,6 @@
   display: block;
   width: 100%;
 }
-.camp {
-  padding: 14px;
-}
-.camp h2 {
-  font-size: clamp(20px, 3vw, 32px);
-  margin-bottom: 8px;
-}
-.village {
-  position: relative;
-  z-index: 2;
-  margin: 0 auto 15px;
-  border: 3px ridge #81442a;
-  background: #38221b;
-}
-.village svg {
-  display: block;
-  width: 100%;
-  max-height: 48vh;
-}
-.village button {
-  position: absolute;
-  bottom: 2%;
-  left: 14%;
-  transform: translateX(-50%);
-  min-height: 44px;
-}
-.village button.primary {
-  left: 86%;
-  white-space: nowrap;
-}
 details {
   margin-top: 12px;
 }
@@ -240,32 +210,6 @@ summary {
   }
   .fitting {
     height: 170px;
-  }
-  .village button {
-    font-size: 13px;
-    padding: 6px;
-    min-height: 40px;
-    left: 16%;
-    white-space: nowrap;
-  }
-  .village button.primary {
-    left: 83%;
-  }
-  .village {
-    margin-inline: -7px;
-  }
-  .camp .grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .camp .grid button {
-    font-size: 12px;
-    padding: 6px 2px;
-  }
-  .camp .grid small {
-    font-size: 11px;
-  }
-  .camp .wallet {
-    font-size: 13px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

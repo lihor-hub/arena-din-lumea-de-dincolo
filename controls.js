@@ -12,21 +12,27 @@ function sound(name) {
       hit: [160, 47],
       win: [392, 494, 587, 784],
       step: [112, 82],
+      notice: [110, 165, 221],
+      forge: [1400, 1950, 1300],
+      bells: [392, 494, 587],
     }[name];
     if (!notes) return;
     notes.forEach((hz, j) => {
       const wave = audio.createOscillator(),
         gain = audio.createGain();
-      const t = audio.currentTime + j * (name === 'win' ? 0.135 : 0.052);
+      const bell = name === 'notice' || name === 'bells';
+      const t =
+        audio.currentTime +
+        j * (name === 'bells' ? 0.54 : name === 'forge' ? 0.16 : name === 'win' ? 0.135 : 0.052);
       wave.type = name === 'hit' ? 'sawtooth' : name === 'block' ? 'sine' : 'triangle';
       wave.frequency.setValueAtTime(hz, t);
-      wave.frequency.exponentialRampToValueAtTime(name === 'win' ? hz : hz * 0.45, t + 0.115);
+      wave.frequency.exponentialRampToValueAtTime(bell || name === 'win' ? hz : hz * 0.45, t + 0.115);
       gain.gain.setValueAtTime(0.0001, t);
       gain.gain.exponentialRampToValueAtTime(0.09, t + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + (name === 'win' ? 0.32 : 0.17));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + (bell ? 1.8 : name === 'win' ? 0.32 : 0.17));
       wave.connect(gain).connect(audio.destination);
       wave.start(t);
-      wave.stop(t + 0.34);
+      wave.stop(t + (bell ? 1.85 : 0.34));
     });
   } catch {
     muted = true;
@@ -60,7 +66,7 @@ function hud() {
     );
   }
   $('#life').innerHTML = pair('me', b.hp, b.s[3], b.sp, b.s[4]);
-  $('#enemyLife').innerHTML = pair('them', b.enemy, foes[player.level][2], b.energy, 10);
+  $('#enemyLife').innerHTML = pair('them', b.enemy, foes[bossId()][2], b.energy, 10);
   $('#range').textContent = (b.far ? 'Departe' : 'Aproape') + ' · ' + b.turn;
 }
 function showHint(btn, touch = false) {
@@ -88,22 +94,27 @@ function selectAction(btn, e) {
   turn(Number(btn.dataset.id.at(-1)));
 }
 function mountArena(b) {
-  const [name, place] = foes[player.level];
+  const [name, place] = foes[bossId()];
   display(`<section class="arena" aria-label="${place}">${stage()}
- <button class="utility" id="sound" aria-label="Sunet" aria-pressed="${!muted}">♫</button>
+ <button class="utility" id="sound" aria-label="Efecte sonore" title="Efecte sonore" aria-pressed="${!muted}">♫</button>
  <button class="utility" id="pause" aria-label="Pauză și instrucțiuni">Ⅱ</button>
  <div class="forecast" role="status"></div><div id="hint" hidden></div>
  <div class="crest left"><b id="name"></b><div id="life"></div></div><div class="crest right"><b>${name}</b><div id="enemyLife"></div></div>
  <div class="seal"><strong>${place}</strong><span id="range"></span></div>
  ${[3, 4, 5, 0, 1, 2].map((i) => `<button data-id="act${i}" class="medal"><svg viewBox="-2 -2 48 48" aria-hidden="true" stroke="#241328" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${emblems[i]}</svg></button>`).join('')}
- <dialog class="panel" id="guide"><h2>Răgaz</h2><p>Ulciorul roșu arată viața, cel turcoaz arată suflul. Tu acționezi primul. Retrage-te din calea loviturilor grele sau ridică scutul.</p><p>Atinge o pecete pentru detalii și încă o dată ca să acționezi. Cu tastatura, folosește Tab și Enter.</p><p id="recap"></p><form method="dialog"><button class="primary">Înapoi la duel</button></form></dialog></section>`);
+ <dialog class="panel" id="guide"><h2>Răgaz</h2><p>Ulciorul roșu arată viața, cel turcoaz arată suflul. Tu acționezi primul. Retrage-te din calea loviturilor grele sau ridică scutul.</p><p>Atinge o pecete pentru detalii și încă o dată ca să acționezi. Cu tastatura, folosește Tab și Enter.</p><p id="recap"></p><button id="duelMusic">Muzică: ${silentMusic ? 'oprită' : 'pornită'}</button><form method="dialog"><button class="primary">Înapoi la duel</button></form></dialog></section>`);
   $('#name').textContent = player.name;
   b.hero = fighter('hero', 1);
   b.rival = fighter('rival', -1);
   $('#sound').onclick = (e) => {
     muted = !muted;
+    rememberSound();
     e.currentTarget.setAttribute('aria-pressed', !muted);
     if (!muted) sound('block');
+  };
+  $('#duelMusic').onclick = (e) => {
+    switchMusic();
+    e.currentTarget.textContent = `Muzică: ${silentMusic ? 'oprită' : 'pornită'}`;
   };
   $('#pause').onclick = () => {
     if (!b.locked) {
