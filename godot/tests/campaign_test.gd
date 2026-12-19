@@ -26,6 +26,15 @@ func press(key: Key) -> void:
 	input.pressed=false
 	root.push_input(input)
 
+func solve_proof() -> bool:
+	if game.mode!='proof': return false
+	var proof: Array=game.proof_board.case_data.proof
+	var objective := game.story.task()
+	for key in [KEY_1+proof[0],KEY_3+1-proof[1],KEY_E]: press(key)
+	check(game.mode=='proof' and game.story.task()==objective,'mismatch retains current objective')
+	for key in [KEY_3+proof[1],KEY_E]: press(key)
+	return game.mode=='walk'
+
 func run() -> void:
 	var chain:=OS.get_cmdline_user_args().has('chain')
 	if chain: SLOT='user://test-full-campaign.json'
@@ -139,11 +148,8 @@ func run() -> void:
 				check(game.mode=='trial' and trial.back.disabled,'cannot lose solved trial')
 				trial._process(1)
 			elif step.has('correct'):
-				game._advance(1-step.correct)
-				check(play.data.arc==index,'retry riddle')
-				game._walk()
-				game._interact()
-				game._advance(step.correct)
+				check(solve_proof(),'riddle opens a proof board')
+				check(play.data.arc==index+1,'riddle advances exactly one step')
 			else: game._advance(style%2)
 			if not check(restored.resume(SLOT) and restored.data.arc==index+1 and restored.data.decisions==play.data.decisions,'arc save '+step.title): break
 		if play.task().has('correct'):
@@ -154,11 +160,7 @@ func run() -> void:
 				if game.valley.nearby==clue.at: break
 			if not check(game.valley.nearby==clue.at,'reach clue '+clue.at): break
 			game._interact()
-			game._advance(1-clue.correct)
-			check(play.goal()==clue.at and not play.data.clue,'wrong clue stays open')
-			game._walk()
-			game._interact()
-			game._advance(clue.correct)
+			check(solve_proof(),'clue opens a proof board')
 			check(restored.resume(SLOT) and restored.data.clue,'solved clue persists')
 		var id := play.goal()
 		if game.valley.nearby!=id:

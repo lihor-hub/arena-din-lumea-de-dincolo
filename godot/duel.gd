@@ -11,6 +11,7 @@ const Powers = preload('res://powers.gd')
 const SteelContact = preload('res://physics/steel_contact.gd')
 const CombatInput = preload('res://controls/combat_input.gd')
 const MIN_SPACE := 1.17
+const START_X := 1.87
 const EDGE := Fighter.ARENA_EDGE
 const BLADE_RADIUS := .034
 const ARROW_RADIUS := .028
@@ -78,7 +79,7 @@ const MANA_COLOR := Color('94ecfa')
 var campaign: Dictionary = {}
 var hero: Fighter
 var foe: Fighter
-var camera := Camera3D.new()
+var camera: Camera3D
 var arrow: Node3D
 var arrow_left := 0.0
 var power_bolt: Node3D
@@ -99,12 +100,12 @@ var ripostes_cleared := 0
 var controls := CombatInput.new()
 var queued: int:
 	get: return CombatInput.fighter_command(controls.pending)
-var banner := Label.new()
-var guide := Label.new()
-var challenge := Label.new()
+var banner: Label
+var guide: Label
+var challenge: Label
 const GIFTS := ['Fier de foc','Pană de argint','Leacul zorilor']
 const GIFT_COST := 35.0
-var gift_label:=Label.new()
+var gift_label: Label
 var gift_time:=0.0
 var gift_cooldown:=0.0
 var gifted_arrow:=false
@@ -117,38 +118,75 @@ var feedback: Array[Label] = []
 var feedback_left := [0.0,0.0]
 var elapsed := 0.0
 
+var staged := false
+var dress_campaign_hero := false
+var arena: Bridge
+var setup_step := 0
+
 func _ready() -> void:
-	boss = clampi(int(campaign.get('boss',0)),0,BOSSES.size()-1)
-	discipline=clampi(int(campaign.get('style',0)),0,2)
-	profile = BOSSES[boss]
-	var arena := Bridge.new()
-	arena.name = 'Arena'
-	add_child(arena)
-	add_child(camera)
-	camera.fov = 42
-	camera.current = true
-	hero = Fighter.new()
-	hero.name = 'Hero'
-	add_child(hero)
-	hero.build(false)
-	foe = Fighter.new()
-	foe.name = 'Foe'
-	add_child(foe)
-	foe.build(true)
-	_configure_fighters()
-	controls.side_on = true
-	controls.allow_bow = hero.bow != null
-	controls.allow_gift = true
-	controls.gift_requested.connect(invoke_gift)
-	_interface()
-	restart()
+	if not staged:
+		finish_setup()
+
+func finish_setup() -> void:
+	while not prepare_next():
+		pass
+
+# A staged duel is disabled in its own viewport. The same setup runs to
+# completion in _ready for standalone duels and immediate challenges.
+func prepare_next() -> bool:
+	if setup_step == 7:
+		return true
+	match setup_step:
+		0:
+			boss = clampi(int(campaign.get('boss',0)),0,BOSSES.size()-1)
+			discipline = clampi(int(campaign.get('style',0)),0,2)
+			profile = BOSSES[boss]
+			arena = Bridge.new()
+			arena.name = 'Arena'
+			add_child(arena)
+			camera = Camera3D.new()
+			add_child(camera)
+			camera.fov = 42
+			camera.current = true
+			_frame_camera(0, START_X * 2, 1)
+		1:
+			if not arena.build_next():
+				return false
+		2:
+			hero = Fighter.new()
+			hero.name = 'Hero'
+			hero.position.x = -START_X
+			add_child(hero)
+			hero.build(false)
+		3:
+			foe = Fighter.new()
+			foe.name = 'Foe'
+			foe.position.x = START_X
+			add_child(foe)
+			foe.build(true)
+		4:
+			_configure_fighters()
+		5:
+			controls.side_on = true
+			controls.allow_bow = hero.bow != null
+			controls.allow_gift = true
+			controls.gift_requested.connect(invoke_gift)
+			_interface()
+			restart()
+			_dress_enemy()
+			if campaign.is_empty(): _show_challenge()
+		6:
+			if dress_campaign_hero:
+				preload('res://outfit.gd').dress(hero, campaign)
+	setup_step += 1
+	return setup_step == 7
+
+func _dress_enemy() -> void:
 	# The campaign art can arrive independently of the standalone duel.
 	if ResourceLoader.exists('res://enemies.gd'):
 		var enemies := load('res://enemies.gd') as Script
 		if enemies and enemies.has_method('dress'):
 			enemies.dress(foe,boss,arena)
-	# The campaign already asks for confirmation in the opponent's dialogue.
-	if campaign.is_empty(): _show_challenge()
 
 func _configure_fighters() -> void:
 	var style := clampi(int(campaign.get('style',0)),0,STYLES.size()-1)
@@ -204,8 +242,8 @@ func restart() -> void:
 	gifted_arrow=false
 	_clear_arrow()
 	_clear_power()
-	hero.reset(-1.87)
-	foe.reset(1.87)
+	hero.reset(-START_X)
+	foe.reset(START_X)
 	challenge.hide()
 	finished = false
 	result_sent = false
@@ -667,7 +705,10 @@ func _feedback(fighter: Fighter, words: String, tint: Color) -> void:
 
 func _camera(dt: float) -> void:
 	var mid := (hero.position.x+foe.position.x)*.5
-	var z := maxf(4.98,(foe.position.x-hero.position.x+2.55)/1.21)
+	_frame_camera(mid, foe.position.x - hero.position.x, dt)
+
+func _frame_camera(mid: float, gap: float, dt: float) -> void:
+	var z := maxf(4.98,(gap+2.55)/1.21)
 	var target := Vector3(mid+.31,1.76,z)
 	camera.position = camera.position.lerp(target,clampf(dt*9,0,1))
 	camera.look_at(to_global(Vector3(camera.position.x-.31,1.33,0)))
@@ -720,6 +761,10 @@ func _diamond(parent: Node, at: Vector2, radius: float, tint: Color) -> void:
 	parent.add_child(gem)
 
 func _interface() -> void:
+	banner = Label.new()
+	guide = Label.new()
+	challenge = Label.new()
+	gift_label = Label.new()
 	var canvas := CanvasLayer.new()
 	add_child(canvas)
 	var shade := ColorRect.new()

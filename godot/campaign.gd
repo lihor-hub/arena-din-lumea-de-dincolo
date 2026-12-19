@@ -1,5 +1,8 @@
 extends Node
 
+const ProofBoard = preload('res://proofs/board.gd')
+var proof_board: ProofBoard
+
 const Journey = preload('res://journey.gd')
 const Bells = Journey.Bells
 const Workbench = preload('res://regions/workbench.gd')
@@ -93,6 +96,10 @@ var muted := false
 var saved_pose := Transform3D.IDENTITY
 var last_save := Vector3.ZERO
 var timer := 0.0
+const BRIDGE_PREP_DISTANCE_SQ := 12.0 * 12.0
+var bridge_view: SubViewport
+var bridge_duel: Duel
+var bridge_prepared := false
 var duel_paused := false
 var forging := false
 var choice_page := false
@@ -154,6 +161,9 @@ func _exit_tree() -> void:
 	if is_instance_valid(valley) and not valley.is_inside_tree(): valley.free()
 
 func _screen(next: String) -> void:
+	proof_board=null
+	if next not in ['walk', 'dialogue', 'duel']:
+		_discard_bridge()
 	voice.clear()
 	replay_button=null
 	personal_actions.clear()
@@ -402,6 +412,7 @@ func _save() -> bool:
 	return false
 
 func _process(dt:float) -> void:
+	_prepare_bridge()
 	var east:=smoothstep(27,48,valley.hero.position.x) if mode in ['walk','hunt','dialogue','map','journal','trial','forest_notes'] and not valley.room and not valley.region else 0.0
 	var duck:=-11.0 if voice.playing else 0.0
 	woodsong.mix_forest(east,smoothstep(74,108,valley.hero.position.x),muted,duck)
@@ -753,6 +764,9 @@ func _finish_omen() -> void:
 	_advance()
 
 func _dialogue(step:Dictionary, main:=true, bell_id: String='', next:=Callable(), context := '') -> void:
+	if main and ProofBoard.Cases.CASES.has(step.get('evidence','')):
+		_open_proof(step)
+		return
 	_screen('dialogue')
 	bell_page=bell_id
 	score_page=context if not context.is_empty() else bell_id
@@ -801,6 +815,20 @@ func _dialogue(step:Dictionary, main:=true, bell_id: String='', next:=Callable()
 	else:
 		ui.button('Continuă   ·   Enter',181,602,911,_advance,true)
 	_read_aloud(words)
+
+func _open_proof(step: Dictionary, resolved := Callable(), closed := Callable()) -> void:
+	_screen('proof')
+	forest_page=step.get('chapter','')=='Codrul care șoptește'
+	proof_board=ProofBoard.new()
+	var accept := resolved if resolved.is_valid() else _advance.bind(step.correct)
+	var leave := closed if closed.is_valid() else _walk
+	proof_board.build(ui,step,accept,leave,_speak_proof.bind(step.words))
+	valley.conversation.begin(valley,step.speaker,valley.nearby)
+
+func _speak_proof(words: String) -> void:
+	if muted: return
+	if voice.stream: voice.replay()
+	elif voice.index.has(words.sha256_text()): voice.prepare(words,valley.conversation.actor,false)
 
 func _read_aloud(words:String) -> void:
 	voice.prepare(words,valley.conversation.actor,muted)
@@ -910,18 +938,68 @@ func _advance(answer:=0) -> void:
 	_save()
 	if before==3: _inventory(true)
 
+func _prepare_bridge() -> void:
+	if mode not in ['walk', 'dialogue'] or valley.room or valley.region:
+		return
+	if (valley.hero.position.distance_squared_to(Journey.SITES.bridge) > BRIDGE_PREP_DISTANCE_SQ
+			or story.task().get('boss', -1) != 0):
+		_discard_bridge()
+		return
+	if bridge_prepared:
+		return
+	if not bridge_view:
+		# A hidden Node3D skips first-draw shader work. Render each phase in a
+		# separate world once, without routing input or adding a visible layer.
+		bridge_view = SubViewport.new()
+		bridge_view.own_world_3d = true
+		bridge_view.gui_disable_input = true
+		bridge_view.size = Vector2i(320, 180)
+		bridge_view.size_2d_override = Vector2i(1280, 720)
+		bridge_view.size_2d_override_stretch = true
+		bridge_view.msaa_3d = get_viewport().msaa_3d
+		bridge_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		add_child(bridge_view)
+		bridge_duel = _new_duel(0)
+		bridge_duel.staged = true
+		bridge_duel.process_mode = Node.PROCESS_MODE_DISABLED
+		bridge_view.add_child(bridge_duel)
+		return
+	bridge_prepared = bridge_duel.prepare_next()
+	bridge_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+func _discard_bridge() -> void:
+	if bridge_view:
+		bridge_view.queue_free()
+		bridge_view = null
+		bridge_duel = null
+		bridge_prepared = false
+
+func _new_duel(boss: int) -> Duel:
+	var next := Duel.new()
+	next.campaign = story.data.duplicate(true)
+	next.campaign.boss = boss
+	next.dress_campaign_hero = true
+	return next
+
 func _fight() -> void:
 	_save()
 	_screen('duel')
 	remove_child(valley)
-	duel=Duel.new()
+	var boss: int = story.task().boss
 	duel_paused=false
-	duel.campaign=story.data.duplicate(true)
-	duel.campaign.boss=story.task().boss
+	if boss == 0 and bridge_duel:
+		duel = bridge_duel
+		duel.finish_setup()
+		duel.reparent(self, false)
+		duel.camera.make_current()
+		duel.process_mode = Node.PROCESS_MODE_INHERIT
+		_discard_bridge()
+	else:
+		_discard_bridge()
+		duel = _new_duel(boss)
+		add_child(duel)
 	duel.cue.connect(audio.cue)
 	duel.resolved.connect(_after_duel,CONNECT_ONE_SHOT|CONNECT_DEFERRED)
-	add_child(duel)
-	Outfit.dress(duel.hero,story.data)
 	audio.score('duel')
 
 func _after_duel(won:bool) -> void:
@@ -985,6 +1063,7 @@ func _back_to_gear() -> void:
 	_inventory(forging)
 
 func _learn_dye(dye:int) -> void:
+	_discard_bridge()
 	story.data.dyes |= 1<<(dye-4)
 	story.data.coat=dye
 	Outfit.dress(valley.hero.body,story.data)
@@ -1056,6 +1135,9 @@ func _inspect() -> void:
 		ui.toast('Apropie-te de un obiect sau alege-l din listă.')
 		return
 	var step:=Secrets.inspect(valley.room_id,investigating,story.data.secrets)
+	if step.has('evidence'):
+		_open_proof(step,_record.bind(Secrets.RIDDLE_CORRECT),_room)
+		return
 	_screen('inspect')
 	valley.conversation.begin(valley,step.speaker,valley.room_id)
 	ui.box(143,389,994,294)
@@ -1422,6 +1504,11 @@ func _unhandled_key_input(event:InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	var key: Key=event.keycode
 	if key==KEY_R and is_instance_valid(replay_button): _repeat()
+	elif mode=='proof':
+		if key==KEY_ESCAPE:
+			if valley.room: _room()
+			else: _walk()
+		elif not proof_board.handle_key(key): return
 	elif mode=='personal': _personal_key(key)
 	elif key==KEY_H and mode in ['walk','room']: _open_personal()
 	elif mode in ['court_combat','court_activity','court_story','bell_activity','bell_loading']: return

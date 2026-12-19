@@ -30,7 +30,7 @@ const STEPS := [
 		"words": "Fântâna asta e pumnul meu de lut. L-am scos din apele de la începutul lumii și l-am ascuns sub limbă. Oamenii l-au săpat pentru oale și cărămizi, iar inima lui lipsește. Întreabă ielele unde e copilul.",
 	},
 	{ # 4
-		"at": "dance", "title": "Dezleagă cercul ielelor", "speaker": "Ileana Ielelor",
+		"at": "dance", "title": "Dezleagă cercul ielelor", "evidence": "iele", "speaker": "Ileana Ielelor",
 		"words": "Trei surori dansează în cerc. Prima zice: „A doua minte.” A doua: „Băiatul nu e la noi.” A treia: „Prima spune adevărul.” Numai una dintre ele minte. Care?",
 		"choices": ["Prima minte", "A doua minte"], "correct": 1,
 		"retry": "Dacă prima ar minți, ar minți și a treia, care o susține. Ar fi două minciuni, nu una.",

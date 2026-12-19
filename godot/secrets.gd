@@ -65,6 +65,7 @@ static func inspect(room: String, item: String, state: Dictionary) -> Dictionary
 			step.title = 'Ce s-a întâmplat cu răbojul?'
 			step.words = 'Grigore își șterge cerneala de pe degete. Lemn subțiat, ceară cu rumeguș, o rindea plătită cu grâu, iar jumătatea conacului curată. Ce s-a întâmplat?'
 			step.choices = RIDDLE.duplicate()
+			step.evidence = 'tally'
 	return step
 
 

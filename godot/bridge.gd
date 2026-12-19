@@ -4,6 +4,7 @@ const F = preload('res://form.gd')
 const STONE := ['384050', '414654', '414d57', '4c4a59', '394b53', '4d515b', '3b4053', '4b4d60']
 const IRON := '26242d'
 const BRONZE := '6f5143'
+const LANTERN_X := [-6.28, -3.14, 3.14, 6.28]
 
 # Stone is shaded in world space so the grain keeps its scale across blocks.
 const STONE_SHADER := """
@@ -135,11 +136,28 @@ void fragment() {
 }
 """
 
+static var shaders: Dictionary[String, Shader] = {}
+
 var lamps: Array[OmniLight3D] = []
 var embers: MultiMesh
 var elapsed := 0.0
+var build_step := 0
 
-func _ready() -> void:
+# Each phase introduces a small set of materials to the first render.
+func build_next() -> bool:
+	match build_step:
+		0: _build_lighting()
+		1: _masonry()
+		2: _carvings()
+		3: _build_lanterns()
+		4: _lantern_quads(FLAME_SHADER, 1.038, .017, Vector2(.171, .225))
+		5: _lantern_quads(HALO_SHADER, 1.068, .135, Vector2(.75, .78))
+		6: _standards()
+		7: _quad(Vector3(0, .39, -2.28), Vector2(17, 1.02), _shader(MIST_SHADER))
+	build_step += 1
+	return build_step >= 8
+
+func _build_lighting() -> void:
 	var sky := QuadMesh.new()
 	sky.size = Vector2(32,14.4)
 	var panel := F.mesh(self,sky,Vector3(0,1.8,-11),'ffffff',true)
@@ -177,13 +195,10 @@ func _ready() -> void:
 	gorge.light_energy = .94
 	gorge.omni_range = 5.2
 
-	_masonry()
-	var flame := _shader(FLAME_SHADER)
-	var halo := _shader(HALO_SHADER)
-	for x in [-6.28, -3.14, 3.14, 6.28]:
-		_lantern(x, flame, halo)
-	_standards()
-	_quad(Vector3(0, .39, -2.28), Vector2(17, 1.02), _shader(MIST_SHADER))
+
+func _build_lanterns() -> void:
+	for x in LANTERN_X:
+		_lantern(x)
 	var spark := StandardMaterial3D.new()
 	spark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	spark.vertex_color_use_as_albedo = true
@@ -193,11 +208,18 @@ func _ready() -> void:
 	embers.custom_aabb = AABB(Vector3(-7, .8, -2), Vector3(14, 1.4, 1))
 	_process(0.0)
 
+func _lantern_quads(code: String, y: float, z_offset: float, size: Vector2) -> void:
+	var paint := _shader(code)
+	for x in LANTERN_X:
+		_quad(Vector3(x, y, -1.66 + z_offset), size, paint)
+
 func _shader(code: String) -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = code
+	if not shaders.has(code):
+		var shader := Shader.new()
+		shader.code = code
+		shaders[code] = shader
 	var paint := ShaderMaterial.new()
-	paint.shader = shader
+	paint.shader = shaders[code]
 	return paint
 
 func _mesh(shape: Mesh, p: Vector3, paint: Material, shadows: bool) -> MeshInstance3D:
@@ -285,7 +307,7 @@ func _masonry() -> void:
 	for i in range(-9, 10):
 		_block(stones, inks, Vector3(i * .92, -.20, 1.91), Vector3(.907, .22, .16), Color('373b4c'))
 		_block(stones, inks, Vector3(i * .92 + .31, -.39, 1.91), Vector3(.907, .17, .16), Color('292e41'))
-	for x in [-6.28, -3.14, 3.14, 6.28]:
+	for x in LANTERN_X:
 		for n in 4:
 			var size := .48 if n in [0, 3] else .402
 			var color := Color(STONE[rng.randi_range(0, 7)])
@@ -295,7 +317,6 @@ func _masonry() -> void:
 	for i in stones.size():
 		batch.set_instance_transform(i, stones[i])
 		batch.set_instance_color(i, inks[i])
-	_carvings()
 
 func _block(stones: Array[Transform3D], inks: Array[Color], p: Vector3, size: Vector3, ink: Color) -> void:
 	stones.append(Transform3D(Basis.from_scale(size), p))
@@ -326,7 +347,7 @@ func _carvings() -> void:
 			_incise(surface, p, Vector2(s*.075, 0), Vector2(s*.122, .036), .011)
 			_incise(surface, p, Vector2(s*.122, .036), Vector2(s*.163, .012), .011)
 	# Eight-petal solar rosettes cut into the upper pier courses.
-	for x in [-6.28, -3.14, 3.14, 6.28]:
+	for x in LANTERN_X:
 		var p := Vector3(x, .446, -1.457)
 		for i in 8:
 			var radial := Vector2.from_angle(TAU * i / 8)
@@ -341,7 +362,7 @@ func _carvings() -> void:
 	paint.roughness = 1.0
 	_mesh(surface.commit(), Vector3.ZERO, paint, false)
 
-func _lantern(x: float, flame: Material, halo: Material) -> void:
+func _lantern(x: float) -> void:
 	var p := Vector3(x, 0, -1.66)
 	F.box(self, p + Vector3.UP * .831, Vector3(.291, .044, .291), IRON)
 	F.box(self, p + Vector3.UP * .861, Vector3(.243, .029, .243), BRONZE)
@@ -355,8 +376,6 @@ func _lantern(x: float, flame: Material, halo: Material) -> void:
 	roof.rotate_y(PI / 4)
 	F.round_part(self, p + Vector3.UP * 1.42, Vector3(.06, .095, .06), BRONZE)
 	F.taper(self, p + Vector3.UP * .874, p + Vector3.UP * .936, .049, .029, BRONZE)
-	_quad(p + Vector3(0, 1.038, .017), Vector2(.171, .225), flame)
-	_quad(p + Vector3(0, 1.068, .135), Vector2(.75, .78), halo)
 	var light := OmniLight3D.new()
 	add_child(light)
 	light.position = p + Vector3(0, 1.057, .20)

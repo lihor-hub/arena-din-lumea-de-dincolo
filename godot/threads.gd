@@ -16,7 +16,7 @@ const ARCS := {
 			"words": "Apa fuge pe lângă roată. Întoarce stavila către palete, dar nu-mi băga tot pârâul în moară: se rup și paletele, și lunca rămâne uscată. Pune mâna pe scurgerea de jos și uită-te unde se duce apa.",
 		},
 		{
-			"at": "square", "title": "Citește urmele din piață", "speaker": "Urmele din piață",
+			"at": "square", "title": "Citește urmele din piață", "evidence": "footprints", "speaker": "Urmele din piață",
 			"words": "De la stavilă vin două șiruri de urme. Unele sunt tălpi mici, desculțe, albe de făină. Altele sunt cizme ferecate care se opresc la fântână. Cine a umblat la stavilă?",
 			"choices": ["Tălpile albe de făină", "Cizmele ferecate"], "correct": 0,
 			"retry": "Cizmele nu trec de fântână. Spre stavilă duc doar urmele albe.",
@@ -37,7 +37,7 @@ const ARCS := {
 			"words": "Trei tăietori de-ai lui Radu zac la mine, reci ca piatra. Au băut din izvor după ce au tăiat dincolo de hotar, iar apa nu iartă. Unul dintre ei, Petru, tot strigă prin friguri un nume: Costea.",
 		},
 		{
-			"at": "manor", "title": "Cercetează lefurile de la conac", "speaker": "Grăjdarul conacului",
+			"at": "manor", "title": "Cercetează lefurile de la conac", "evidence": "coins", "speaker": "Grăjdarul conacului",
 			"words": "Vătaful Costea ne-a plătit lefurile cu bani noi, pentru tăiat dincolo de piatră. Uite doi: unul cu vulturul cetății, altul cu solzi pe margine. Care nu vine din vistieria boierului?",
 			"choices": ["Cel cu vulturul cetății", "Cel cu solzi pe margine"], "correct": 1,
 			"retry": "Vulturul e bătut în cetatea lui Mircea. Uită-te mai bine la margine.",
@@ -66,7 +66,7 @@ const ARCS := {
 			"words": "Oile se liniștesc doar când aud talăngile în rânduiala lor. Ascultă cum le sun eu și sună-le la fel, ca să putem trece printre ele.",
 		},
 		{
-			"at": "shrine", "title": "Găsește ce s-a ascuns la troiță", "speaker": "Troița din munte",
+			"at": "shrine", "title": "Găsește ce s-a ascuns la troiță", "evidence": "shrine", "speaker": "Troița din munte",
 			"words": "Pe lemnul crucii e scrijelit: „Ce mă apără de ploaie te apără și de vânt.” Unde a ascuns omul cu glugă taina?",
 			"choices": ["Sub streașina troiței", "La piciorul crucii"], "correct": 0,
 			"retry": "La picior e doar pământ ud. De ploaie o apără acoperișul mic de deasupra.",
@@ -87,7 +87,7 @@ const ARCS := {
 			"words": "De aici văd tot hotarul. Azi-noapte cineva a aprins un foc fals pe creastă, iar zmeii au crezut că valea le cere luptă. Dacă se mai aprinde unul, Zmeul cel Bătrân coboară cu toată oastea.",
 		},
 		{
-			"at": "ravine", "title": "Găsește focul fals", "speaker": "Ilinca",
+			"at": "ravine", "title": "Găsește focul fals", "evidence": "smoke", "speaker": "Ilinca",
 			"words": "Pe marginea râpei se ridică două fumuri. Unul e alb, de brad. Celălalt e galben și miroase a pucioasă. Care e focul lui Costea?",
 			"choices": ["Fumul alb de brad", "Fumul galben de pucioasă"], "correct": 1,
 			"retry": "Bradul arde alb în toată valea. Amintește-ți de ceara neagră a scrisorii.",

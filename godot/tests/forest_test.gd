@@ -54,16 +54,22 @@ func run() -> void:
 			var step:=story.forest_task()
 			if not travel(step.at): break
 			game._interact()
-			if not check(game.mode=='dialogue' and game.forest_page and game.voice.stream!=null,'voiced step '+str(i)): break
+			var expected_mode := 'proof' if step.has('correct') else 'dialogue'
+			if not check(game.mode==expected_mode and game.forest_page,'opens forest step '+str(i)): break
 			if step.speaker in ['Vânătorul Petru','Ileana Ielelor']:
 				check(valley.conversation.actor!=null,'speaker '+str(i))
 			if step.has('correct'):
-				game._advance(1-step.correct)
-				check(story.data.forest==i and game.voice.stream!=null,'wrong answer stays')
-				game._walk()
-				game._interact()
-				game._advance(step.correct)
-			elif i==9:
+				var board := game.proof_board
+				board.toggle_testimony()
+				check(board.aid.text==step.words,'optional testimony has the exact subtitle')
+				for index in 3: board.choose(index)
+				board.submit()
+				check(story.data.forest==i and board.selected==[1,1,1],'contradictory verdict stays')
+				board.choose(1)
+				board.submit()
+			else:
+				check(game.voice.stream!=null,'voiced step '+str(i))
+			if i==9:
 				game.ui.actions[0].pressed.emit()
 				if not check(game.mode=='trial','song'): break
 				var trial:=game.echoes
@@ -71,7 +77,7 @@ func run() -> void:
 				for n in trial.sequence: trial.press(n)
 				trial._process(1)
 				check(valley.legend.escort,'Mihai follows the hero')
-			else: game._advance((variant>>story.data.answers.size())&1)
+			elif not step.has('correct'): game._advance((variant>>story.data.answers.size())&1)
 			var save:=Journey.new()
 			if not check(save.resume(SLOT) and save.data.forest==i+1 and save.data.answers==story.data.answers,'restore step '+str(i)): break
 			if i==5:

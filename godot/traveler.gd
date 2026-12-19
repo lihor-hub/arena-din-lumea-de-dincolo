@@ -55,6 +55,8 @@ var stride_cycle := -1.0
 var stride_period := .65
 var stride_velocity := Vector3.ZERO
 var stance_fraction: Array[float] = [.60,.60]
+var stride_targets: Array[Vector3] = [Vector3.ZERO,Vector3.ZERO]
+var release_pitch: Array[float] = [0.0,0.0]
 var stride_boots: Array[Vector3] = [Vector3.ZERO,Vector3.ZERO]
 var stride_lifts: Array[float] = [0.0,0.0]
 var stride_pitches: Array[float] = [0.0,0.0]
@@ -132,7 +134,7 @@ func _walk(displacement: Vector3, dt: float, combat: bool, facing: float) -> boo
 	grade = lerpf(grade,target_grade,1.0-exp(-dt*9.0))
 	yaw_rate = lerpf(yaw_rate,yaw_step/maxf(dt,.001),1.0-exp(-dt*10.0))
 	var run := smoothstep(2.85,6.55,speed) * (.28 if combat else 1.0)
-	var traveling := not combat and moving and (speed>.77 or stride_cycle >= 0.0)
+	var traveling := not combat and moving and swing_foot < 0 and (speed>.77 or stride_cycle >= 0.0)
 	var step: bool
 	if traveling:
 		step=_advance_stride(velocity,dt)
@@ -217,7 +219,7 @@ func _cadence() -> float:
 	return minf(213.0,184.0+(speed-4.50)*12.0)
 
 func _stance_time() -> float:
-	return lerpf(.61,.30,smoothstep(1.95,4.50,speed))-.02*smoothstep(4.50,6.55,speed)
+	return lerpf(.61,.47,smoothstep(1.65,4.50,speed))-.156*smoothstep(4.50,6.55,speed)
 
 func _advance_stride(velocity: Vector3, dt: float) -> bool:
 	stride_velocity=velocity
@@ -229,6 +231,9 @@ func _advance_stride(velocity: Vector3, dt: float) -> bool:
 		stride_cycle=.12+lead*.5
 		if minf(left,right)>.52*.52: stride_cycle+=.22
 		stance_fraction.assign([_stance_time(),_stance_time()])
+		stride_targets.assign(feet)
+		for i in 2:
+			release_pitch[i] = heel_roll[i]
 		# The first plant was made at rest. Release it before the incoming
 		# displacement pulls the hips down to keep the rear ankle in reach.
 		var ahead := (feet[lead]-global_position).dot(velocity.normalized())
@@ -238,23 +243,53 @@ func _advance_stride(velocity: Vector3, dt: float) -> bool:
 		double_support=0.0
 	var old := stride_cycle
 	stride_cycle=fposmod(stride_cycle+dt/stride_period,1.0)
-	var landed:=false
+	var landed := false
 	for i in 2:
-		var phase:=_stride_phase(i)
-		if phase<fposmod(old+i*.5,1.0):
-			stance_fraction[i]=_stance_time()
-			feet[i]=_grounded(_stride_landing(i,-phase*stride_period))
-			foot_yaw[i]=_landing_yaw()
+		var phase := _stride_phase(i)
+		var before := fposmod(old+i*.5,1.0)
+		var remaining := (1.0-phase)*stride_period
+		var landing := _stride_landing(i,minf(remaining,.13))
+		if phase < before:
+			# Use the actual heel position the swing has been approaching.
+			var planned := stride_targets[i].lerp(_stride_landing(i,-phase*stride_period),1.0-exp(-dt*24.0))
+			feet[i] = _grounded(stride_boots[i].move_toward(planned,dt*7.0))
+			stance_fraction[i] = _stance_time()
+			foot_yaw[i] = _landing_yaw()
 			_sample_plant(i)
-			foot_pitch[i]=planted_pitch[i]
-			next_foot=1-i
-			landed=true
+			foot_pitch[i] = planted_pitch[i]
+			next_foot = 1-i
+			landed = true
+		elif phase < stance_fraction[i]:
+			# A change in backing direction or speed can make last step's
+			# world-space plant unreachable before its nominal toe-off.
+			var relative := to_local(feet[i])
+			var side := 1-2*i
+			var reach := Vector2(relative.x,relative.z-side*STEP_WIDTH)
+			var turning := smoothstep(.16,.60,absf(turn))
+			var limit := lerpf(.57,.45,turning)
+			var straining := reach.length() > .61 or absf(reach.y) > .38
+			var change_support := _stride_planted(1-i) and (reach.length() > limit or absf(reach.y) > .25)
+			if straining or change_support:
+				stance_fraction[i] = phase
+				release_pitch[i] = stride_pitches[i]
+		elif before < stance_fraction[i]:
+			release_pitch[i] = stride_pitches[i]
+		if phase < stance_fraction[i]:
+			stride_targets[i] = landing
+		else:
+			stride_targets[i] = stride_targets[i].lerp(landing,1.0-exp(-dt*22.0))
 	return landed
 
 func _stride_landing(i: int, remaining: float) -> Vector3:
 	var side := 1-2*i
-	var offset := Vector3(side*.064,0,side*STEP_WIDTH).rotated(Vector3.UP,_landing_yaw())
-	return global_position+offset+stride_velocity*(remaining+_stance_time()*stride_period*.5)
+	var yaw := _landing_yaw()
+	var ahead := stride_velocity.rotated(Vector3.UP,-yaw)*(remaining+_stance_time()*stride_period*.5)
+	var turning := smoothstep(.16,.60,absf(turn))
+	var forward_limit := lerpf(.49,.31,turning)
+	ahead.x = clampf(ahead.x+side*.029,-forward_limit,forward_limit)
+	# Keep the landing on its own side of the pelvis even during cross-steps.
+	ahead.z = side*clampf(STEP_WIDTH+ahead.z*side,.077,lerpf(.18,.22,turning))
+	return global_position+ahead.rotated(Vector3.UP,yaw)
 
 func _landing_yaw() -> float:
 	return global_rotation.y+clampf(yaw_rate*.055,-.26,.26)
@@ -395,19 +430,27 @@ func _pose(run: float, combat: bool, dt: float) -> void:
 			if phase>=support:
 				planted = false
 				var flight:=(phase-support)/(1.0-support)
-				var remaining:=(1.0-phase)*stride_period
-				# Ease from toe-off, then meet the predicted landing with zero relative speed.
-				var recovery:=smoothstep(0.0,1.0,pow(flight,.76))
-				var swing_point:=feet[i].lerp(_stride_landing(i,remaining),recovery)
-				var offset:=Vector2(swing_point.x-global_position.x,swing_point.z-global_position.z)
-				offset=offset.limit_length(.655)
-				sole=_grounded(global_position+Vector3(offset.x,0,offset.y))
-				lift=lerpf(.096,.23,run)*pow(sin(PI*flight),1.1)
-				yaw=lerp_angle(yaw,_landing_yaw(),smoothstep(0.0,1.0,flight))
-				pitch=lerpf(TOE_OFF,HEEL_PITCH,smoothstep(.08,.91,flight))
+				# Fold the knee early, carry the boot underneath the pelvis,
+				# then reach forward and lower the heel into the next plant.
+				var recovery := smoothstep(0.0,1.0,flight)
+				var swing_point := feet[i].lerp(stride_targets[i],recovery)
+				var local := to_local(swing_point)
+				var side := 1-2*i
+				var passing := sin(PI*flight)
+				local.z = lerpf(local.z,side*maxf(.074,side*local.z),passing*.85)
+				var reach := Vector2(local.x,local.z-side*STEP_WIDTH).limit_length(.60)
+				local.x = reach.x
+				local.z = side*STEP_WIDTH+reach.y
+				sole = _grounded(to_global(local))
+				var arc := smoothstep(0.0,.38,flight)*(1.0-smoothstep(.43,1.0,flight))
+				lift = lerpf(.104,.218,run)*arc
+				yaw = lerp_angle(yaw,_landing_yaw(),recovery)
+				pitch = lerpf(release_pitch[i],TOE_OFF,smoothstep(0.0,.25,flight))
+				pitch = lerpf(pitch,lerpf(HEEL_PITCH,.09,run),smoothstep(.32,.92,flight))
 			else:
 				var plant := phase/support
-				pitch = HEEL_PITCH*(1.0-smoothstep(0.0,.23,plant))+TOE_OFF*smoothstep(.58,1.0,plant)
+				var walk_heel := lerpf(HEEL_PITCH,.09,run)
+				pitch = walk_heel*(1.0-smoothstep(0.0,.22,plant))+TOE_OFF*smoothstep(.59,1.0,plant)
 		elif i == swing_foot:
 			planted = false
 			sole = _grounded(swing_from.lerp(swing_to,smoothstep(0.0,1.0,t)))
@@ -429,32 +472,47 @@ func _pose(run: float, combat: bool, dt: float) -> void:
 		pitches.append(pitch)
 		slopes.append(Vector2(plane.x,plane.y))
 		yaws.append(angle_difference(global_rotation.y,yaw)+(1-2*i)*.065)
-	var stance := 1-swing_foot if swing_foot >= 0 else next_foot
-	if stride_cycle>=0.0:
-		if _stride_planted(0) and _stride_planted(1):
-			stance=1-next_foot
-		else:
-			stance=0 if _stride_planted(0) else 1
-	var stance_offset := foot_positions[stance].z
-	var hip := Vector3(lerpf(.0,.054,run)*effort,0,clampf(stance_offset,-.23,.23)*.16*effort)
-	var pelvis_frame := Basis.from_euler(Vector3(.065*shift+bank*.35,.096*counter+.045*turn,-lean*.20))
+	var support_center := Vector3.ZERO
+	var weight := 0.0
+	for i in 2:
+		var load := 1.0
+		if stride_cycle >= 0.0:
+			var phase := _stride_phase(i)
+			var contact := stance_fraction[i]
+			load = smoothstep(0.0,.10,phase)*(1.0-smoothstep(contact-.11,contact,phase))
+		elif swing_foot == i:
+			load = 0.0
+		support_center += foot_positions[i]*load
+		weight += load
+	support_center /= maxf(.001,weight)
+	var hip := Vector3(.045*run*effort,0,clampf(support_center.z,-.21,.21)*.30*effort)
+	var pelvis_frame := Basis.from_euler(Vector3(.048*shift+bank*.35,.073*counter+.045*turn,-lean*.20))
 	var ankles: Array[Vector3] = []
 	for i in 2:
 		ankles.append(_pose_boot(i,foot_positions[i],pitches[i],yaws[i],slopes[i],levels[i]))
-	# Shift toward a trailing plant during abrupt acceleration or a tight turn.
+	# Balance over both ankles through the lead change. Choosing the farthest
+	# ankle makes the hips jerk across the body when the legs trade places.
 	var balance := Vector3.ZERO
-	for foot in ankles:
-		var reach := Vector3(foot.x-hip.x,0,foot.z-hip.z)
-		var correction := reach.normalized()*clampf(reach.length()-.48,0.0,.24)
-		if correction.length_squared() > balance.length_squared(): balance = correction
-	pelvis_shift = pelvis_shift.lerp(balance,1.0-exp(-dt*27.0))
+	for i in 2:
+		var socket := Vector3(-.022,0,(1-2*i)*.110)
+		var reach := ankles[i]-hip-socket
+		reach.y = 0.0
+		balance += reach.normalized()*clampf(reach.length()-.37,0.0,.22)
+	pelvis_shift = pelvis_shift.lerp(balance.limit_length(.20),1.0-exp(-dt*23.0))
 	hip += pelvis_shift
-	var desired_height := .889-.040*run+breath-.023*effort*absf(counter)-(.024 if combat else 0.0)
+	var loading := 0.0
+	var vault := 0.0
+	if stride_cycle >= 0.0:
+		for i in 2:
+			var phase := _stride_phase(i)
+			loading += smoothstep(0.0,.07,phase)*(1.0-smoothstep(.08,.22,phase))
+			vault += smoothstep(.10,.26,phase)*(1.0-smoothstep(.30,.46,phase))
+	var desired_height := .887-.024*run+breath-.029*loading+.018*vault*effort-(.024 if combat else 0.0)
 	if stride_cycle>=0.0 and not _stride_planted(0) and not _stride_planted(1):
-		var flight:=fposmod(stride_cycle,.5)
-		var support:=stance_fraction[0 if stride_cycle<.5 else 1]
-		var arc:=clampf((flight-support)/maxf(.001,.5-support),0.0,1.0)
-		desired_height+=.039*sin(PI*arc)
+		var flight := fposmod(stride_cycle,.5)
+		var support := stance_fraction[0 if stride_cycle<.5 else 1]
+		var arc := clampf((flight-support)/maxf(.001,.5-support),0.0,1.0)
+		desired_height += .025*sin(PI*arc)
 	var reachable_height := INF
 	for i in 2:
 		var socket := pelvis_frame*Vector3(-.022,-.007,(1-2*i)*.110)
@@ -468,19 +526,30 @@ func _pose(run: float, combat: bool, dt: float) -> void:
 	body.chest.position = hip
 	var slope_lean := .33*grade*effort
 	var sway := .0045*expansion*(1.0-.7*effort)
-	body.chest.rotation = Vector3(-.038*shift+bank,-.105*counter+.13*turn,
-		-effort*lerpf(.069,.205,run)-slope_lean-lean+sway)
-	body.set_meta('tailor_pelvis',Transform3D(pelvis_frame,hip))
-	body.set_meta('tailor_breath',expansion*(1.0-.7*effort))
 	var glance := sin(idle_time*.89)*smoothstep(.45,1.8,idle_time)
 	var belt := sin(PI*smoothstep(4.2,5.75,fposmod(idle_time,8.9)))*idle*(0.0 if combat else 1.0)
-	body.head.rotation = Vector3(-.036*shift,.19*glance-.19*turn+.065*counter,.045*effort+.10*belt+.48*slope_lean)
+	if combat:
+		body.chest.rotation = Vector3(-.038*shift+bank,-.105*counter+.13*turn,
+			-effort*lerpf(.069,.205,run)-slope_lean-lean+sway)
+		body.head.rotation = Vector3(-.036*shift,.19*glance-.19*turn+.065*counter,
+			.045*effort+.48*slope_lean)
+	else:
+		# The ribcage counter-rotates against the pelvis while the head tracks the route.
+		body.chest.rotation = Vector3(-.024*shift+.67*bank,-.073*counter+.082*turn,
+			-effort*lerpf(.038,.164,run)-.78*slope_lean-.82*lean+sway)
+		var head_aim := Basis.from_euler(Vector3(.010*shift-.14*bank,
+			.16*glance-.080*turn+.013*counter,-.017*effort-.21*slope_lean+.054*belt))
+		body.head.basis = body.chest.basis.inverse()*head_aim
+	body.set_meta('tailor_pelvis',Transform3D(pelvis_frame,hip))
+	body.set_meta('tailor_breath',expansion*(1.0-.7*effort))
 	if body.sword.get_parent() == body.chest:
-		body.sword.position = CARRY_POSITION
-		body.sword.rotation = CARRY_ANGLES+Vector3(.028*shift,.03*turn,.032*counter+lean*.24)
+		# Keep the carry parenting contract, but seat the loop on the moving pelvis.
+		var lag := Vector3(.012*shift,.018*turn,.018*counter+.10*lean)
+		var carry := Transform3D(Basis.from_euler(CARRY_ANGLES+lag),CARRY_POSITION)
+		body.sword.transform = body.chest.transform.affine_inverse()*Transform3D(pelvis_frame,hip)*carry
 	for i in 2:
 		_pose_leg(i,hip,pelvis_frame,ankles[i])
-		_pose_arm(i,counter,effort,run,belt,combat,expansion)
+		_pose_arm(i,counter,shift,effort,run,belt,combat,expansion)
 
 func _pose_boot(i: int, sole: Vector3, pitch: float, yaw: float, slope: Vector2, floor_y: float) -> Vector3:
 	var j := i*3
@@ -501,31 +570,50 @@ func _pose_leg(i: int, hip: Vector3, pelvis: Basis, ankle: Vector3) -> void:
 	var j := i*3
 	var side := 1-2*i
 	var thigh := hip+pelvis*Vector3(-.022,-.007,side*.110)
-	var knee := Limb.joint(thigh,ankle,pelvis*Vector3(1,0,side*.15),UPPER_LEG,LOWER_LEG)
+	var knee := Limb.joint(thigh,ankle,pelvis*Vector3(1,0,side*.07),UPPER_LEG,LOWER_LEG)
 	F.bone(body.legs[j],knee,thigh)
 	F.bone(body.legs[j+1],ankle,knee)
 
-func _pose_arm(i: int, counter: float, effort: float, run: float, belt: float,
+func _pose_arm(i: int, counter: float, shift: float, effort: float, run: float, belt: float,
 		combat: bool, inhale: float) -> void:
 	var j := i*3
 	var side := 1-2*i
-	var shoulder := body.chest.transform*Vector3(-.012,.469+.005*inhale*(1.0-effort),.178*side)
+	var chest := body.chest.transform
+	var socket := Vector3(-.012,.469+.005*inhale*(1.0-effort),.178*side)
 	var swing := counter*side
-	var hand_local := Vector3(.054+swing*lerpf(.29,.40,run),-.16+.152*run+.057*absf(swing),
-		(.218+.021*effort)*side)
-	if combat: hand_local=hand_local.lerp(Vector3(.29,.224,.19*side),.68)
-	var hand := body.chest.transform*hand_local
-	if i == 1:
-		# The off hand checks the hilt by the belt during the idle glance.
-		var hilt := body.chest.transform*(body.sword.transform*Vector3(0,-.076,0))
-		hand = hand.lerp(hilt,belt*.92)
-	var reach := hand-shoulder
-	hand = shoulder+reach.limit_length(.333+.323-.003)
-	var elbow := Limb.joint(shoulder,hand,Vector3(-1,-.28,side*.48),.333,.323)
-	F.bone(body.arms[j],elbow,shoulder)
-	F.bone(body.arms[j+1],hand,elbow)
-	body.arms[j+2].position = hand
-	var familiar := Basis.from_euler(Vector3(.18*side,.06*side,-.16+swing*.34))
-	if i == 1 and belt > .0:
-		familiar=familiar.slerp((body.chest.basis*body.sword.basis).orthonormalized(),belt*.84)
-	body.arms[j+2].basis = familiar
+	if combat:
+		# Preserve the travel guard reach used by combat_walk().
+		var aim := Vector3(.054+swing*lerpf(.29,.40,run),-.16+.152*run+.057*absf(swing),
+			(.218+.021*effort)*side).lerp(Vector3(.29,.224,.19*side),.68)
+		var shoulder := chest*socket
+		var hand := shoulder+(chest*aim-shoulder).limit_length(.653)
+		var elbow := Limb.joint(shoulder,hand,Vector3(-1,-.28,side*.48),.333,.323)
+		F.bone(body.arms[j],elbow,shoulder)
+		F.bone(body.arms[j+1],hand,elbow)
+		body.arms[j+2].position = hand
+		body.arms[j+2].basis = Basis.from_euler(Vector3(.18*side,.06*side,-.16+swing*.34))
+		return
+
+	# Shoulder-driven pendulum with a slightly delayed elbow bend. Keep both
+	# segments at their rig lengths and let the palm follow the forearm.
+	var shoulder_phase := side*(.96*counter+.16*shift)
+	var elbow_phase := side*(.79*counter-.39*shift)
+	var pitch := -.044-.10*run+shoulder_phase*lerpf(.35,.52,run)
+	var flexion := lerpf(.26,.94,run)+elbow_phase*lerpf(.13,.25,run)
+	var abduction := -side*(.10+.055*effort)
+	socket.x += .018*shoulder_phase
+	socket.y -= .006*absf(shoulder_phase)
+	var upper := Vector3.DOWN.rotated(Vector3.BACK,pitch).rotated(Vector3.RIGHT,abduction)
+	var lower := Vector3.DOWN.rotated(Vector3.BACK,pitch+flexion).rotated(Vector3.RIGHT,abduction*.83)
+	var elbow := socket+upper*.333
+	var hand := elbow+lower*.323
+	var frame := Basis(Quaternion(Vector3.DOWN,lower))*Basis(Vector3.DOWN,side*(.10+.11*elbow_phase))
+	if i == 1 and belt > .0 and body.sword.get_parent() == body.chest:
+		var hilt := body.sword.transform*Vector3(0,-.076,0)
+		hand = socket+(hand.lerp(hilt,.85*belt)-socket).limit_length(.653)
+		elbow = Limb.joint(socket,hand,Vector3(-1,-.22,side*.38),.333,.323)
+		frame = frame.slerp(body.sword.basis.orthonormalized(),.70*belt)
+	F.bone(body.arms[j],chest*elbow,chest*socket)
+	F.bone(body.arms[j+1],chest*hand,chest*elbow)
+	body.arms[j+2].position = chest*hand
+	body.arms[j+2].basis = chest.basis*frame

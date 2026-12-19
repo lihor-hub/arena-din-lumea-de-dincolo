@@ -15,13 +15,13 @@ const CHAPTERS := ['Satul fără clopot', 'Datoria boierului', 'Fiica voievodulu
 const THIRD_TOLL := 'După ospăț, Mărioara a lăsat o strachină neatinsă. „Pentru cine vine după ce stingem focul.” Din vale s-au auzit două bătăi. Ilinca a rămas cu lingura în mână, așteptând-o pe a treia.'
 
 const CLUES := {
-	7:{'at':'ruts','title':'Cercetează făgașele de la răscruce','chapter':CHAPTERS[1],
+	7:{'at':'ruts','title':'Cercetează făgașele de la răscruce', "evidence": "cart",'chapter':CHAPTERS[1],
 		'speaker':'La răscruce','words':'Spre izvor se văd copite ușoare. Către brazi sunt două șanțuri adânci și boabe de grâu. Pe unde a trecut carul?',
 		'choices':['Pe urmele copitelor','Pe făgașele adânci'],'correct':1,'retry':'Lângă izvor găsești doar un cerb. Un car încărcat lasă urme de roți.'},
-	12:{'at':'plume','title':'Găsește semnul celor trei pene','chapter':CHAPTERS[2],
+	12:{'at':'plume','title':'Găsește semnul celor trei pene', "evidence": "plume",'chapter':CHAPTERS[2],
 		'speaker':'Ilinca','words':'Sub cele trei pene e o treaptă ascunsă. Întoarce semnul cum scria pe piatră. Îți amintești încotro?',
 		'choices':['Spre miazăzi','Spre miazănoapte'],'correct':0,'retry':'Miazănoaptea e spre cetate. Caută semnul soarelui de la amiază.'},
-	16:{'at':'ford','title':'Cere trecere peste Apa Umbrelor','chapter':CHAPTERS[3],
+	16:{'at':'ford','title':'Cere trecere peste Apa Umbrelor', "evidence": "ford",'chapter':CHAPTERS[3],
 		'speaker':'Glasul Apei Umbrelor','words':'Pietrele mele nu sunt ale voastre. Ce le spuneți înainte să pășiți?',
 		'choices':['Dați-ne drumul!','Ne dați voie să trecem?'],'correct':1,'retry':'Apa înghite lespezile. Ilinca îți amintește: „Nimic fără învoire.”'}
 }
