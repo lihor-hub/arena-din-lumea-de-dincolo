@@ -863,6 +863,18 @@ func _north_gate() -> void:
 		_solid(p+Vector3(side*3.12,0,0),.72,.73)
 		_occluders.append(Rect2(p.x+side*3.12-.56,p.z-.56,1.12,1.12))
 		_lamp(p+Vector3(side*3.7,0,1.02),true)
+		# Patinated repair straps are inset into the piers, clear of the arch's walking lane.
+		for y in [.87,2.27]:
+			_put('box',p+Vector3(side*3.12,y,.371),Vector3(.68,.119,.046),'5d7874')
+			for pin in [-1,1]:
+				_put('rock',p+Vector3(side*3.12+pin*.24,y,.403),Vector3(.071,.071,.047),'a58b6a')
+	# Fragments of the old causeway sit flush with the ground; the path remains unchanged.
+	for row in 8:
+		for col in range(-4,5):
+			if row>4 and (absi(col)+row)%3==0: continue
+			var q := Vector3((col+.47*(row%2))*.51,.007,.28+row*.42)
+			var tint: String = SLATE[(row*7+col+SLATE.size())%SLATE.size()]
+			_put('rock',p+q,Vector3(.53,.025,.443),tint,.29*sin(row*1.8+col))
 	for i in 15:
 		var a := float(i)*PI/14
 		var x := 3.12*cos(a)

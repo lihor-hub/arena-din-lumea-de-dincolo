@@ -45,17 +45,23 @@ func build(world, dress:Callable) -> void:
 	wreath.hide()
 
 func restore(world,journey) -> void:
+	var bells: Dictionary=journey.data.bells
 	var state:='normal'
 	if journey.in_prologue(): state='feast' if journey.celebrating() else 'silence'
-	elif journey.data.q>=19: state='ending'
+	elif journey.data.q>=19 and not bells.active: state='ending'
 	set_phase(state)
-	var given:bool=journey.data.vow==1
+	var given:bool=journey.data.vow==1 and not bells.active
 	var parent:Node3D=world.villagers.child.head if given else self
 	if wreath.get_parent()!=parent: wreath.reparent(parent,false)
 	wreath.position=Vector3(0,.224,0) if given else Vector3(-5.4,3.54,-1.15)
 	wreath.rotation.x=.1 if given else .62
 	wreath.scale=Vector3.ONE*(.93 if given else 1.65)
 	wreath.visible=journey.data.vow>=0
+	if bells.active:
+		wreath.position=Vector3(1.7,.12,7.04)
+		wreath.rotation.x=PI*.5
+		wreath.scale=Vector3.ONE*1.23
+		wreath.visible=not bells.events.has('valley.wreath') or bells.events.has('valley.reunion')
 
 func set_phase(value:String) -> void:
 	if phase==value: return

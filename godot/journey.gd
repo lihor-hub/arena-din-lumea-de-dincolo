@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Bells = preload('res://regions/catalog.gd')
 const Mountain = preload('res://mountain_tale.gd')
 const Oath = preload('res://oath_tale.gd')
 const Smith = preload('res://smith.gd')
@@ -49,7 +50,7 @@ func create(hero_name: String, style: int, coat: int) -> void:
 		'mountain':0, 'bronze':-1, 'tracking':false,
 		'forest':0, 'answers':[], 'woodland':false, 'talent':-1,
 		'oath':0, 'pledges':[], 'hunts':[], 'arm':0, 'forged':1, 'skills':[0,0,0],
-		'eve':0, 'vow':-1, 'dyes':0, 'secrets':{}, 'arc':0, 'decisions':{}, 'hair':0, 'skin':0, 'clue':false, 'gold':0, 'owned':0, 'weapon':0, 'armor':0, 'charm':0, 'choices':{}, 'x':START.x,'z':START.z}
+		'eve':0, 'vow':-1, 'dyes':0, 'secrets':{}, 'arc':0, 'decisions':{}, 'hair':0, 'skin':0, 'clue':false, 'gold':0, 'owned':0, 'weapon':0, 'armor':0, 'charm':0, 'choices':{}, 'x':START.x,'z':START.z,'bells':Bells.fresh()}
 	if data.name.is_empty(): data.name = 'Toma'
 
 func in_prologue() -> bool:
@@ -173,9 +174,69 @@ func equip(i: int, buy: bool) -> bool:
 	data[key] = 1-data[key]
 	return true
 
+func can_continue_bells() -> bool:
+	return not in_prologue() and data.q==Tale.STEPS.size()
+
+func start_bells() -> bool:
+	if not can_continue_bells() or data.bells.active: return false
+	data.bells.active=true
+	data.bells.tracking=true
+	return true
+
+func resolve_bell(id: String, answer: int) -> bool:
+	if not Bells.available(data,id) or answer<0 or answer>=Bells.choices(Bells.event(id)): return false
+	if Bells.event(id).at.contains('.') and Bells.site_address(Bells.event(id).at)!=[data.bells.region,data.bells.floor]: return false
+	if id.begins_with('valley.') and data.bells.region!='valley': return false
+	if id=='valley.oath' and not Bells.Home.allows_oath(data,answer): return false
+	var region:=id.get_slice('.',0)
+	if region in ['copper','glass','beyond'] and not Bells.REGIONS[region].story.allows_answer(data.bells.events,id,answer): return false
+	if id=='court.nae' and answer==0:
+		var price: int = Bells.REGIONS.court.story.nae_price(data)
+		if data.gold<price: return false
+		if price>0:
+			data.gold-=price
+			data.bells.nae_paid=true
+	data.bells.events[id]=answer
+	if id=='valley.oath' and answer==1 and Bells.REGIONS.copper.story.echoes(data).get('border_paid',false):
+		data.bells.kept_achim_payment=true
+	data.gold+=Bells.reward(id,answer)
+	return true
+
+func travel_bells(from_site: String) -> String:
+	if Bells.site_address(from_site)!=[data.bells.region,data.bells.floor]: return ''
+	var landing:=Bells.portal(data,from_site)
+	if landing.is_empty(): return ''
+	var address:=Bells.site_address(landing)
+	data.bells.region=address[0]
+	data.bells.floor=address[1]
+	data.bells.anchor='' if address[0]=='valley' else landing
+	data.bells.tracking=true
+	return landing
+
+func completed_legacy_copper() -> bool:
+	var record: Dictionary = data.bells.events
+	return record.has('copper.trail') and not record.has(Bells.REGIONS.copper.story.MARKER)
+
+func copy_for_copper(target: String) -> bool:
+	if not completed_legacy_copper() or FileAccess.file_exists(target): return false
+	var replay = get_script().new()
+	replay.data=data.duplicate(true)
+	var record: Dictionary = replay.data.bells.events
+	for id in record.keys():
+		if id=='copper.trail' or id.begins_with('glass.') or id.begins_with('beyond.') or Bells.Home.EVENTS.has(id) or Bells.Winter.EVENTS.has(id):
+			replay.data.gold-=Bells.reward(id,record[id])
+			record.erase(id)
+	replay.data.bells.merge({
+		'region':'copper','floor':'foundry','tracking':true,
+		'anchor':'copper.entry' if data.choices.get('17')==0 else 'copper.well',
+	},true)
+	if not valid(replay.data): return false
+	return replay.save(Vector3.ZERO,target)
+
 func save(p: Vector3, slot := SLOT) -> bool:
-	data.x = p.x
-	data.z = p.z
+	if data.bells.region=='valley':
+		data.x = p.x
+		data.z = p.z
 	var file := FileAccess.open(slot+'.new',FileAccess.WRITE)
 	if not file: return false
 	file.store_string(JSON.stringify(data))
@@ -301,4 +362,8 @@ static func valid(d: Dictionary) -> bool:
 	for i in Outfit.GEAR.size():
 		if d.owned & (1<<i): balance -= Outfit.COST[i]
 		if d[Outfit.GEAR[i]] > ((d.owned>>i)&1): return false
+	if not Bells.valid(d,d.eve==Midsummer.STEPS.size() and d.q==Tale.STEPS.size()): return false
+	for id in d.bells.events:
+		balance+=Bells.reward(id,d.bells.events[id])
+	if d.bells.get('nae_paid',false): balance-=Bells.REGIONS.court.story.NAE_PRICE
 	return balance==d.gold

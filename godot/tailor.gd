@@ -14,6 +14,8 @@ static func fit(person: Node3D) -> void:
 	var elbows: Array = person.get('elbows')
 	var legs: Array = person.get('legs')
 	var knees: Array = person.get('knees') if person.get('knees') != null else []
+	var ankles: Array = person.get('ankles')
+	var soles: Array = person.get('soles')
 	var wrists: Array = person.get('wrists') if person.get('wrists') != null else []
 	var tail: Node3D = person.get('tail')
 	var kid: bool = look.get('kid',false)
@@ -40,16 +42,21 @@ static func fit(person: Node3D) -> void:
 		_hide_meshes(arms[i])
 		_hide_meshes(elbows[i])
 		var knee: Node3D = knees[i] if i < knees.size() else null
+		var ankle: Node3D = ankles[i]
 		var wrist: Node3D = wrists[i] if i < wrists.size() else null
 		if knee: _hide_meshes(knee)
+		_hide_meshes(ankle)
 		if wrist: _hide_meshes(wrist)
-		_fit_leg(legs[i],look,role,side,bulk,kid,hips.position.y,knee)
+		_fit_leg(legs[i],look,role,side,bulk,kid,hips.position.y,knee,ankle)
+		var sole_width := (.79*.8) if kid else lerpf(.90,1.09,clampf(bulk-.60,0,1))*.95
+		soles[i*2].position.z = .066*(.8 if kid else .95)-.13*sole_width
+		soles[i*2+1].position.z = .066*(.8 if kid else .95)+.13*sole_width
 		_fit_arm(arms[i],elbows[i],look,role,side,bulk,kid,wrist)
 		_bridge(torso,arms[i],elbows[i],look,role,side,bulk,kid)
 
 	var motion := ClothMotion.new()
 	motion.name = 'TailoredClothes'
-	motion.bind(person,role,torso,hips,arms,elbows,tail)
+	motion.bind(person,role,torso,arms,elbows,tail)
 	person.add_child(motion)
 
 # Shoulder caps sit on the torso over the sleeve seam (the deltoid mass), and a small
@@ -310,7 +317,8 @@ static func _fit_cloak(joint: Node3D, look: Dictionary, width: float) -> void:
 	cloth.band(profile,-1.022,-1.002,Vector2(PI*.55,PI*1.45),trim,.12,.005,12)
 	cloth.mount(joint,'DrapedMantle')
 
-static func _fit_leg(joint: Node3D, look: Dictionary, role: String, side: int, bulk: float, kid: bool, stance: float, knee: Node3D = null) -> void:
+static func _fit_leg(joint: Node3D, look: Dictionary, role: String, side: int, bulk: float,
+		kid: bool, stance: float, knee: Node3D, ankle: Node3D) -> void:
 	var length := stance-.009
 	var trousers := Color(look.legs)
 	var leather := Color('3f3334' if role in ['watch','fort','bailey','forge'] else '60422e')
@@ -350,8 +358,11 @@ static func _fit_leg(joint: Node3D, look: Dictionary, role: String, side: int, b
 		Vector4(bottom+.091,.055*wear,.083*wear,.026),
 		Vector4(bottom+.118,.050*wear,.060*wear,.005),
 	]
-	cloth.loft(shoe,leather,10,.013)
-	cloth.band(shoe,bottom+.014,bottom+.026,Vector2(0,TAU),leather.darkened(.41),.013,.003,10)
+	var boot := Patch.new()
+	boot.loft(shoe,leather,10,.0)
+	boot.band(shoe,bottom+.014,bottom+.026,Vector2(0,TAU),leather.darkened(.41),.0,.003,10)
+	boot.mount(ankle,'Opinca')
+	(ankle.get_node('Opinca') as Node3D).position.y = length-.082
 	if role in ['watch','fort','bailey','forge','costea']:
 		var cuff := [
 			Vector4(bottom+.084,.052,.059,.006),Vector4(bottom+.145,.055,.058,.000),
@@ -435,43 +446,49 @@ static func _fit_arm(arm: Node3D, elbow: Node3D, look: Dictionary, role: String,
 	]
 	cloth.loft(hand,skin,10,.014)
 	for i in 4:
-		var x := (i-1.5)*.019*span
-		var length := [.044,.054,.057,.048][i] as float
-		var tip_y := wrist-.082*span-length*span*(.68 if grip else .86)
-		var curl := .03 if grip else .018
+		# Index starts beside the thumb. Taper toward the little finger and
+		# stagger the knuckles instead of giving the hand a straight comb edge.
+		var x := side*(i-1.5)*.019*span
+		var knuckle := wrist-(.084-.003*absf(float(i)-1.0))*span
+		var length := [.050,.058,.054,.043][i] as float
+		var tip_y := knuckle-length*span*(.65 if grip else .87)
+		var curl := (.027+i*.004 if grip else .009+i*.004)*span
+		var width := (1.0-.075*i)*span
 		var finger := [
-			Vector4(tip_y,.0035,.0035,z+curl),
-			Vector4(tip_y+.012,.0085*span,.0085*span,z+curl*.75),
-			Vector4(tip_y+.026,.0095*span,.0095*span,z+curl*.3),
-			Vector4(wrist-.078*span,.010*span,.010*span,z-.002),
+			Vector4(tip_y,.0035*width,.004*width,z+curl),
+			Vector4(lerpf(tip_y,knuckle,.30),.008*width,.0075*width,z+curl*.83),
+			Vector4(lerpf(tip_y,knuckle,.64),.009*width,.008*width,z+curl*.42),
+			Vector4(knuckle+.005*span,.010*width,.009*width,z-.002),
 		]
 		cloth.loft(finger,skin.darkened(.048 if i%2 else .019),5,.0,Vector2(0,TAU),Vector3(x,0,0))
+	# Tip moves toward the grip, with the base planted on the thumb-side palm.
+	var root := Vector3(-side*.033*span,wrist-.026*span,.005)
+	var axis := Vector3(side*(.23 if grip else -.24),-1.0,.62 if grip else .34)
 	var thumb := [
-		Vector4(wrist-.080*span,.0035,.0045,.03),
-		Vector4(wrist-.068*span,.012*span,.011*span,.024),
-		Vector4(wrist-.048*span,.014*span,.014*span,.013),
-		Vector4(wrist-.028*span,.010*span,.012*span,.002),
+		Vector4(-.064*span,.005*span,.005*span,.003*span),
+		Vector4(-.050*span,.010*span,.009*span,-.003*span),
+		Vector4(-.032*span,.013*span,.012*span,-.004*span),
+		Vector4(0,.011*span,.011*span,0),
 	]
-	cloth.loft(thumb,skin.lightened(.03),6,.0,Vector2(0,TAU),Vector3(-side*.034*span,0,0))
+	cloth.loft(thumb,skin.lightened(.025),6,0.0,Vector2(0,TAU),root,0.0,.60,
+		Basis(Quaternion(Vector3.DOWN,axis.normalized())))
 	var holder: Node3D = wrist_joint if wrist_joint else elbow
 	cloth.mount(holder,'Hand')
-	if wrist_joint: (wrist_joint.get_node('Hand') as Node3D).position.y = lower
+	if wrist_joint: (holder.get_node('Hand') as Node3D).position.y = lower
 
 
 class ClothMotion extends Node:
 	var actor: Node3D
 	var torso: Node3D
-	var hips: Node3D
 	var tail: Node3D
 	var arms: Array
 	var elbows: Array
 	var role: String
 
-	func bind(person: Node3D, job: String, trunk: Node3D, pelvis: Node3D, upper: Array, lower: Array, cape: Node3D) -> void:
+	func bind(person: Node3D, job: String, trunk: Node3D, upper: Array, lower: Array, cape: Node3D) -> void:
 		actor = person
 		role = job
 		torso = trunk
-		hips = pelvis
 		arms = upper
 		elbows = lower
 		tail = cape
@@ -483,8 +500,8 @@ class ClothMotion extends Node:
 		var warmth: float = actor.get('warmth')
 		var voice: float = actor.get('voice')
 		var idle := (1.0-warmth)*(1.0-voice)
-		if role != 'ilinca':
-			hips.rotation.z = .027*sin(t*1.08)*idle
+		# Folk has already balanced the hips and planted the soles. Animate
+		# fabric and upper-body accents after that solve.
 		if tail:
 			tail.rotation.z = .044*sin(t*1.07-.7)*idle
 		if role == 'forge':
@@ -542,7 +559,7 @@ class Patch:
 		return Vector3(sin(angle)*(row.y*ripple+rise),row.x,cos(angle)*(row.z*ripple+rise)+row.w)
 
 	func loft(rows: Array, dye: Color, sides: int, fold: float, span := Vector2(0,TAU),
-			offset := Vector3.ZERO, neckline := 0.0, shoulder := .60) -> void:
+			offset := Vector3.ZERO, neckline := 0.0, shoulder := .60, frame := Basis.IDENTITY) -> void:
 		var start := vertices.size()
 		for r in rows.size():
 			var row: Vector4 = rows[r]
@@ -557,7 +574,7 @@ class Patch:
 				var n := across.cross(along).normalized()
 				var fleck := .016*sin(7.0*angle+row.x*33.0)+.023*sin(3.0*angle-row.x*18.0)
 				var tint := dye.lightened(fleck) if fleck>=0.0 else dye.darkened(-fleck)
-				_vertex(p+offset,n,tint)
+				_vertex(frame*p+offset,frame*n,tint)
 		for r in range(rows.size()-1):
 			for i in sides:
 				var a := start+r*(sides+1)+i
@@ -566,7 +583,8 @@ class Patch:
 			for end in [0,rows.size()-1]:
 				var row: Vector4 = rows[end]
 				var base: int = start+end*(sides+1)
-				var mid := _vertex(Vector3(0,row.x,row.w)+offset,Vector3.DOWN if end==0 else Vector3.UP,dye)
+				var normal := Vector3.DOWN if end==0 else Vector3.UP
+				var mid := _vertex(frame*Vector3(0,row.x,row.w)+offset,frame*normal,dye)
 				for i in sides:
 					index.append_array([mid,base+i,base+i+1] if end==0 else [mid,base+i+1,base+i])
 

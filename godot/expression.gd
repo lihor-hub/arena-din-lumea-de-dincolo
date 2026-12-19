@@ -41,10 +41,11 @@ class FaceMotion extends Node:
 			until = randf_range(2.5,5.6)
 		blink_left = maxf(0.0,blink_left-dt)
 		var blink := smoothstep(.145,.101,blink_left)*smoothstep(0.0,.078,blink_left)
-		var bracing := hero.state in ['swing','guard','parried','stun','broken','cast']
+		var aiming := hero.state == 'draw'
+		var bracing := aiming or hero.state in ['swing','guard','parried','stun','broken','cast']
 		focus = move_toward(focus,1.0 if bracing else 0.0,dt*(6.0 if bracing else 2.4))
 		if hero.state == 'dead': blink = maxf(blink,smoothstep(.18,.48,hero.clock))
-		var gaze := sin(clock*.81)*(1.0-blink)*(.68-.49*focus)
+		var gaze := sin(clock*.81)*(1.0-blink)*(.68-(.68 if aiming else .49)*focus)
 		face.set_blend_shape_value(blink_index,blink)
 		face.set_blend_shape_value(glance_index,gaze)
 		face.set_blend_shape_value(brow_index,focus)

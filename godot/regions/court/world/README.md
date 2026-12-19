@@ -1,0 +1,13 @@
+# Târgul cu ziduri — world layout
+
+One connected floor (`court/market`) in metres, +Z toward the village gate. The main spine runs south gate → cloth market → well → north gate. Two alleys run behind it. The west service alley links the jail's wash door and the church sacristy; the east alley links the witness houses and the infirmary's back door. Interior thresholds are walk-through; no extra floor or portal state is needed.
+
+The six inherited sites (`entry`, `mircea`, `costea`, `register`, `watch`, `copper`) keep their IDs. The `court.*` sites in `story/canon.gd` share this floor: `font`, `priest` and the `belfry` ladder are inside the church; `home` is by the cradle in Dinu's house; `beds` and `laundry` sit on either side of the infirmary back door; `keys` and `cell` are at the jail; `bench` and `witness` are in the council chamber. There is no climbable second storey; the ladder is the approach to the belfry encounter.
+
+Use `sites` for events and routing. `landmarks` supplies the first eight district IDs for the scrollable map legend. Every site appears in the list and on the plan. Keep actor offsets clear of furniture and roughly 0.8 m from the interaction point. Front and service thresholds are passages even before their story events become available; they are not substitutes for the story prerequisites on clandestine entry.
+
+Regenerate the original mesh and matching static camera/footing footprints (both source-controlled) from the repository root with `python art/court/world/build_town.py` in an environment with Blender 4.5 / bpy. This script uses the existing village mesh primitives, never rewrites another asset, and is not needed to run the game. The mesh contains only an opaque vertex-painted palette and small emissive lantern surfaces. `town.gd` supplies the floor's climate and roof cutaway for high camera angles.
+
+Run `godot --headless -s regions/court/world/test_town.gd` from a private imported Godot copy. It checks story and portal anchor coverage, walking and camera clearance for every site, both decisions on the copied pages and Costea's standing, and the jail and ward service doors. The pigment finish replaces only the painted GLB surfaces and preserves double-sided rendering; metal and emissive glass keep their imported materials.
+
+Run `godot --headless -s regions/court/world/test_valley_leadin.gd` for the older valley's crossing, objective routes and house approaches. To capture those valley views from a designated display, replace `--headless` with `--rendering-method gl_compatibility --resolution 1280x720` and append `-- /absolute/existing/capture/folder`. Neither fixture writes a save.

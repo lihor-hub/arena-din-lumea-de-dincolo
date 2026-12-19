@@ -13,7 +13,7 @@ const ARCS := {
 		},
 		{
 			"at": "mill", "title": "Pornește roata morii", "speaker": "Morărița Safta", "trial": "wheel",
-			"words": "Zăvoarele roții scârțâie fiecare cu glasul lui. Ascultă în ce ordine cântă și trage-le la fel, altfel apa rupe paletele.",
+			"words": "Apa fuge pe lângă roată. Întoarce stavila către palete, dar nu-mi băga tot pârâul în moară: se rup și paletele, și lunca rămâne uscată. Pune mâna pe scurgerea de jos și uită-te unde se duce apa.",
 		},
 		{
 			"at": "square", "title": "Citește urmele din piață", "speaker": "Urmele din piață",
@@ -99,7 +99,7 @@ const ARCS := {
 		},
 		{
 			"at": "watch", "title": "Aprinde focurile de pace", "speaker": "Străjerul Dinu", "trial": "fire",
-			"words": "Focurile de pace se aprind în rânduiala veche, de la turn spre poartă. Ține minte flăcările mele și refă-le șirul, ca zmeii să vadă că valea nu vrea război.",
+			"words": "Cei de la poartă n-au cum să vadă turnul, e șaua între ei și noi. Întoarce paravanul și pune lumina unde-o prinde straja de sus. Dar dacă mai văd fumul galben din râpă, nu mai așteaptă niciun semn de pace.",
 		},
 		{
 			"at": "watch", "title": "Coboară spre Poarta de Aramă", "speaker": "Străjerul Dinu",

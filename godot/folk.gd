@@ -3,6 +3,7 @@ extends Node3D
 # Village folk built from shared low-poly parts. Faces +Z, origin on the ground.
 # Usage: add_child(folk); folk.build('toader'); folk.react(true/false); folk.speak(true/false).
 
+const Form = preload('res://form.gd')
 const Visage = preload('res://visage.gd')
 const LOOKS := {
 	'hamlet': {'height':1.71,'skin':'dca97d','shirt':'f3dbb9','stitch':'ae472a','stitch2':'385558','vest':'ac522b','trim':'ecbb79',
@@ -65,6 +66,14 @@ const LOOKS := {
 	'dance': {'height': 1.84, 'skin': 'eed8c8', 'shirt': 'f6f8f4', 'stitch': '3aa6a0', 'stitch2': 'bfe8e4', 'vest': '2b7f86', 'trim': 'e6f2ee',
 		'legs': 'f2f4f0', 'belt': '58c0b6', 'hat': 'moonwreath', 'hat_color': 'dff4f0', 'hair': 'd9dde6', 'beard': 'none', 'prop': 'none',
 		'skirt': true, 'apron': '2b7f86', 'skirt_color': 'eaf4f2', 'cloak': '9fd8d2', 'braid': true, 'bulk': .84, 'iris': 'cfeaf5', 'lip': 'b98a94', 'glow': '9fe6ea'},
+	'bells_sanziana': {'height':1.16,'skin':'dca47d','shirt':'eee0ba','stitch':'607d5b','stitch2':'926640',
+		'vest':'586e5c','trim':'d9bb81','legs':'7e6553','belt':'a36d40','hat':'none','hair':'47362c','beard':'none','prop':'none','kid':true,'bulk':.88},
+	'bells_fartat': {'height':1.95,'skin':'e4bc88','shirt':'eee0bb','stitch':'8e4a39','stitch2':'af7a41',
+		'vest':'906349','trim':'dbc080','legs':'584536','belt':'c48d49','hat':'none','hair':'b5a592','beard':'full','prop':'none','coat':true,'bulk':1.17},
+	'bells_nefartat': {'height':1.89,'skin':'b68b73','shirt':'bfc3ad','stitch':'42605d','stitch2':'584758',
+		'vest':'394c4c','trim':'9ca093','legs':'34363a','belt':'685a67','hat':'woolhood','hat_color':'39434a','hair':'403736','beard':'goatee','prop':'none','cloak':'414955','bulk':.95},
+	'bells_zmeu': {'height':2.13,'skin':'936957','shirt':'a89d79','stitch':'733e30','stitch2':'654c49',
+		'vest':'3a343d','trim':'bf835c','legs':'3b3033','belt':'80583e','hat':'none','hair':'d0c0a3','beard':'long','prop':'none','coat':true,'fur':'64514c','bulk':1.28,'stoop':.10},
 }
 
 static var _materials := {}
@@ -80,6 +89,7 @@ var arms: Array[Node3D] = []
 var elbows: Array[Node3D] = []
 var legs: Array[Node3D] = []
 var knees: Array[Node3D] = []
+var ankles: Array[Node3D] = []
 var soles: Array[Node3D] = []
 var wrists: Array[Node3D] = []
 var prop := Node3D.new()
@@ -98,6 +108,8 @@ var opening: MeshInstance3D
 var lower_lip: MeshInstance3D
 var teeth: MeshInstance3D
 var beard_jaw: MeshInstance3D
+var face_skin: MeshInstance3D
+var eyelids: MeshInstance3D
 var speaking := false
 var voice := 0.0
 var speech_open:=-1.0
@@ -124,7 +136,7 @@ func build(who: String) -> void:
 	arms.clear()
 	elbows.clear()
 	legs.clear()
-	knees.clear(); soles.clear()
+	knees.clear(); ankles.clear(); soles.clear()
 	wrists.clear()
 	shoulder_rest.clear()
 	body.scale = Vector3.ONE * float(look.height) / (1.24 if kid else 1.80)
@@ -140,6 +152,12 @@ func build(who: String) -> void:
 	head.position.y = (.42 if kid else .62)
 	if kid: head.scale = Vector3.ONE * 1.13
 	_head(kid)
+	if id=='bells_zmeu':
+		for side in [-1,1]:
+			var brow := Vector3(.20*side,.22,0)
+			var bend := Vector3(.30*side,.43,-.05)
+			Form.taper(head,brow,bend,.085,.057,'794a3d')
+			Form.taper(head,bend,Vector3(.34*side,.53,-.19),.058,.001,'bb8a62')
 	_arms(bulk, kid)
 	_prop()
 	# soft contact shadow, cheaper than real shadows on the Web build
@@ -184,18 +202,24 @@ func _legs(bulk: float, kid: bool) -> void:
 		var drop := hips.position.y - (.27 * 1.24 if kid else .265 * 1.80)
 		knee.position.y = -drop
 		knees.append(knee)
-		# sole markers (heel, toe) at the bottom of the shoe, used to keep the feet planted
+		var ankle := Node3D.new()
+		ankle.name = 'Ankle'
+		knee.add_child(ankle)
+		ankle.position.y = drop-(_stance_height()-.009)+.082
+		ankles.append(ankle)
+		# Sole markers follow the shoe and remain in heel, toe order.
 		for z in [-.075, .2]:
-			var mark := Node3D.new(); mark.name = 'Sole'; knee.add_child(mark)
-			# the tailored shoe sole sits at stance - .009 below the hip (Tailor._fit_leg)
-			mark.position = Vector3(0, drop - (_stance_height() - .009), z * (.8 if kid else 1.0))
+			var mark := Marker3D.new()
+			mark.name = 'Sole'
+			ankle.add_child(mark)
+			mark.position = Vector3(0,-.082,z*(.8 if kid else 1.0))
 			soles.append(mark)
 		# itari: tight wool trousers, with opinci laced to the knee
 		_part(leg, 'cone', Vector3(0, -drop * .5, 0), Vector3(.14 * bulk, drop, .14 * bulk), look.legs, false, Vector3.ZERO, 1.3)
 		_part(knee, 'cone', Vector3(0, -(length - drop) * .5, 0), Vector3(.1, length - drop, .1), look.legs, false, Vector3.ZERO, 1.25)
 		for i in 3:
 			_part(knee, 'box', Vector3(0, drop - length * (.62 + i * .1), .002), Vector3(.115, .016, .115), '5a3a26', false, Vector3(0, 0, side * .35))
-		_part(knee, 'ball', Vector3(0, drop - length + .035, .045), Vector3(.15 if id == 'watch' else .12, .07, .22), '443335' if id == 'watch' else '5b3a24')
+		_part(ankle, 'ball', Vector3(0,-.047,.042), Vector3(.15 if id == 'watch' else .12,.07,.22), '443335' if id == 'watch' else '5b3a24')
 		if id == 'watch':
 			_part(knee, 'cone', Vector3(0,drop-.725,0), Vector3(.132,.24,.135),'443335',false,Vector3.ZERO,1.08)
 			_part(knee, 'cyl', Vector3(0,drop-.607,0), Vector3(.147,.045,.147),'77645c')
@@ -285,9 +309,11 @@ func _role_clothes() -> void:
 				_part(torso,'ball',Vector3(side*.239,.516,-.011),Vector3(.24,.13,.299),'625759')
 				_part(torso,'ball',Vector3(side*.218,.507,.107),Vector3(.157,.055,.075),'a0836b')
 
-func _head(kid: bool) -> void:
+func _head(kid: bool, sculpt_role := '') -> void:
 	var r := .13 if kid else .115
-	var sculpt := Visage.build(head,id,look)
+	var sculpt := Visage.build(head,id if sculpt_role.is_empty() else sculpt_role,look)
+	face_skin = sculpt.face
+	eyelids = sculpt.lids
 	eyes = sculpt.eyes
 	pupils = sculpt.pupils
 	brows = sculpt.brows
@@ -723,6 +749,11 @@ func _joints(hello: float) -> void:
 		if kid: bend += .18 * absf(body.position.y) * 6.0
 		knees[i].rotation.x = bend
 		legs[i].rotation.x = (1.0 if i == 0 else -1.0) * sin(clock * 1.4) * .015 - bend * .55
+		# The shoe counter-rotates independently of the knee in a grounded pose.
+		# Hopping children and the Iele keep the airborne ankle articulation.
+		var airborne: bool = id == 'dance' or (kid and body.position.y > .012)
+		ankles[i].basis = Basis.IDENTITY if airborne else (
+			knees[i].global_basis.inverse()*global_basis.scaled_local(body.scale*legs[i].scale))
 	hips.position.y -= .012 * maxf(absf(shift), elder)
 	_plant(kid or id == 'dance')
 	# Wrists: a relaxed hand hangs with soft flexion; the free hand waves from the wrist.
@@ -731,6 +762,29 @@ func _joints(hello: float) -> void:
 	if voice > .001: free_hand.rotation.x += .16 * voice * sin(phrase_clock * 5.3)
 	var grip := wrists[1]
 	grip.rotation = Vector3.ZERO if look.prop != 'none' else Vector3(-.14, 0, .05)
+
+func _reach_hand(side: int, target: Vector3, palm: Basis, pole: Vector3) -> void:
+	# Targets and the elbow pole are in torso space. Keep the two sleeve
+	# lengths constant even if a tool or a contact marker is beyond reach.
+	var upper := arms[side]
+	var elbow := elbows[side]
+	var wrist := wrists[side]
+	var first := -elbow.position.y
+	var second := -wrist.position.y
+	var span := target-upper.position
+	var direction := span.normalized() if span.length_squared() > .000001 else Vector3.DOWN
+	var distance := clampf(span.length(),absf(first-second)+.003,first+second-.003)
+	var along := (first*first-second*second+distance*distance)/(2.0*distance)
+	var outward := pole-direction*pole.dot(direction)
+	if outward.length_squared() < .000001:
+		var guide := Vector3.RIGHT if absf(direction.x) < .8 else Vector3.FORWARD
+		outward = guide-direction*guide.dot(direction)
+	var joint := direction*along+outward.normalized()*sqrt(maxf(0.0,first*first-along*along))
+	var arm := Basis(Quaternion(Vector3.DOWN,joint.normalized()))
+	var forearm := Basis(Quaternion(Vector3.DOWN,(direction*distance-joint).normalized()))
+	upper.basis = arm
+	elbow.basis = arm.inverse()*forearm
+	wrist.basis = forearm.inverse()*palm
 
 func _posture(la: Vector3, ra: Vector3) -> void:
 	# Natural standing: a slow weight shift with the torso counter-tilting (contrapposto),
@@ -763,7 +817,7 @@ func _face_motion(dt: float) -> float:
 	# Vary the vowel shape, and leave brief gaps between clusters of syllables.
 	var phrase := smoothstep(-.44,.24,sin(t*4.1+.63)+.33*sin(t*8.6))
 	var vowels := pow(.5+.5*sin(t*23.4+1.26*sin(t*8.2)),1.4)
-	var open_amount := voice*(speech_open if speech_open>=0 else phrase*vowels)
+	var open_amount := voice*(clampf(speech_open,0,1) if speech_open>=0 else phrase*vowels)
 	var shape := .5+.5*sin(t*10.0+.45)
 	opening.scale.x = .049 + open_amount*lerpf(-.016,.005,shape)
 	opening.scale.y = .008+open_amount*.024
@@ -771,11 +825,14 @@ func _face_motion(dt: float) -> float:
 	lower_lip.position.y = -.005-open_amount*.014
 	lower_lip.position.z = .003-open_amount*(.007 if look.beard == 'long' else .002)
 	lower_lip.scale.x = opening.scale.x*.88
-	teeth.visible = open_amount > .25
-	if beard_jaw: beard_jaw.position.y = -open_amount*.005
+	teeth.scale.y = maxf(.001,smoothstep(.15,.55,open_amount))
+	teeth.visible = open_amount > .15
+	face_skin.set_blend_shape_value(0,open_amount)
+	if beard_jaw: beard_jaw.set_blend_shape_value(0,open_amount)
 	var brow_stress := phrase*(.62+.38*sin(t*6.7))*voice
-	var blink_phase := absf(fposmod(clock+.38*sin(clock*.75),4.3)-.12)
-	var blink := 1.0-smoothstep(.016,.09,blink_phase)
+	var blink_phase := fposmod(clock+sway_seed+.38*sin(clock*.75),4.3)
+	var blink := smoothstep(.025,.092,blink_phase)*(1.0-smoothstep(.125,.228,blink_phase))
+	eyelids.set_blend_shape_value(0,blink)
 	next_glance -= dt
 	if next_glance <= 0.0:
 		next_glance = 1.3+.74*(.5+.5*sin(clock*1.91))
@@ -786,6 +843,7 @@ func _face_motion(dt: float) -> float:
 	for i in eyes.size():
 		var side := float(i*2-1)
 		eyes[i].scale.y = lerpf(1.0+.12*brow_stress,.07,blink)
+		eyes[i].scale.z = lerpf(1.0,.08,blink)
 		pupils[i].visible=blink<.91
 		pupils[i].position = Vector3(gaze.x*.0028+side*.0013,gaze.y*.0024,0)
 		brows[i].position.y = brow_y+brow_stress*(.005+.002*side*sin(t*3.6))-.002*blink

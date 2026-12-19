@@ -59,7 +59,7 @@ const STEPS := [
 	},
 	{ # 10
 		"at": "lodge", "title": "Du-l pe Mihai acasă", "speaker": "Vânătorul Petru",
-		"words": "Mihai! Iar ție ielele ți-au luat cântecul pentru greșeala mea. Eu am săpat inima fântânii. Mă duc să curăț cu mâna mea fiecare vatră pustie.",
+		"words": "Mihai, dă-mi mâna. Ia te uită, vii cu cântecul altuia pe buze. Nu ție trebuia să-ți ceară socoteală. Iar ție îți datorez cântecul, nu băiatul. Eu am săpat inima fântânii. Eu curăț fiecare vatră pustie.",
 	},
 ]
 
@@ -77,7 +77,7 @@ const ECHOES := {
 		"11": "Mihai s-a trezit. Pe Petru îl vom chema la lună plină, iar lacul rămâne mare. Poate vetrele noi îl vor ține acasă. Du-l la el.",
 	}],
 	10: [[0, 1], {
-		"01": "Mihai! Ai plătit cu cântecul tău și ai dat satului vetre noi. Eu am săpat inima fântânii, iar acum mă întorc acolo să ridic case. Datoria mea e cât codrul.",
+		"01": "Mihai, te aud din curte. Fredonezi cântecul celui care te-a adus, așa-i? Lasă-mă să-l rog eu să intre. Și când se răcește vatra, mă duc să ridic case unde ați pus lutul. Fântâna n-am s-o mai sap.",
 		"10": "Mihai! Le-ai dat numele meu? Bine. Eu am săpat inima fântânii, eu trebuie să plătesc. La lună plină mă duc singur în poiană.",
 		"11": "Mihai! Ielele mă vor chema, dar în sat fumegă iar vetrele. Eu am săpat inima fântânii; măcar oamenii mei au casă. La lună plină mă duc în poiană.",
 	}],

@@ -53,7 +53,7 @@ void fragment() {
 
 	// Cool readable northern heath and silvered moor beyond the bronze gate.
 	vec3 heath = mix(vec3(0.102, 0.124, 0.180), vec3(0.198, 0.204, 0.272), basin);
-	vec3 silver = mix(vec3(0.106, 0.128, 0.205), vec3(0.212, 0.242, 0.292), veins);
+	vec3 silver = mix(vec3(0.112, 0.142, 0.194), vec3(0.218, 0.253, 0.291), veins);
 	vec3 soil = mix(mix(meadow, heath, north * 0.88), silver, moor * 0.78);
 
 	float dab = smoothstep(0.18, 0.84, brush);

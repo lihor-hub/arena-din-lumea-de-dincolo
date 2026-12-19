@@ -6,6 +6,9 @@ const F = preload('res://form.gd')
 const STEP_WIDTH := .113
 const SOLE_HEIGHT := .074
 const HEEL_PITCH := .22
+const TOE_OFF := -.33
+const HEEL_EDGE := -.139
+const TOE_EDGE := .162
 const TOE_SAMPLE := .22
 const UPPER_LEG := .432
 const LOWER_LEG := .437
@@ -26,6 +29,8 @@ var swing_duration := .23
 var swing_from := Vector3.ZERO
 var swing_to := Vector3.ZERO
 var swing_yaw := 0.0
+var swing_start_pitch := 0.0
+var swing_start_lift := 0.0
 var swing_lift := .13
 var swing_speed := 0.0
 var pelvis_shift := Vector3.ZERO
@@ -39,6 +44,10 @@ var stride_cycle := -1.0
 var stride_period := .65
 var stride_velocity := Vector3.ZERO
 var stance_fraction: Array[float] = [.60,.60]
+var stride_boots: Array[Vector3] = [Vector3.ZERO,Vector3.ZERO]
+var stride_lifts: Array[float] = [0.0,0.0]
+var stride_pitches: Array[float] = [0.0,0.0]
+var stride_yaws: Array[float] = [0.0,0.0]
 var double_support := 0.0
 var pelvis_height := .87
 var time := 0.0
@@ -113,13 +122,7 @@ func _walk(displacement: Vector3, dt: float, combat: bool, facing: float) -> boo
 		step=_advance_stride(velocity,dt)
 	else:
 		if stride_cycle >= 0.0:
-			# Recover from the visible boot positions if the traveler brakes mid-stride.
-			for i in 2:
-				if not _stride_planted(i):
-					var boot := body.legs[i*3+2]
-					feet[i]=_grounded(boot.to_global(Vector3.DOWN*SOLE_HEIGHT))
-					_sample_plant(i)
-			stride_cycle=-1.0
+			_brake_stride()
 		step=_advance_feet(velocity,moving,run,combat,dt)
 	_pose(run,combat,dt)
 	previous_position = global_position
@@ -136,17 +139,18 @@ func _grounded(point: Vector3) -> Vector3:
 	return point
 
 func _sample_plant(i: int) -> void:
-	planted_pitch[i] = 0.0
-	planted_roll[i] = 0.0
-	if not terrain_height.is_valid(): return
-	var sole := feet[i]
-	var toes := Basis(Vector3.UP,foot_yaw[i]+(1-2*i)*.065)
+	var slope := _terrain_angles(i,feet[i],foot_yaw[i])
+	planted_pitch[i] = slope.x
+	planted_roll[i] = slope.y
+
+func _terrain_angles(i: int, sole: Vector3, yaw: float) -> Vector2:
+	if not terrain_height.is_valid(): return Vector2.ZERO
+	var toes := Basis(Vector3.UP,yaw+(1-2*i)*.065)
 	var length := toes.x*TOE_SAMPLE
 	var width := toes.z*.087
 	var fore := _grounded(sole+length).y-_grounded(sole-length).y
 	var crossfall := _grounded(sole+width).y-_grounded(sole-width).y
-	planted_pitch[i]=clampf(atan2(fore,2*TOE_SAMPLE),-.65,.65)
-	planted_roll[i]=clampf(-atan2(crossfall,.174),-.46,.46)
+	return Vector2(clampf(atan2(fore,2*TOE_SAMPLE),-.65,.65),clampf(-atan2(crossfall,.174),-.46,.46))
 
 func _reset_feet() -> void:
 	feet = [_grounded(_rest_foot(0)),_grounded(_rest_foot(1))]
@@ -213,6 +217,24 @@ func _advance_stride(velocity: Vector3, dt: float) -> bool:
 func _stride_landing(i: int, remaining: float) -> Vector3:
 	return _rest_foot(i)+stride_velocity*(remaining+_stance_time()*stride_period*.5)
 
+func _brake_stride() -> void:
+	var higher := -1
+	for i in 2:
+		if not _stride_planted(i):
+			feet[i] = stride_boots[i]
+			foot_yaw[i] = stride_yaws[i]
+			_sample_plant(i)
+			foot_pitch[i] = planted_pitch[i]
+			if higher == -1 or stride_lifts[i] > stride_lifts[higher]: higher = i
+		heel_roll[i] = stride_pitches[i]
+	stride_cycle = -1.0
+	if higher >= 0:
+		# Finish the higher airborne boot at a comfortable standing footprint.
+		# The lower one bears weight immediately if we were between footfalls.
+		_start_step(higher,Vector3.ZERO,0.0,false,true)
+		swing_start_lift = stride_lifts[higher]
+		swing_lift = .032
+
 func _advance_feet(velocity: Vector3, moving: bool, run: float, combat: bool, dt: float) -> bool:
 	double_support=maxf(0.0,double_support-dt)
 	var heading := Vector3.RIGHT.rotated(Vector3.UP,global_rotation.y)
@@ -263,7 +285,7 @@ func _advance_feet(velocity: Vector3, moving: bool, run: float, combat: bool, dt
 	foot_yaw[i] = swing_yaw
 	_sample_plant(i)
 	foot_pitch[i] = planted_pitch[i]
-	heel_roll[i] = HEEL_PITCH if forward > .35 else .08
+	heel_roll[i] = 0.0 if closing_step else (.08 if combat else HEEL_PITCH)
 	next_foot = 1-i
 	swing_foot = -1
 	double_support = lerpf(.043,.008,run)
@@ -280,6 +302,8 @@ func _start_step(i: int, velocity: Vector3, run: float, combat: bool, settle: bo
 	swing_from = feet[i]
 	swing_to = _landing(i,velocity,swing_duration,run,combat) if not settle else _rest_foot(i)
 	swing_yaw = foot_yaw[i]
+	swing_start_pitch = heel_roll[i]
+	swing_start_lift = 0.0
 
 func _landing(i: int, velocity: Vector3, remaining: float, run: float, combat: bool) -> Vector3:
 	var yaw := global_rotation.y
@@ -305,19 +329,20 @@ func _pose(run: float, combat: bool, dt: float) -> void:
 	var breath := expansion*.003*(1.0-.65*effort)
 	var foot_positions: Array[Vector3] = []
 	var pitches: Array[float] = []
-	var slopes: Array[float] = []
+	var slopes: Array[Vector2] = []
 	var levels: Array[float] = []
 	var yaws: Array[float] = []
 	for i in 2:
 		var sole := feet[i]
 		var yaw := foot_yaw[i]
 		var pitch := heel_roll[i]
-		var slope := foot_pitch[i]
 		var lift := 0.0
+		var planted := true
 		if stride_cycle>=0.0:
 			var phase:=_stride_phase(i)
 			var support:=stance_fraction[i]
 			if phase>=support:
+				planted = false
 				var flight:=(phase-support)/(1.0-support)
 				var remaining:=(1.0-phase)*stride_period
 				# Ease from toe-off, then meet the predicted landing with zero relative speed.
@@ -328,21 +353,29 @@ func _pose(run: float, combat: bool, dt: float) -> void:
 				sole=_grounded(global_position+Vector3(offset.x,0,offset.y))
 				lift=lerpf(.096,.23,run)*pow(sin(PI*flight),1.1)
 				yaw=lerp_angle(yaw,global_rotation.y,smoothstep(0.0,1.0,flight))
-				pitch=lerpf(-.40,HEEL_PITCH,smoothstep(.22,.91,flight))
+				pitch=lerpf(TOE_OFF,HEEL_PITCH,smoothstep(.08,.91,flight))
 			else:
-				pitch=lerpf(HEEL_PITCH,-.33,smoothstep(support*.20,support,phase))
+				var plant := phase/support
+				pitch = HEEL_PITCH*(1.0-smoothstep(0.0,.23,plant))+TOE_OFF*smoothstep(.58,1.0,plant)
 		elif i == swing_foot:
+			planted = false
 			sole = _grounded(swing_from.lerp(swing_to,smoothstep(0.0,1.0,t)))
 			lift = swing_lift*pow(sin(PI*t),1.3)
-			slope = lerpf(slope,atan(grade),t)
+			lift += swing_start_lift*(1.0-smoothstep(0.0,1.0,t))
 			yaw = lerp_angle(yaw,swing_yaw,smoothstep(0.0,1.0,t))
-			pitch = lerpf(pitch,-.34,smoothstep(0.0,.24,t))
-			pitch = lerpf(pitch,.09 if combat else HEEL_PITCH,smoothstep(.24,.91,t))
+			pitch = lerpf(swing_start_pitch,-.34,smoothstep(0.0,.24,t))
+			var landing_pitch := 0.0 if closing_step else (.08 if combat else HEEL_PITCH)
+			pitch = lerpf(pitch,landing_pitch,smoothstep(.24,.91,t))
+		if stride_cycle >= 0.0:
+			stride_boots[i] = sole
+			stride_lifts[i] = lift
+			stride_pitches[i] = pitch
+			stride_yaws[i] = yaw
 		var floor_point := to_local(sole)
 		levels.append(floor_point.y)
 		foot_positions.append(floor_point+Vector3.UP*lift)
 		pitches.append(pitch)
-		slopes.append(slope)
+		slopes.append(Vector2(foot_pitch[i],planted_roll[i]) if planted else _terrain_angles(i,sole,yaw))
 		yaws.append(angle_difference(global_rotation.y,yaw)+(1-2*i)*.065)
 	var stance := 1-swing_foot if swing_foot >= 0 else next_foot
 	if stride_cycle>=0.0:
@@ -397,14 +430,15 @@ func _pose(run: float, combat: bool, dt: float) -> void:
 		_pose_leg(i,hip,pelvis_frame,ankles[i])
 		_pose_arm(i,counter,effort,run,belt,combat,expansion)
 
-func _pose_boot(i: int, sole: Vector3, pitch: float, yaw: float, slope: float, floor_y: float) -> Vector3:
+func _pose_boot(i: int, sole: Vector3, pitch: float, yaw: float, slope: Vector2, floor_y: float) -> Vector3:
 	var j := i*3
 	var foot := body.legs[j+2]
 	var heading := Basis(Vector3.UP,yaw)
-	var terrain_basis := heading*Basis(Vector3.BACK,slope)*Basis(Vector3.RIGHT,planted_roll[i])
+	var terrain_basis := heading*Basis(Vector3.BACK,slope.x)*Basis(Vector3.RIGHT,slope.y)
 	foot.basis = terrain_basis*Basis(Vector3.BACK,pitch)
 	# Roll on the heel or toe relative to the slope, keeping the contact edge planted.
-	var pivot := -.142 if pitch >= 0 else .176
+	# Front and back limits of the rigid outsole at y=-.074 in the GLB.
+	var pivot := HEEL_EDGE if pitch >= 0 else TOE_EDGE
 	foot.position = sole+terrain_basis*Vector3(pivot,0,0)-foot.basis*Vector3(pivot,-SOLE_HEIGHT,0)
 	var shadow := body.shadows[i]
 	shadow.position = Vector3(sole.x,floor_y+.004,sole.z)+terrain_basis*Vector3(.03,0,0)
@@ -433,6 +467,8 @@ func _pose_arm(i: int, counter: float, effort: float, run: float, belt: float,
 		# The off hand checks the hilt by the belt during the idle glance.
 		var hilt := body.chest.transform*(body.sword.transform*Vector3(0,-.076,0))
 		hand = hand.lerp(hilt,belt*.92)
+	var reach := hand-shoulder
+	hand = shoulder+reach.limit_length(.333+.323-.003)
 	var elbow := _joint(shoulder,hand,Vector3(-1,-.28,side*.48),.333,.323)
 	F.bone(body.arms[j],elbow,shoulder)
 	F.bone(body.arms[j+1],hand,elbow)
@@ -444,9 +480,13 @@ func _pose_arm(i: int, counter: float, effort: float, run: float, belt: float,
 
 static func _joint(a: Vector3, b: Vector3, pole: Vector3, upper: float, lower: float) -> Vector3:
 	var axis := b-a
-	var length := maxf(.001,axis.length())
-	var direction := axis/length
+	var distance := axis.length()
+	var direction := axis/distance if distance > .0001 else Vector3.DOWN
+	var length := clampf(distance,absf(upper-lower)+.001,upper+lower-.001)
 	var along := (upper*upper-lower*lower+length*length)/(2.0*length)
 	var bend := sqrt(maxf(0.0,upper*upper-along*along))
-	var outward := (pole-direction*direction.dot(pole)).normalized()
-	return a+direction*along+outward*bend
+	var outward := pole-direction*direction.dot(pole)
+	if outward.length_squared() < .000001:
+		var guide := Vector3.RIGHT if absf(direction.x) < .8 else Vector3.UP
+		outward = guide-direction*guide.dot(direction)
+	return a+direction*along+outward.normalized()*bend

@@ -60,7 +60,20 @@ func run() -> void:
 	test_powers()
 	test_world_fighter()
 	test_gifts()
+	test_armed_routes()
 	quit(errors)
+
+func test_armed_routes() -> void:
+	var driver=preload('res://tests/duel_driver.gd')
+	for boss in Duel.BOSSES.size():
+		for style in 3:
+			for arm in 5:
+				mount({'boss':boss,'style':style,'arm':arm})
+				var reach: float = [1.58,1.56,1.48,1.44,1.72][arm] if Duel.RIPOSTE_TELLS.has(boss) else [1.73,1.56,1.48,1.44,1.91][arm]
+				driver.play(duel,reach)
+				check(duel.finished and duel.hero.hp > 0,
+					'armed duel boss=%d style=%d arm=%d hp=%d rival=%d' %
+					[boss,style,arm,duel.hero.hp,duel.foe.hp])
 
 func test_gifts() -> void:
 	for style in 3:
@@ -84,6 +97,14 @@ func test_gifts() -> void:
 	click.pressed=true
 	duel._unhandled_input(click)
 	check(duel.queued==Fighter.QUICK,'left mouse queues a cut')
+	duel._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(duel.queued == 0,'window focus loss clears a buffered cut')
+	mount({'style':0})
+	setup(1.70)
+	duel.invoke_gift()
+	for i in 100:
+		duel.simulate(DT,0,Fighter.HIGH if i == 0 else 0,false,0,0,true)
+	check(duel.foe.hp == duel.foe.max_hp and duel.gift_time > 0.0,'parried blade keeps Fier de foc for the next contact')
 
 func test_spacing() -> void:
 	setup(2.0)
@@ -218,14 +239,15 @@ func test_campaign() -> void:
 	check(patterns.size()==6,'all six opponents have distinct tactical patterns')
 	check(duel.hero.damage==Vector2i(26,45) and duel.hero.hp==152 and duel.hero.protection==3 and duel.hero.guard_cost_scale==.75,'weapon and armor improve campaign combat')
 	check(duel.hero.mana==112 and duel.hero.mana_rate==9 and duel.hero.ward_cost==27 and duel.hero.ward_duration==3,'Descântător and talisman improve ward economy')
-	setup(1.82)
+	setup(1.70)
 	duel.ai_time = 0.0
 	var calm := duel._opponent(DT)
-	setup(1.82)
+	setup(1.70)
 	duel.foe.hp = floori(duel.foe.max_hp*.5)
+	duel.ripostes_cleared = 2
 	duel.ai_time = 0.0
 	var furious := duel._opponent(DT)
-	check(calm.z==1 and furious.y==Fighter.QUICK and duel.ai_time<.25,'final opponent changes its opener and pace below half life')
+	check(calm.y==Duel.RIPOSTE and furious.y==Fighter.QUICK and duel.ai_time<.25,'final opponent changes its opener and pace below half life')
 	mount({'boss':4})
 	setup(1.82)
 	duel.ai_time = 0.0
@@ -233,14 +255,25 @@ func test_campaign() -> void:
 	check(backstep.x==1 and backstep.y==Fighter.STEP,'Zgripțuroaica opens with a committed backstep')
 	mount({'boss':1})
 	setup(1.65)
+	duel.ripostes_cleared = 1
 	duel.attack_number = 1
 	duel.ai_time = 0.0
-	check(duel._opponent(DT).y==Fighter.LOW,'Strigoiul follows the opening slash with a low cut')
+	check(duel._opponent(DT).y==Fighter.LOW,'past the counter, Strigoiul still follows the quick slash with a low cut')
 	mount({'boss':2})
 	setup(1.65)
 	duel.attack_number = 1
 	duel.ai_time = 0.0
 	check(duel._opponent(DT).y==Fighter.HIGH,'Muma Pădurii follows her guard with a high cut')
+	for boss in [2,5]:
+		mount({'boss':boss,'style':1})
+		setup(3.0)
+		ticks(26,Fighter.SHOT)
+		duel.ai_time = 0.0
+		for i in 90:
+			var ai := duel._opponent(DT)
+			duel.simulate(DT,0,0,false,ai.x,ai.y,ai.z==1)
+		check(duel.foe.hp == duel.foe.max_hp and 'guard' in sounds,
+			'guardian %d reads a drawn bow and parries from ready' % boss)
 	mount({'boss':3})
 	setup(2.0)
 	ticks(42,0,false,Fighter.COMMITTED)
@@ -425,6 +458,17 @@ func test_committed_step() -> void:
 	check(duel.hero.state=='step' and duel.hero.speed==0.0 and not duel.hero.blocking() and duel.hero.attack==0,'step recovery prevents guarding, steering and sword cancels')
 	ticks(10)
 	check(duel.hero.state=='ready','footwork returns to normal after recovery')
+
+	setup(2.0)
+	ticks(16,0,true)
+	check(duel.hero.blocking(),'held guard reaches the raised blade')
+	hold(KEY_L,true)
+	hold(KEY_A,true)
+	press(KEY_SHIFT)
+	duel._physics_process(DT)
+	hold(KEY_A,false)
+	hold(KEY_L,false)
+	check(duel.hero.state=='step' and not duel.hero.blocking(),'Shift commits a retreat before the guard key is released')
 
 	setup(2.0)
 	for i in 111:

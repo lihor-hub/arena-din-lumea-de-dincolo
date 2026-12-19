@@ -1,6 +1,46 @@
 # Arena din Lumea de Dincolo — Jurământul celor Trei Clopote
 
-Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ajunul Sânzienelor. În prologul jucabil „Noaptea de Sânziene”, alegi soarta unei cununi, iar la miezul nopții afli de ce s-a oprit hora. Dimineața, Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 29 de locuri pe hartă, trei case de cercetat și șase dueluri. Pe urmele omului cu glugă cenușie vei trece pe la moară, izvor, troiță și turn. Cele patru fire noi adaugă 20 de pași poveștii, printre care patru ghicitori, patru probe de memorie și patru hotărâri care se adaugă celor trei din povestea de bază.
+Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ajunul Sânzienelor. În prologul jucabil „Noaptea de Sânziene”, alegi soarta unei cununi, iar la miezul nopții afli de ce s-a oprit hora. Dimineața, Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 29 de locuri pe hartă, trei case de cercetat și șase dueluri. Pe urmele omului cu glugă cenușie vei trece pe la moară, izvor, troiță și turn. Cele patru fire adaugă 20 de pași poveștii: ghicitori, lucrări la clopot, moară și focurile de pace, probe de memorie și hotărâri care se adaugă celor trei din povestea de bază.
+
+## A treia bătaie — Târgul cu ziduri
+
+La sfârșitul primului an, epilogul din piață îți arată strachina rămasă după ospăț. Alege **A treia bătaie · Continuă povestea**. Dacă ai mai rămas prin sat, **L** te îndrumă înapoi în piață, unde **E** redeschide epilogul. La Sânzienele următoare, cineva lipsește din sat și numai urmele de pe lucrurile ei îi mai păstrează numele. Cercetează urmele din vale până când se deschide drumul spre cetate. Dacă ai o salvare de la ospăț, nu trebuie să începi alt joc.
+
+În târg, **J** arată mărturiile, **M** deschide planul, iar **Spațiu** pornește spre ținta urmărită. Derulează legenda sau folosește **Tab** și **Enter** pentru a alege orice loc. La apropiere, **E** deschide dialogul, cercetarea sau pragul. Hotărârea despre pana lui Mircea și cea despre copiile Ilincăi sunt separate. O poartă zidită într-o alegere veche rămâne zidită; după judecată, jurnalul te duce la cealaltă cale. Replicile au glas și subtitrare în română.
+
+După Pomelnicul tăcut, în **J → Cercetări** ai trei pricini pe care le poți urmări în orice ordine. Compară câte două urme, apoi caută martorul; la judecată se aude ce a făcut. Cusătura cere să potrivești materialele, nu doar să citești însemnările. Toate pricinile cer o probă: la unele lucrezi pe planșă, la altele legi două concluzii de urmele găsite. Alege cu **1–3** sau cu clic, probează cu **E**, reia cu **R**. Hotărârea se ia după probă. Tot în jurnal poți urmări lucrarea ținutului: ridici scrisul la spălătorie și hotărăști cu Sava cine păstrează filele. Rada poate arăta în luncă ce a primit. Poți cerceta și după judecată. La poarta mică și în odaia copiștilor poți trece fără să dobori straja. La Clopotul Morții poți atrage unda spre zăvoare sau o poți lăsa pe Ilinca să urce. Planșele de la bolniță, spălătorie și judecată arată comenzile și nu au cronometru; o planșă părăsită se reia de la început. Hotărârile confirmate se salvează; la încărcare revii la pragul prin care ai sosit.
+
+## Câmpia de Aramă · Morții pe care îi pot numi
+
+După ce Ilinca încheie copiile din Târg, urmează călăuza de la Poarta de Sus sau, dacă ai zidit poarta, întoarce-te în vale și coboară pe la fântână. În luncă lipsește un om de la convoi, dar nimeni nu știe ce nume să strige. Vorbește cu cei de la foi, răboj și stăvilar. **J** arată ținta și urmele apropiate, iar **M** arată locurile și trecerile. Cercetează și ce nu-ți cere drumul: o cană și un solz pot schimba răspunsurile pe care le ai mai târziu.
+
+La convoi și la stăvilar, **1–3** schimbă zăvoarele, **E** probează apa, **U** întoarce ultima mișcare și **S** pecetluiește un rezultat gata. La vatra lui Șerban, **WASD** sau clic mută vagonetul, **E** lucrează și **F** arată semnul de la locul curent. Planșele arată comenzile și se pot relua fără cronometru. În lupte te poți feri și poți folosi **E** la frână, cuie sau clapete în răgazurile arătate; mai ai și răspunsul de dialog, fără luptă. Dacă te retragi, proba rămâne deschisă.
+
+După răboj, **J → Cercetări** arată pricinile drumului cu făină, banului de la osie și firului de la ușă. La făină, probează pe machetă dacă roata și drumul de grâu pot fi folosite în același timp. Oamenii duc hotărârile la obște. Dacă Lina a pus făina la adăpost înainte de viitură, planșa lasă încă două măsuri în stuf. Dacă aduci tot carul la rampă, obștea poate întări pragul cu scoabele din convoi și păstra placa pentru adunare. Dacă Achim își recunoaște numele, își poate da placa pentru prag. După vot, la turnare reglezi jarul cu **1–2**, muți sprijinul cu **3** și lucrezi cu **E**. Lucrarea se pecetluiește la sfârșit.
+
+După răboj, jurnalul te poate duce și la **Cupa de probă**. Măsoară trei unde la spărtura digului, apoi alege cu Oana cine are nevoie de cupă. În Munți poți afla cine a putut trece datorită ei. După hotărârea pentru placă, foaia minerilor te duce la dalta lui Luca și la poteca spre Munții de Sticlă. Poți coborî înapoi în luncă. Dacă ai deschis deja poteca în versiunea veche, o poți folosi în continuare. Din **Salvări**, poți alege și o copie într-un loc liber pentru noua Câmpie. Copia păstrează hotărârile din vale și Târg și vechea alegere de la vatră.
+
+## Munții de Sticlă · Oameni în oglindă
+
+Din turnătorie, urmează dalta lui Luca până la intrarea în Munți. La bolniță vorbește cu Ruxandra, ajut-o pe Ilinca să citească urmele și hotărăște ce îi spui Dobrei. **J** arată pasul următor și, când apare, o urmă opțională. **M** deschide harta crestei; poți alege orice reper din legenda derulabilă și reveni pe unde ai intrat.
+
+La lampă și în oglinda lui Luca, **WASD** sau clic aleg rama ori oblonul, **Spațiu** lucrează, iar **E** probează și pecetluiește. La condici, **1–3** aleg un răspuns și **E** încheie. **H** dă un indiciu, **R** reia încercarea și **Esc** te întoarce la drum fără să pecetluiască. La pod, **WASD** ori clic aleg pasul, **E** prinde funia sau te lasă să-ți tragi sufletul, iar **C** consemnează ieșirea. La ramificație, alege cu **1–3** sau clic urma amintirii păstrate la vatră. O alunecare te duce la ultimul loc sigur.
+
+În **J → Cercetări** poți urmări bruma de la bolniță, funia prea scurtă și semnul de lângă pat. La brumă, mută opaițul și probează aerul la ambele deschideri. Lucrul la funie, făcut înainte de urcuș, poate schimba sprijinul la trecere. Cornul și ocna au oameni, urme și încercări diferite. În luptă poți folosi **E** la funie, troliu sau oglindă când se ivește răgazul. Ajutorul primit de la Ruxandra ori Nistor și numele citit în condică schimbă încercările din arenă. Poți trece folosind frânghia, maneta sau lumina, fără să dobori pe nimeni. După Luca și mărturia fraților, pragul se deschide spre Tărâmul Celălalt. Dacă urmărești **Două lumini** în jurnal, probezi semnalul cu ramele pe care le-au lăsat frații; alegerea lor de la muchie schimbă traseul razei. Dobra hotărăște cu tine către cine trimite semnul. În satul uitat, caută banca de sub picur și taraba cu pere dacă ai citit condica și ai vorbit cu Gavril. Poți reveni și după jurământ. Dacă într-o salvare mai veche ai cercetat deja luciul stâncii, continui pe drumul vechi; la vechea oglindă folosești **1–3** sau clic și închei cu **E**.
+
+## Tărâmul Celălalt · Satul uitat
+
+După mărturia fraților din Munții de Sticlă, treci pragul de pe muchie. La vatra clopotarului afli de ce satul seamănă cu al vostru. Citește fântâna întoarsă și termină pânza la război ca să vorbești cu Mărioara. Poți căuta filele sau deschide stăvilarul mai întâi. **M** arată cele trei treceri peste gârlă, iar **J** arată drumul și o urmă de cercetat. Poți oricând coborî înapoi spre Munți.
+
+La fântână, **2** schimbă apa cu ulița, **1/3** mută semnul și **E** însemnează casa pe plan. Caută firul albastru la ușa dinspre pod. La pomelnic, **1/3** aleg fila, **2** o ridică sau o așază în schimbul alteia, iar **E** probează și pecetluiește. Poți folosi și butoanele de pe planșe. La război, **A/D** alege firul, **W/S** mută suveica deasupra sau dedesubt, iar **E** bate rândul. Planșele nu au cronometru; **H** dă un indiciu, iar **Esc** te întoarce la uliță. În lupte te poți feri și poți lucra la instalații cu **E**. Între străji, poți lua filele și ieși fără să-i dobori. La stăvilar, atrage unda spre cuie și ferește-te din dâră. La clopot, bate pana, așază cumpăna și prinde funia în răgazurile dintre lovituri. Unele mărturii îți dau și un răspuns fără luptă.
+
+În **J → Cercetări** găsești scrisoarea fără adresă, dâra de sub cuptor și nodul de la ușile străjii. La scrisoare, refă nodul din mostra Floarei înainte să hotărăști cine răspunde de vești. Dacă Iovan a deschis șanțul înainte de luptă, poți scoate cuiul din stânga cu **E**, între unde. Pentru o învoială fără nume, ascultă-i pe Sânziana și Iovan, apoi caută-l pe Zmeu la masa de hotar, după clopotniță. Acolo probezi învoiala pentru aramă și leafă ori pe cea pentru strajă și zăvor. **WASD** sau clic pe locul vecin mută piesele, **E** lucrează, **Q** schimbă omul în proba străjii, iar **C** pecetluiește un rezultat gata.
+
+După făgăduiala Mărioarei, poți țese și tivurile pentru **Pânza de la ușă**, la război. Arată-i Mărioarei pânza la fântână; o puteți lăsa omului de schimb sau trimite în vale. După priveghi, poteca din satul uitat duce direct în piață. Ascultă-i pe Mărioara și Luca la fierărie, apoi caut-o pe Ilinca la jude pentru jurământ. Dacă în luncă ai ales limba de strajă, Luca se oferă să țină un schimb. Întoarce-te în piață după hotărâre și caută în **J** oamenii pe la care poți trece apoi. **L** comută între cercetare și povestea urmărită în vale. Poți reintra în satul uitat prin piață și după jurământ. Dacă salvarea ta veche a trecut deja de război, nu trebuie să refaci capătul poveștii.
+
+### Prima iarnă
+
+După ce asculți urmările jurământului în piață, du-te la carul cu unelte al Saftei (**J → Prima iarnă**, sau direct la Carul din codru). Poți merge la moară înainte sau după lucrarea de la car. Alege ce faci cu singura trusă (**1–5**, **E**), apoi treci prin piață la Iovan pentru straja de noapte. Pe planul străjii, **1–6** sau clic mută felinarul; **C** lucrează la fereastră sau la cot, după jurământ. Uleiul se consumă doar când mergi; întoarce-te la vatră pentru altul. Cu **E** lași deschisă una dintre ieșirile probate. Înapoi în vale, Toader așteaptă socoteala la turn și te întreabă unde să rămână singura vatră de schimb. Vezi locul ales și vorbește cu Safta la moară despre noaptea în care clopotul a tăcut. **R** reia proba, **Esc** o lasă deschisă. Numai lucrarea pecetluită se salvează.
 
 ## Fier și sânge
 
@@ -31,7 +71,7 @@ După ce îl aduci pe Mihai acasă, **B** te duce la Petru pentru încă 11 paș
 
 ## Codrul care șoptește
 
-După prolog, apasă **B** ca să urmezi povestea din răsărit sau să revii la cea din vale. **M** deschide harta cu două foi și 37 de destinații. În cele 11 etape din codru, cauți copilul vânătorului Petru și descoperi ce au jurat Fârtatul și Nefârtatul la facerea lumii. Ai de dezlegat o ghicitoare și de cântat la Lacul Ielelor. Două alegeri schimbă locurile și dau patru epiloguri. Jocul include 170 de replici și descrieri rostite, cu tot cu „Fier și sânge”.
+După prolog, apasă **B** ca să urmezi povestea din răsărit sau să revii la cea din vale. **M** deschide harta cu două foi și 37 de destinații. În cele 11 etape din codru, cauți copilul vânătorului Petru și descoperi ce au jurat Fârtatul și Nefârtatul la facerea lumii. Ai de dezlegat o ghicitoare și de cântat la Lacul Ielelor. Două alegeri schimbă locurile și dau patru epiloguri. Dialogurile și descrierile au glas și subtitrare, cu tot cu „Fier și sânge”.
 
 Primești experiență pentru pașii poveștii principale (15), cei din munte și codru (10), deciziile din Taina Morii (15) și încheierea cercetării răbojului (25). La fiecare 50 de puncte câștigi 5 puncte de suflu pe drum, până la +20. De la 50 de puncte, în **I → Însușiri**, poți schimba oricând avantajul pentru duel: +20 viață, +24 suflu sau +25 mană.
 
@@ -43,16 +83,16 @@ La mănăstire alegi ce faci cu bronzul găsit în fag. Una dintre căi te duce 
 
 ## Glasurile personajelor
 
-La interacțiune, personajele își rostesc replicile în română. Descrierile locurilor au un narator. Muzica scade în timpul replicii, iar gura personajului urmărește intensitatea înregistrării, nu fonemele individuale. Subtitrarea rămâne până alegi să continui. **F2** oprește tot sunetul; dacă îl repornești în dialog, replica se reia de la început.
+Replicile sunt rostite în română, cu narator pentru descrierile de locuri. Glasurile acoperă și Târgul, Câmpia, Munții, Tărâmul și întoarcerea în sat, inclusiv martorii, reacțiile și introducerile planșelor. Muzica fiecărui ținut scade în timpul replicii, iar gura personajului urmărește intensitatea înregistrării, nu fonemele individuale. Subtitrarea rămâne până alegi să continui, chiar dacă vocea a terminat. **R** repetă pagina curentă. **F2** oprește tot sunetul și păstrează reglajul; dacă îl repornești în dialog, replica se reia de la început. Indiciile mecanice, butoanele, jurnalul și subtitrările vedeniei nu au glas.
 
-Vocile sunt sintetice, nu interpretări ale unor actori. Le-am diferențiat prin înălțime, rezonanță, ritm și intonație, folosind un singur model românesc. Jocul include înregistrările în `sounds/ro.bank`; nu descarcă un model și nu trimite textul unui serviciu extern.
+Vocile sunt sintetice, nu interpretări ale unor actori. Le-am diferențiat prin înălțime, rezonanță, ritm și intonație, folosind un singur model românesc. Jocul include înregistrările în `sounds/ro*.bank`; nu descarcă un model și nu trimite textul unui serviciu extern.
 
 ## Pornire
 
 - **Windows x86-64:** dezarhivează tot dosarul și pornește `Arena.exe`. Păstrează `Arena.pck` lângă executabil.
 - **Linux x86-64:** dezarhivează și rulează `chmod +x Arena` și `./Arena` din dosarul extras.
 - **Din surse:** în Godot **4.5.1 stable**, ediția standard, importă `project.godot` din dosarul `godot/`. Așteaptă importul modelelor și apasă **F5**. Jocul folosește GDScript și Forward+ pe PC. Dacă placa video nu acceptă Forward+, încearcă `--rendering-method gl_compatibility`.
-- **Web:** deschide legătura către joc în browser pe calculator. Pentru o arhivă Web descărcată, rulează `python3 -m http.server 8000 --bind 127.0.0.1` lângă fișierul `index.html` dezarhivat și deschide `http://127.0.0.1:8000/`. Dă clic în joc pentru tastatură și sunet. Exportul Web folosește Compatibility cu WebGL 2, fără fire de execuție suplimentare. Nu pornește direct prin `file://`.
+- **Web:** deschide legătura către joc în browser pe calculator. Pentru o arhivă Web descărcată, rulează `python3 -m http.server 8000 --bind 127.0.0.1` lângă fișierul `index.html` dezarhivat și deschide `http://127.0.0.1:8000/`. Dă clic în joc pentru tastatură și sunet. Exportul Web folosește Compatibility cu WebGL 2, fără fire de execuție suplimentare. Lasă activată accelerarea grafică a browserului. Calea verificată în browser este Chromium cu WebGL accelerat (ANGLE/OpenGL pe Intel); verificarea nu acoperă toate plăcile video. Randarea WebGL numai pe procesor (de exemplu SwiftShader) nu este o alternativă viabilă pentru luptă: proba la 640×360 în vale a rulat la aproximativ 2 cadre pe secundă. Dacă browserul nu are accelerare, încearcă ediția pentru PC. Exportul Web nu pornește direct prin `file://`.
 
 Nu ai nevoie de Blender, extensii sau conexiune la internet ca să joci ediția pentru PC. Ediția HTML din rădăcina depozitului este un joc separat, cu propriile salvări și comenzi tactile.
 
@@ -83,13 +123,13 @@ Alege numele, meșteșugul, culoarea straielor, părul și tenul. Numai meșteș
 
 **Straie noi.** Vizitează Cătunul țesătoarelor, Ulița târgului și Curtea străjerilor. Vorbește cu oamenii de acolo pentru a primi trei vopsele: Aramă, Peruzea și Amurg. Le poți refolosi gratuit în Echipament. Culoarea nu schimbă puterea eroului.
 
-**La probele de memorie**, urmărește semnele luminoase și ascultă. Când îți vine rândul, repetă șirul prin clic sau cu tastele 1–4. R repetă exemplul, H arată sau ascunde soluția. Nu ai limită de timp și poți juca fără sunet.
+**La moară și la focurile de pace**, lucrează cu **1–3** sau clic, apoi probează cu **E**. La moară trebuie să rămână apă și în albie; la focuri, straja trebuie să vadă lumina albă fără fumul din râpă. Când pui limba clopotului la loc, potrivești întâi știftul și pana și numai apoi încerci funia. **La probele de memorie** rămase, urmărește semnele luminoase și ascultă. Când îți vine rândul, repetă șirul prin clic sau cu tastele 1–4. R repetă exemplul, H arată sau ascunde soluția. Nu ai limită de timp și poți juca fără sunet.
 
 Fiecare victorie aduce 25 de galbeni, cât costă un obiect. Sabia mărește daunele, pieptarul îți apără viața și reduce efortul la parare, iar talismanul te ajută să refaci mana. Poți scoate și pune din nou obiectele cumpărate fără să plătești.
 
 ## În duel
 
-Pornești de la 140 viață și 138 suflu înainte de bonusuri. Adversarii au între 92 și 196 viață și își anunță puterile: paloș de jar, atacul Strigoiului care îi redă viața, rădăcini, pene, foc și pecetea care îți ia suflul. Urmărește arma sau proiectilul: te poți feri ori poți para.
+Pornești de la 140 viață și 138 suflu înainte de bonusuri. Adversarii au între 92 și 196 viață și își anunță puterile: paloș de jar, atacul Strigoiului care îi redă viața, rădăcini, pene, foc și pecetea care îți ia suflul. Urmărește arma sau proiectilul: te poți feri ori poți para. Când Strigoiul, Balaurul sau Zmeul cel Bătrân își proptesc lama, nu tăia în ea: lovitura lor străpunge scutul magic. Prinde lama în gardă sau ieși din bătaie, apoi răspunde. Și câteva străji din alte ținuturi vestesc astfel de lovituri.
 
 Clic stânga înlocuiește J, clic mijloc K, iar clic dreapta ținut apăsat L. **Q** costă 35 mană și se reîncarcă în 10 secunde. Voinicul are 4 secunde să lovească pentru încă 16 puncte de pagubă. Arcașul poate trage imediat și are 5 secunde să lanseze o săgeată cu încă 19 puncte de pagubă. Descântătorul își reface până la 30 viață.
 
@@ -115,9 +155,11 @@ Camera se mută în lateral pentru a lăsa la vedere brațele, pașii și lamele
 
 Salvările vechi păstrează obiectivul curent și nu trec din nou prin prolog. Dacă ai început cu ediția Vatra, creează un erou nou pentru a juca „Noaptea de Sânziene”. Nu se inventează o alegere pentru personajele vechi. Pentru întreaga poveste, începe cu un erou nou. Aceasta înlocuiește aventura existentă după confirmare.
 
-În meniul principal alegi unul dintre trei locuri de salvare: `user://juramant.json` (inclusiv aventura veche), `user://juramant-2.json` și `user://juramant-3.json`. Alegerea și reglajele camerei se păstrează în `user://controls.cfg`. Progresul, cumpărăturile, alegerile, înfățișarea și poziția se păstrează local. Se salvează la pașii poveștii, în timpul mersului și la pauză. Un duel întrerupt se reia de la provocare. Jocul cere confirmare înainte de a înlocui aventura cu una nouă. În browser, păstrează aceeași adresă și același profil; navigarea privată sau ștergerea datelor site-ului poate pierde progresul.
+În meniul principal alegi unul dintre trei locuri de salvare: `user://juramant.json` (inclusiv aventura veche), `user://juramant-2.json` și `user://juramant-3.json`. Alegerea, sunetul și reglajele camerei se păstrează în `user://controls.cfg`. Progresul, cumpărăturile, alegerile, înfățișarea și poziția se păstrează local. Se salvează la pașii poveștii, în timpul mersului și la pauză. Un duel întrerupt se reia de la provocare. Jocul cere confirmare înainte de a înlocui aventura cu una nouă. În browser, păstrează aceeași adresă și același profil; navigarea privată sau ștergerea datelor site-ului poate pierde progresul.
 
 ## Construcție și verificare
+
+Candidatul parcurge campania de la Sânziene la jurământ și permite întoarcerea după final. Un traseu automat de la un erou nou a trecut pe Linux și pe Chromium cu accelerare grafică, pe exporturi de lansare. Pentru Windows s-au verificat exportul și resursele, nu jocul pe Windows. Ținta de **6–10 ore** pentru primul parcurs nu e confirmată: nu avem sesiuni oarbe cronometrate. Vezi [starea de producție](PRODUCTION.md) și [protocolul de măsurare](PACING.md).
 
 Din dosarul `godot/`, cu Godot 4.5.1 în `PATH`:
 
@@ -139,7 +181,25 @@ godot --headless -s tests/oath_test.gd
 godot --headless -s tests/fier_test.gd
 godot --headless -s tests/voice_lines.gd -- /tmp/replici.json
 godot --headless -s tests/voice_test.gd -- /tmp/replici.json
+godot --headless -s score/tests/score_test.gd
 for stil in 0 1 2; do godot --headless -s tests/campaign_test.gd -- "$stil"; done
+# Într-o copie privată, cu XDG_DATA_HOME separat de salvările jucătorilor:
+for ruta in 0 1 2; do godot --headless -s regions/court/story/tests/walk_test.gd -- "$ruta"; done
+for ruta in 0 1 2 3; do godot --headless -s regions/copper/story/tests/walk_test.gd -- "$ruta"; done
+for ruta in 0 1 2 3 4; do godot --headless -s regions/glass/story/tests/walk_test.gd -- "$ruta"; done
+for ruta in 0 1 2 3 4 5 6; do godot --headless -s regions/beyond/story/tests/walk_test.gd -- "$ruta"; done
+godot --headless -s regions/beyond/story/tests/story_test.gd
+godot --headless -s tests/release_depth_test.gd
+for stil in 0 1 2; do godot --headless -s tests/bells_test.gd -- "$stil"; done
+```
+
+Pentru un parcurs automat legat de la un erou nou până după ultimul jurământ, folosește **același** `XDG_DATA_HOME` privat, gol la început, pentru cele cinci comenzi. Fiecare capitol încarcă salvarea scrisă de cel dinainte, fără să primească răspunsuri deja consemnate:
+
+```sh
+godot --headless -s tests/campaign_test.gd -- 0 chain
+for regiune in court copper glass beyond; do
+  godot --headless -s "regions/$regiune/story/tests/walk_test.gd" -- 0 chain || break
+done
 ```
 
 Testul de campanie merge pe traseele reale, încearcă răspunsuri greșite și corecte, luptă contra adversarilor, cumpără echipament și recitește o salvare de test. Nu folosește salvarea jucătorului. Pentru a testa doar arena, rulează scena `duel.tscn`.
@@ -176,12 +236,15 @@ Pentru a regenera replicile după modificări în text, folosește un mediu Pyth
 ```sh
 python -m pip install piper-tts==1.9.2 praat-parselmouth==0.4.7 numpy soundfile
 godot --headless --path godot -s tests/voice_lines.gd -- /tmp/replici.json
-python art/voices.py /tmp/voci/ro_RO-mihai-medium.onnx /tmp/replici.json
+mkdir -p /tmp/banca-ro
+python art/voices.py /tmp/voci/ro_RO-mihai-medium.onnx /tmp/replici.json \
+  --reuse godot/sounds/ro.bank --jobs 4 --output /tmp/banca-ro/ro.bank
+cp /tmp/banca-ro/ro*.bank godot/sounds/
 godot --headless --path godot -s tests/voice_test.gd -- /tmp/replici.json
 ```
 
-Cheia fiecărei înregistrări este amprenta SHA-256 a subtitrării finale, după aplicarea alegerilor. Nu folosi același text pentru două personaje diferite fără a extinde cheia și a regenera pachetul.
+Cheia fiecărei înregistrări este amprenta SHA-256 a subtitrării finale, după aplicarea alegerilor. Enumerarea regională folosește constructorii de pagini ai jocului; când o replică începe să citească o alegere nouă, adaugă și dimensiunea în enumerator. Nu folosi același text pentru două personaje diferite fără a extinde cheia. Folosește `--reuse` numai pentru texte al căror glas nu s-a schimbat; omite opțiunea dacă ai schimbat profilurile. Copiază toate părțile din aceeași generare și nu păstra părți numerotate vechi care nu mai apar în setul nou.
 
 Corpul eroului folosește un schelet cu 13 oase și deformare prin ponderi, modelat în Blender. `rig.gd` urmărește pozițiile calculate pentru mers și duel. Capul eroului are trei forme pentru clipit, privire și sprâncene. `visage.gd` construiește chipurile sătenilor, iar `tailor.gd` le îmbracă articulațiile cu mâneci, cămăși, mâini și port popular. Adversarii și sătenii păstrează componente articulate separat. `uplands.gd` adaugă la vest o regiune de 52 × 52 m. Aceeași funcție de înălțime așază tălpile, clădirile și personajele pe pantă. Potecile au prioritate la calcularea traseului. Culmile îndepărtate și terasele de la est rămân decor. Unitatea scenei este metrul. În arenă, +X este direcția de atac a eroului, +Y în sus și +Z spre cameră. Păstrează numele componentelor din `art/costumes.py` și verifică poziția vârfului după orice modificare a lamei. Contactele se calculează pe traiectoriile animate la 120 de pași pe secundă. Pânza și ceața sunt decorative.
 
-Muzica și efectele sunt sintetizate în `art/music.py`. Fontul Liberation Serif Bold este distribuit sub SIL Open Font License 1.1; vezi `fonts/LICENSE.txt`.
+Muzica și efectele din vale sunt sintetizate în `art/music.py`. Muzica, ambianța și semnalele regiunilor noi se regenerează cu `python art/score/build_score.py`. Fontul Liberation Serif Bold este distribuit sub SIL Open Font License 1.1; vezi `fonts/LICENSE.txt`.

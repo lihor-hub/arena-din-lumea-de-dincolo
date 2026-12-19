@@ -54,7 +54,7 @@ class Quarry extends Node3D:
 			if not engaged: return ''
 			if warning.visible: return _tell()
 			if rig.state == 'parried': return 'Dezechilibrat'
-			if rig.state == 'swing' and rig.clock > rig.timing().x+rig.timing().y:
+			if rig.cut_recovering():
 				return 'Își revine'
 			return ''
 
@@ -107,7 +107,7 @@ func build(valley: Node3D) -> void:
 		if i != 0:
 			_wolf_face(foe.rig,i)
 			foe.rig.equip_power({'cut':Fighter.LOW if i == 1 else Fighter.COMMITTED,
-				'timing':Vector3(.53,.19,.54) if i == 1 else Vector3(.66,.22,.59),
+				'timing':Vector3(.53,.19,.72) if i == 1 else Vector3(.66,.22,.59),
 				'cost':25.0,'cooldown':4.5,'damage':24 if i == 1 else 32,'guard':27.0,
 				'color':entry.tone,'lunge':4.2 if i == 1 else 3.2,'retreat':0.0 if i == 1 else 2.4})
 		foe.rig.max_hp = entry.hp
@@ -307,6 +307,10 @@ func _clear_input() -> void:
 	_queue_time = 0.0
 	_mouse_guard = false
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_clear_input()
+
 func handle_input(event: InputEvent) -> bool:
 	if not drawn or paused or not _available():
 		return false
@@ -410,9 +414,9 @@ func simulate(dt: float, movement: Vector3, command := 0, guard := false) -> voi
 			var first := Duel.contact(held,foe.rig)
 			var second := Duel.contact(foe.rig,held)
 			if first:
-				_hit(held,foe.rig,first)
+				_ground_hit(held,foe.rig,first)
 			if second:
-				_hit(foe.rig,held,second)
+				_ground_hit(foe.rig,held,second)
 			if foe.rig.hp <= 0:
 				_complete(foe)
 		if held.hp == 0:
@@ -477,7 +481,7 @@ func _update_foe(foe: Quarry, near: float, dt: float) -> void:
 			motion = dir
 		elif near < 1.06 or (foe.id == 2 and foe.timer > .16):
 			motion = -dir*.55
-		elif foe.id == 1 and foe.timer > .08:
+		elif foe.id == 1 and foe.timer > .08 and foe.timer <= .22:
 			motion = dir.cross(Vector3.UP)*(.68 if foe.pattern % 2 == 0 else -.68)
 		var facing := (foe.global_basis.x*-1.0).dot(dir)
 		if near < 2.16 and facing > .91 and foe.timer == 0.0 and rig.can_act(dt) and foe.id != 0 and foe.pattern % 3 == 0 and rig.can_power():
@@ -503,6 +507,9 @@ func _update_foe(foe: Quarry, near: float, dt: float) -> void:
 			foe.returning = false
 	var was_live := rig.live()
 	var moved := _advance(rig,foe,motion,command,false,dt,world.hero)
+	if foe.id == 1 and command != 0 and rig.state == 'swing':
+		var timing := rig.timing()
+		foe.timer = maxf(foe.timer,timing.x+timing.y+timing.z+.46)
 	if not was_live and rig.live():
 		cue.emit('blade')
 	if foe.returning and not moved and rig.state == 'ready':
@@ -539,6 +546,13 @@ func _hit(attacker: Fighter, defender: Fighter, contact: Dictionary) -> void:
 		_report('−%d viață' % damage if defender == held else 'Lovitură · %d' % damage)
 		cue.emit('impact')
 	defender.hp = maxi(0,defender.hp-damage)
+
+func _ground_hit(attacker: Fighter, defender: Fighter, contact: Dictionary) -> void:
+	if _clear_strike(attacker,contact.at):
+		_hit(attacker,defender,contact)
+		return
+	attacker.spent = true
+	if attacker == held: _report('Fierul s-a oprit în obstacol.')
 
 func _complete(foe: Quarry) -> void:
 	_cleared[foe.id] = true
@@ -616,6 +630,14 @@ func _walkable(p: Vector3) -> bool:
 
 func _clear_view(p: Vector3) -> bool:
 	return world.ground.clear_view(world.to_local(p))
+
+func _clear_strike(from: Fighter, at: Vector3) -> bool:
+	var hand := from.sword.global_position
+	var samples := maxi(1,ceili(hand.distance_to(at)/.14))
+	for i in range(1,samples+1):
+		if not _clear_view(hand.lerp(at,float(i)/samples)):
+			return false
+	return true
 
 func _surface(p: Vector3) -> Vector3:
 	var local := world.to_local(p)

@@ -1,12 +1,14 @@
 extends Node3D
 
 const Journey = preload('res://journey.gd')
+const RegionSpace = preload('res://regions/region_space.gd')
 const Interior = preload('res://interior.gd')
 const Conversation = preload('res://conversation.gd')
 const Traveler = preload('res://traveler.gd')
 const Folk = preload('res://folk.gd')
 const Tailor = preload('res://tailor.gd')
 const Solstice = preload('res://solstice.gd')
+const Homecoming = preload('res://regions/beyond/story/homecoming.gd')
 const Landscape = preload('res://landscape.gd')
 const F = preload('res://form.gd')
 const Fighter = preload('res://fighter.gd')
@@ -30,6 +32,9 @@ var lens := Camera3D.new()
 var villagers := {}
 var marker := Node3D.new()
 var bronze:MeshInstance3D
+var homecoming_art:=Node3D.new()
+var homecoming_rows: Array=[]
+var homecoming_stops: Dictionary={}
 var trail := AStarGrid2D.new()
 var route: Array[Vector3] = []
 var goal := ''
@@ -54,6 +59,7 @@ var guardian: Fighter
 var current_boss := -1
 var destination := Vector3.ZERO
 var conversation:=Conversation.new()
+var region: RegionSpace
 var room: Interior
 var room_id:=''
 var objects:Dictionary
@@ -96,6 +102,9 @@ func build(journey: Journey) -> void:
 	_add_person('ionut',Journey.SITES.mill+Vector3(0,0,-.7))
 	_add_person('costea',Journey.SITES.manor+Vector3(0,0,-.7))
 	_add_person('child',Vector3(2.4,0,5))
+	_add_person('bells_sanziana',Journey.SITES.mill+Vector3(-1.3,0,-.45))
+	_add_person('watch',Journey.SITES.ruts+Vector3(-1.3,0,-.45),'sanziana_father')
+	ground.add_child(homecoming_art)
 	ground.woods.add_child(legend)
 	legend.build(ground)
 	ground.woods.add_child(oath_art)
@@ -117,15 +126,63 @@ func build(journey: Journey) -> void:
 	set_task(journey)
 	_update_camera(1)
 
-func _add_person(id: String, p: Vector3) -> void:
+func _add_person(id: String, p: Vector3, key: String = '') -> void:
 	var actor := Folk.new()
 	add_child(actor)
 	actor.build(id)
 	Tailor.fit(actor)
 	actor.position=ground.surface(p)
-	villagers[id]=actor
+	villagers[id if key.is_empty() else key]=actor
 
-func set_task(journey: Journey) -> void:
+func load_floor(journey: Journey, landing: String) -> void:
+	unload_floor()
+	if journey.data.bells.region=='valley':
+		hero.position=ground.surface(Journey.SITES[landing])
+	else:
+		region=RegionSpace.new()
+		add_child(region)
+		region.build(journey.data)
+		ground.hide()
+		ground.process_mode=Node.PROCESS_MODE_DISABLED
+		for person in villagers.values():
+			person.hide()
+			person.process_mode=Node.PROCESS_MODE_DISABLED
+		lens.environment=region.environment
+		hero.terrain_height=region.height
+		hero.position=region.point(landing)
+	yaw=0
+	pitch=DEFAULT_PITCH
+	zoom=5.2
+	boom_length=zoom
+	hero.walk(Vector3.ZERO,0)
+	_update_camera(1)
+
+func unload_floor() -> void:
+	if not region: return
+	hero.terrain_height=ground.height
+	lens.environment=null
+	region.free()
+	region=null
+	ground.show()
+	ground.process_mode=Node.PROCESS_MODE_INHERIT
+	for person in villagers.values():
+		person.show()
+		person.process_mode=Node.PROCESS_MODE_INHERIT
+
+func _set_goal(site: String, visible_goal: bool) -> void:
+	goal=site
+	show_marker=visible_goal and not site.is_empty()
+	marker.visible=show_marker and not portrait
+	route.clear()
+	face_route=false
+	manual_velocity=Vector3.ZERO
+	_position_marker()
+	_navigate(false)
+
+func set_task(journey: Journey, bell_task: Dictionary = {}) -> void:
+	if region:
+		_set_goal(bell_task.get('at',''),not bell_task.is_empty())
+		return
 	var q: int = journey.data.q
 	manual_velocity=Vector3.ZERO
 	endurance=100.0+minf(4,floorf(Journey.experience(journey.data)/50.0))*5.0
@@ -159,7 +216,26 @@ func set_task(journey: Journey) -> void:
 	if q>=18:
 		villagers.ilinca.position=Journey.SITES.square+Vector3(-1.1,0,-.6)
 		villagers.luca.position=Journey.SITES.square+Vector3(1.1,0,-.6)
-	ground.celebrate(q>=19)
+	var bells: Dictionary = journey.data.bells
+	var reunited: bool = bells.events.has('beyond.vigil')
+	villagers.child.visible=not bells.active or reunited
+	if reunited: villagers.child.position=ground.surface(Journey.SITES.square+Vector3(.85,0,-1.05))
+	if bells.active:
+		villagers.luca.visible=not bells.events.has('valley.slate') or (reunited and not Journey.Bells.Home.luca_taken(journey.data))
+		villagers.luca.position=Journey.SITES.forge+Vector3(-1.25,0,-.35)
+		villagers.ilinca.visible=not bells.events.has('valley.slate') or bells.events.has('court.watch')
+		if bells.events.has('valley.lucahome') and not bells.events.has('valley.oath'):
+			villagers.ilinca.position=ground.surface(Journey.SITES.toader+Vector3(1.38,0,-.96))
+	else:
+		villagers.ilinca.show()
+	var forge_meeting: bool = bells.events.has('valley.reunion') and not bells.events.has('valley.lucahome')
+	if forge_meeting:
+		villagers.child.position=ground.surface(Journey.SITES.forge+Vector3(1.40,0,-.55))
+	if bells.events.has('valley.reunion') and bells.events.get('beyond.vigil')==0:
+		villagers.costea.show()
+		villagers.costea.position=ground.surface(Journey.SITES.forge+Vector3(-1.85,0,.70) if forge_meeting else Journey.SITES.square+Vector3(-1.9,0,.9))
+	_restore_homecoming(journey.data)
+	ground.celebrate(q>=19 and not bells.active)
 	var boss:int=journey.task().get('boss',-1)
 	if current_boss!=boss:
 		if guardian:
@@ -174,12 +250,40 @@ func set_task(journey: Journey) -> void:
 			guardian.build(true)
 			guardian.attacks_enabled=false
 			Bestiary.dress(guardian,boss,null)
-	route.clear()
-	face_route=false
-	_navigate(false)
+	if bell_task.is_empty():
+		_set_goal(goal,show_marker)
+	else:
+		_set_goal(bell_task.get('at',''),true)
+
+func _restore_homecoming(data: Dictionary) -> void:
+	var after: bool=data.bells.events.has('valley.after')
+	var ending := Homecoming.ending(data) if after else ''
+	homecoming_stops.clear()
+	if not ending.is_empty():
+		for stop in Homecoming.stops(data): homecoming_stops[stop.at]=stop
+	var life := Homecoming.F.life(data.bells.events) if not ending.is_empty() else ''
+	villagers.bells_sanziana.visible=life=='sanziana'
+	villagers.sanziana_father.visible=life=='sanziana'
+	if not ending.is_empty():
+		villagers.ilinca.position=ground.surface(Journey.SITES.grave+Vector3(-1.15,0,-.55))
+		if ending not in ['table','sanziana']:
+			villagers.child.position=ground.surface(Journey.SITES.mill+Vector3(1.50,0,.45))
+		if life=='sanziana' and ending!='sanziana':
+			villagers.bells_sanziana.position=ground.surface(Journey.SITES.ruts+Vector3(1.3,0,-.45))
+		if villagers.costea.visible:
+			villagers.costea.position=ground.surface(Journey.SITES.bridge+Vector3(1.25,0,.48))
+	villagers.mill.set_meta('winter_cart',Journey.Bells.available(data,'valley.winter'))
+	_stage_safta()
+	var rows := Homecoming.props(data) if not ending.is_empty() else []
+	if after: rows.append_array(Journey.Bells.Winter.props(data.bells.events,Journey.SITES))
+	if rows==homecoming_rows: return
+	homecoming_rows=rows
+	for prop in homecoming_art.get_children(): prop.free()
+	for row in rows:
+		F.box(homecoming_art,ground.surface(row[0])+Vector3.UP*row[0].y,row[1],row[2])
 
 func entrance() -> String:
-	if room: return ''
+	if room or region: return ''
 	if doors.has(nearby): return nearby
 	for id in doors:
 		if hero.position.distance_to(doors[id])<2.1: return id
@@ -311,9 +415,21 @@ func recenter() -> void:
 		pitch=DEFAULT_PITCH
 		zoom=5.2
 
+func _position_marker() -> void:
+	if goal.is_empty(): return
+	var target:=region.point(goal) if region else ground.surface(Journey.SITES[goal])
+	marker.position=target+Vector3(0,2.77+.09*sin(seconds*3),0)
+	marker.rotation.y=yaw+.28*sin(seconds*2)
+
 func _process(dt: float) -> void:
 	seconds+=dt
 	if summer.active: return
+	if region:
+		if portrait: hero.walk(Vector3.ZERO,dt)
+		if conversation.actor: conversation.update(lens,dt)
+		elif active or portrait: _update_camera(dt)
+		_position_marker()
+		return
 	summer.forest_light(hero.position.x)
 	ground.woods.visible=hero.position.x> -32
 	if not room and active:
@@ -330,8 +446,7 @@ func _process(dt: float) -> void:
 	if room:
 		if active: _update_camera(dt)
 		return
-	marker.position=ground.surface(Journey.SITES[goal])+Vector3(0,2.77+.09*sin(seconds*3),0)
-	marker.rotation.y=yaw+.28*sin(seconds*2)
+	_position_marker()
 	if guardian:
 		var offset := hero.position-guardian.position
 		guardian.rotation.y=lerp_angle(guardian.rotation.y,atan2(offset.z,-offset.x),minf(1,dt*4))
@@ -361,6 +476,7 @@ func _process(dt: float) -> void:
 func _update_camera(dt: float) -> void:
 	var p := hero.position
 	if portrait:
+		hero.body.show()
 		var focus := p+Vector3.UP*lerpf(1.09,1.55,clampf((3.15-portrait_zoom)/1.7,0,1))
 		var arm := Vector3(.10,sin(portrait_pitch),cos(portrait_pitch)).rotated(Vector3.UP,portrait_yaw)
 		lens.position=focus+arm*portrait_zoom
@@ -371,6 +487,12 @@ func _update_camera(dt: float) -> void:
 	# Retract immediately at walls, then ease back out. Tilt from above in tight corners.
 	for i in range(1,ceili(distance*4)+1):
 		var sample:=p+boom*(i*.25)
+		if region:
+			sample.y+=1.21+i*.25*tan(pitch)
+			if not region.clear_view(sample):
+				distance=maxf(.06,i*.25-.38)
+				break
+			continue
 		if room: sample.y=clampf(1.21+i*.25*tan(pitch),.65,room.height-.48)
 		elif absf(sample.x)>Landscape.MAX_X:
 			sample.y+=1.18+i*.25*tan(pitch)
@@ -386,11 +508,14 @@ func _update_camera(dt: float) -> void:
 	var tight := 1.0-smoothstep(.1,2.65,boom_length)
 	var height := lerpf(1.21+zoom*sin(pitch),maxf(3.9,1.21+zoom*sin(pitch)),tight)
 	# Keep the forest lens on the tested ray instead of lifting it into another crown.
-	if not room and p.x>Landscape.MAX_X:
+	if not room and not region and p.x>Landscape.MAX_X:
 		height=maxf(1.21+boom_length*tan(pitch)+tight*1.35,ground.height(p+boom*boom_length)-p.y+.32)
 	if room: height=clampf(height,.65,room.height-.48)
+	if region: height=1.21+boom_length*tan(pitch)
 	lens.position=p+boom*boom_length+Vector3.UP*height
 	lens.look_at(p+Vector3.UP*1.18-boom*lerpf(.72,.12,tight))
+	# Mesh transparency differs across renderers. Hide only the body while the lens intersects it.
+	hero.body.visible=boom_length>=.72 or height>=2.25
 
 func _physics_process(dt: float) -> void:
 	if not active or portrait: return
@@ -425,12 +550,14 @@ func _physics_process(dt: float) -> void:
 		var next := hero.position
 		next[axis]+=change[axis]
 		if can_walk(next): hero.position=next
-	if not room: hero.position.y=ground.height(hero.position)
+	if region: hero.position.y=region.height(hero.position)
+	elif not room: hero.position.y=ground.height(hero.position)
 	if hero.walk(hero.position-before,dt): footstep.emit()
 	if before==hero.position and direction!=Vector3.ZERO: route.clear()
 	_navigate(true)
 
 func can_walk(p: Vector3) -> bool:
+	if region: return region.can_stand(p)
 	if room: return room.can_stand(p)
 	if not ground.can_stand(p): return false
 	p.y=ground.height(p)
@@ -439,10 +566,25 @@ func can_walk(p: Vector3) -> bool:
 		if actor.visible and p.distance_squared_to(actor.position)<.44: return false
 	return true
 
+func _stage_safta() -> void:
+	# The mill visit remains available while Safta has work waiting at the cart.
+	var at_cart: bool=villagers.mill.get_meta('winter_cart',false) and hero.position.distance_squared_to(Journey.SITES.cart)<64.0
+	var point:=Journey.SITES.cart+Vector3(1.05,0,-.55) if at_cart else Journey.SITES.mill+Vector3(0,0,-.7)
+	villagers.mill.position=ground.surface(point)
+
 func _navigate(allow_arrival: bool) -> void:
 	var last := nearby
 	nearby=''
 	var nearest := HAIL
+	if region:
+		nearby=region.nearest(hero.position)
+		for person in region.people.values():
+			var offset: Vector3 = hero.position-person.position
+			var close := offset.length()<3.35
+			if close: person.rotation.y=atan2(offset.x,offset.z)
+			if close!=person.near: person.react(close)
+		if not goal.is_empty() and nearby!=last and nearby==goal and allow_arrival: arrival.emit()
+		return
 	if room:
 		for person in residents.values():
 			var offset:Vector3=hero.position-person.position
@@ -456,6 +598,7 @@ func _navigate(allow_arrival: bool) -> void:
 				nearest=distance
 				nearby=id
 		return
+	if villagers.mill.get_meta('winter_cart',false): _stage_safta()
 	for id in Journey.SITES:
 		var d := hero.position.distance_to(ground.surface(Journey.SITES[id]))
 		if d<nearest:
@@ -469,11 +612,16 @@ func _navigate(allow_arrival: bool) -> void:
 			actor.set_meta('close',close)
 			actor.react(close)
 		if close: actor.rotation.y=atan2(hero.position.x-actor.position.x,hero.position.z-actor.position.z)
-	if nearby!=last and nearby==goal and allow_arrival:
+	if nearby!=last and nearby==goal and allow_arrival and Journey.SITES.has(goal):
 		if destination==Journey.SITES[goal]: route.clear()
 		arrival.emit()
 
 func plot(end: Vector3, follow:=false) -> bool:
+	if region:
+		route=region.path(hero.position,end)
+		destination=end
+		face_route=false
+		return not route.is_empty()
 	if room:
 		if not room.can_stand(end): return false
 		var origin:=Vector2i(roundi(hero.position.x*4),roundi(hero.position.z*4))
@@ -551,6 +699,13 @@ func _floor_cell(cell:Vector2i,p:Vector3) -> Vector2i:
 	return best
 
 func click(screen: Vector2) -> void:
+	if region:
+		if marker.visible and not lens.is_position_behind(marker.position) and lens.unproject_position(marker.position).distance_to(screen)<32:
+			plot(region.point(goal))
+			return
+		var point=Plane(Vector3.UP,0).intersects_ray(lens.project_ray_origin(screen),lens.project_ray_normal(screen))
+		if point!=null: plot(point)
+		return
 	if room:
 		var floor_hit=Plane(Vector3.UP,0).intersects_ray(lens.project_ray_origin(screen),lens.project_ray_normal(screen))
 		if floor_hit!=null: plot(floor_hit)

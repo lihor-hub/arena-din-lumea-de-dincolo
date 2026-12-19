@@ -2,8 +2,17 @@ extends RefCounted
 ## Jurământul celor Trei Clopote: the 20-step arc ported from story.js.
 ## Index == original q. Choices sit at q 9 (mărturia), 17 (trecerea), 19 (nunta);
 ## choice 0 is the first button of the HTML game.
+## memory(data) reads the whole first year (prologue, side arcs, mountain, forest, oath) as
+## facts later chapters may quote. It never writes, so no save field depends on it.
+
+const Mountain = preload('res://mountain_tale.gd')
+const Forest = preload('res://forest_tale.gd')
+const Oath = preload('res://oath_tale.gd')
+## oath_tale step 9, at the lake, gives the song back when the hero's blood holds the oak.
+const OATH_LAKE := 9
 
 const CHAPTERS := ['Satul fără clopot', 'Datoria boierului', 'Fiica voievodului', 'Poarta de Aramă']
+const THIRD_TOLL := 'După ospăț, Mărioara a lăsat o strachină neatinsă. „Pentru cine vine după ce stingem focul.” Din vale s-au auzit două bătăi. Ilinca a rămas cu lingura în mână, așteptând-o pe a treia.'
 
 const CLUES := {
 	7:{'at':'ruts','title':'Cercetează făgașele de la răscruce','chapter':CHAPTERS[1],
@@ -40,7 +49,7 @@ const STEPS := [
 		"at": "forge", "chapter": CHAPTERS[0],
 		"title": "Vorbește cu Luca la fierărie",
 		"speaker": "Luca, ucenicul",
-		"words": "Am aprins iar focul! Ți-am pregătit un pieptar ferecat și un talisman ușor. Dincolo de pod am văzut o lumină printre cruci. Ai grijă la amurg.",
+		"words": "Mărioara mi-a lăsat două străchini. Una-i pentru mine, cealaltă tot pentru mine dacă o întreb pe ea: zice că m-am subțiat. Ți-am pregătit pieptar și talisman. Dincolo de pod am văzut o lumină printre cruci. Ai grijă la amurg.",
 	},
 	{ # 4
 		"at": "grave", "chapter": CHAPTERS[0], "boss": 1,
@@ -76,7 +85,7 @@ const STEPS := [
 		"at": "manor", "chapter": CHAPTERS[1],
 		"title": "Întoarce carul la conac",
 		"speaker": "Boierul Radu",
-		"words": "Am dat poruncă să scoată limba clopotului. Am trecut hotarul după lemn, iar o pasăre ne-a smuls bronzul. Uite mărturia mea cu pecete și liberul tău drum spre cetate. Un curier poate duce o copie în sat.",
+		"words": "Eu am dat poruncă să scoată limba. Am trecut după lemn, iar o pasăre ne-a smuls bronzul. O fată, Mărioara, mi-a adus răbojul: se numără două bătăi, nu trei. Nu s-a lăsat scoasă din curte. Ai mărturia mea cu pecete și drum liber spre cetate. Dau și un curier dacă vrei o copie în sat.",
 		"choices": ["Trimite o copie lui Toader", "Păstrează doar originalul"],
 	},
 	{ # 10
@@ -101,7 +110,7 @@ const STEPS := [
 		"at": "nest", "chapter": CHAPTERS[2],
 		"title": "Cere înapoi limba de bronz",
 		"speaker": "Ilinca",
-		"words": "Vezi crestătura? E limba clopotului din sat! Pasărea ne-o dă în schimbul mantiei mele de lână. Nu lua nimic fără învoire. Mai scrie aici: „Treceți râpa pe lespedea cu trei sori.”",
+		"words": "Pasărea ne dă limba pentru mantia mea. Mărioara mi-a cusut pe ea un M strâmb, să nu zic că-i a mamei. O să-i placă unde a ajuns. Uite, sub crestătura din bronz scrie: „Treceți râpa pe lespedea cu trei sori.”",
 	},
 	{ # 14
 		"at": "ravine", "chapter": CHAPTERS[2], "boss": 3,
@@ -113,7 +122,7 @@ const STEPS := [
 		"at": "gate", "chapter": CHAPTERS[3],
 		"title": "Citește cu Ilinca slovele porții",
 		"speaker": "Ilinca",
-		"words": "Piatra se potrivește aici! Acesta-i jurământul adevărat: „Nicio lume să nu ia de la cealaltă fără învoire.” Nici lemn, nici bronz, nici oameni. La vad, cere voie apei, nu-i porunci.",
+		"words": "„Nicio lume să nu ia de la cealaltă fără învoire.” Sub slove sunt două mâini, una cu cheia, una cu funia. Mărioara m-a întrebat ce ține a treia. N-am știut ce să-i spun. La vad, cere voie apei, nu-i porunci.",
 	},
 	{ # 16
 		"at": "throne", "chapter": CHAPTERS[3], "boss": 5,
@@ -129,10 +138,10 @@ const STEPS := [
 		"choices": ["Înnoiește jurământul", "Pecetluiește poarta"],
 	},
 	{ # 18
-		"at": "square", "chapter": CHAPTERS[3],
+		"at": "square", "chapter": CHAPTERS[3], "trial": "bell_fitting",
 		"title": "Pune limba clopotului la loc",
 		"speaker": "Luca",
-		"words": "Am potrivit știftul. Așază limba de bronz, iar eu trag de funie. Satul, conacul și cetatea trebuie să sune laolaltă. Acolo se așteaptă semnul nostru!",
+		"words": "Îți țin scara. Nu trag de funie până nu încerci știftul și pana. Mărioara zice că a stat aseară cu urechea la pământ: două bătăi și după ele auzea oamenii cum își trag sufletul. Îi aducem înapoi și a treia, dar întâi să nu cadă fierul peste noi.",
 	},
 	{ # 19
 		"at": "square", "chapter": CHAPTERS[3],
@@ -162,3 +171,49 @@ static func ending(choices: Dictionary) -> String:
 	else:
 		parts.append("Tu și Ilinca ați rămas prieteni. Ea îi învață pe copii să citească slovele hotarului.")
 	return " ".join(parts)
+
+
+## What the first year left behind, as plain words. '' when the save never made that choice,
+## so old saves and skipped side stories keep the text they had.
+##   wreath  'roof' | 'given'        (midsummer vow)      ionut  'safta' | 'toader' (decision 1)
+##   petru   'healed' | 'fir'        (decision 6)         letter 'mircea' | 'ilinca' (decision 10)
+##   costea  'jailed' | 'atoned'     (decision 15)        radu   'shared' | 'kept' (choice 9)
+##   gate    'renewed' | 'sealed'    (choice 17)          ilinca 'married' | 'friends' (choice 19)
+##   bronze  'abbey' | 'beech'       (mountain, after the abbess)
+##   song    'given' | 'returned' | 'petru'  (lake answer, then the oath's lake scene)
+##   clay    'well' | 'hearths'      blood 'hero' | 'brothers' (oak, once sealed)
+static func memory(data: Dictionary) -> Dictionary:
+	var dec = data.get('decisions',{})
+	var ch = data.get('choices',{})
+	if not dec is Dictionary: dec={}
+	if not ch is Dictionary: ch={}
+	var pick := func(source: Dictionary, key: String, names: Array) -> String:
+		return names[clampi(int(source[key]),0,1)] if source.has(key) else ''
+	var answers = data.get('answers',[])
+	var pledges = data.get('pledges',[])
+	if not answers is Array: answers=[]
+	if not pledges is Array: pledges=[]
+	var oath := int(data.get('oath',0))
+	var song := ''
+	if answers.size()>0:
+		song='petru' if int(answers[0])==1 else 'given'
+		if song=='given' and pledges.size()>=2 and int(pledges[1])==0 and oath>OATH_LAKE: song='returned'
+	var vow := int(data.get('vow',-1))
+	var bronze := int(data.get('bronze',-1))
+	return {
+		'wreath': ['roof','given'][vow] if vow in [0,1] else '',
+		'ionut': pick.call(dec,'1',['safta','toader']),
+		'petru': pick.call(dec,'6',['healed','fir']),
+		'letter': pick.call(dec,'10',['mircea','ilinca']),
+		'costea': pick.call(dec,'15',['jailed','atoned']),
+		'radu': pick.call(ch,'9',['shared','kept']),
+		'gate': pick.call(ch,'17',['renewed','sealed']),
+		'ilinca': pick.call(ch,'19',['married','friends']),
+		'bronze': ['abbey','beech'][bronze] if bronze in [0,1] else '',
+		'song': song,
+		'clay': (['well','hearths'][clampi(int(answers[1]),0,1)] if answers.size()>1 else ''),
+		'blood': (['hero','brothers'][clampi(int(pledges[1]),0,1)] if pledges.size()>1 else ''),
+		'forest_done': int(data.get('forest',0))>=Forest.STEPS.size(),
+		'oath_done': oath>=Oath.STEPS.size(),
+		'mountain_done': int(data.get('mountain',0))>=Mountain.STEPS.size(),
+	}

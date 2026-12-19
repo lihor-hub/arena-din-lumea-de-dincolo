@@ -4,6 +4,7 @@ const Hunt = preload('res://skirmish.gd')
 const Valley = preload('res://valley.gd')
 const Journey = preload('res://journey.gd')
 const Fighter = preload('res://fighter.gd')
+const Arsenal = preload('res://arsenal.gd')
 const DT := 1.0/120.0
 
 var failures := 0
@@ -119,6 +120,8 @@ func run() -> void:
 	check(enemy.visible and not hunt.foes[1].visible and hunt.foes[2].visible,'slot switch resets hunt and honors supplied saved IDs')
 	check(hero.hp == hero.max_hp and hero.stamina == hero.max_stamina,'fresh run fills resources')
 	check_power_and_defense(world,hunt)
+	check_cover(world,hunt)
+	check_armed_routes(world,hunt)
 
 	print('Skirmish checks: ', 'OK' if failures == 0 else '%d failed' % failures)
 	quit(failures)
@@ -140,6 +143,8 @@ func check_power_and_defense(world: Node3D,hunt: Node3D) -> void:
 	advance(hunt,.56)
 	check(Hunt._distance(foe.position,start) > .25 and foe.rig.spent,'Pricolici physically lunges into its hit')
 	check(hero.ward_left == 0.0 and before-hero.hp in range(1,8),'ward absorbs the pounce on physical contact')
+	advance(hunt,.65)
+	check(foe.rig.state == 'ready' and foe.timer > .35,'Pricolici stays open after landing instead of immediately circling')
 
 	hunt.reset_run([])
 	place(world,Journey.SITES.glade)
@@ -156,3 +161,61 @@ func check_power_and_defense(world: Node3D,hunt: Node3D) -> void:
 	before = hero.hp
 	advance(hunt,.64,Vector3.LEFT,Fighter.STEP)
 	check(hero.hp == before,'committed backstep escapes the counter')
+
+func check_cover(world: Node3D,hunt: Node3D) -> void:
+	# Use an actual occluder from the world. Both endpoints are out in the open.
+	var fence: Rect2 = world.ground._occluders[0]
+	var center := fence.get_center()
+	var start := Vector3(fence.position.x-.12,0,center.y)
+	var end := Vector3(fence.end.x+.12,0,center.y)
+	var hero: Fighter = hunt.held
+	var foe: Fighter = hunt.foes[2].rig
+	var hand := hero.sword.global_position
+	hero.sword.global_position = start
+	var hp := foe.hp
+	check(hunt._clear_view(start) and hunt._clear_view(end) and not hunt._clear_strike(hero,end),
+		'world geometry interrupts an otherwise clear-ended swing')
+	hunt._ground_hit(hero,foe,{'at':end,'guard':false})
+	check(foe.hp == hp and hero.spent and hunt.notice.contains('obstacol'),
+		'covered contact is spent without damaging the quarry')
+	hero.sword.global_position = hand
+
+func check_armed_routes(world: Node3D,hunt: Node3D) -> void:
+	for id in Hunt.QUARRIES.size():
+		var foe = hunt.foes[id]
+		for style in 3:
+			for arm in Arsenal.LENGTHS.size():
+				hunt.reset_run([])
+				place(world,foe.home+Vector3.LEFT*1.65)
+				Arsenal.dress(hunt.held,arm)
+				hunt.set_drawn(true,{'style':style,'arm':arm,'armor':1,'skills':[2,1,1]})
+				var ticks := play_hunt(world,hunt,foe,arm)
+				var cleared: bool = foe.hp == 0 and hunt.drawn
+				var outcome := 'armed hunt quarry=%d style=%d arm=%d cleared=%s sim=%.2fs' % [id,style,arm,cleared,ticks*DT]
+				print(outcome)
+				check(cleared,outcome)
+				hunt.set_drawn(false,{},true)
+
+func play_hunt(world: Node3D,hunt: Node3D,foe: Node3D,arm: int) -> int:
+	var spacing: float = [1.22,1.16,1.08,1.04,1.37][arm]
+	for tick in 3600:
+		if not hunt.drawn or foe.hp == 0: return tick
+		var hero: Fighter = hunt.held
+		var offset := Hunt._flat(foe.global_position-world.hero.global_position)
+		var action := 0
+		var move := offset.normalized() if offset.length() > spacing else Vector3.ZERO
+		if offset.length() < .90: move = -offset.normalized()
+		var enemy: Fighter = foe.rig
+		var danger := enemy.state == 'swing' and not enemy.spent and not enemy.cut_recovering()
+		var guard := danger and enemy.attack != Fighter.LOW and offset.length() < 2.15
+		if danger and enemy.attack == Fighter.LOW and offset.length() < 1.55:
+			move = -offset.normalized()
+		if hero.can_act(DT):
+			if danger and enemy.attack == Fighter.POWER and hero.ward_left <= 0.0 and hero.mana >= hero.ward_cost:
+				action = Fighter.WARD
+			elif not guard and move.dot(offset) >= 0.0 and offset.length() <= spacing+.14:
+				var facing: float = world.hero.global_basis.x.dot(offset.normalized())
+				if facing > .96:
+					action = Fighter.COMMITTED if arm in [2,3] and (foe.id == 0 or enemy.cut_recovering()) else Fighter.QUICK
+		hunt.simulate(DT,move,action,guard)
+	return 3600

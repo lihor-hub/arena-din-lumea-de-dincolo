@@ -1,0 +1,85 @@
+extends RefCounted
+
+const Layout = preload('res://regions/court/world/layout.gd')
+const STREET_NOTES := {
+	'court.market':'Pânzarii au întins marfa de la stâlp la stâlp, dar au lăsat un cot gol. Când îi întrebi ce pun acolo, fiecare întoarce capul spre altă tejghea.',
+	'court.infirmary':'Pe tocul ușii sunt trei semne de cretă și o dâră de deget. Cineva a vrut să șteargă al patrulea semn. Înăuntru fierbe apă, nu leac.',
+	'court.house':'Sub streașină stau trei perechi de opinci la uscat. Pe sfoară se vede încă nodul unde a atârnat cea mai mică pereche.',
+	'court.trial':'Pe masa Sfatului rămân urme rotunde de la căni. În locul celui care ține pana, lemnul e ros până la fibră.',
+	'court.jail':'De sub ușă vine miros de rufe fierte. Pe zăvor, cineva și-a șters mâinile încă pline de săpun.',
+	'court.passage':'Sub zid, apa spală tencuiala într-o singură dungă. De aici auzi pașii străjii fără să-i vezi cizmele.',
+	'court.bell_guardian':'În tinda clopotniței se aude ploaia în același loc. Funia de lângă scară nu se udă, deși stă sub picătură.',
+	'court.pies':'O bucățică de plăcintă stă pe farfuria de probă. Sub ea, Anica a pus un bilet: „Porcul a gustat. Tu plătești.”',
+	'court.priest':'Strana are o stranietate: la numele atinse de clopot, Sava cântă după crestături, nu după carte.',
+	'court.copper':'Sus la poartă, o căruță ar atinge amândoi stâlpii. Piatra de pe dreapta poartă încă o urmă verde, cât palma, de la mărfurile de aramă.',
+}
+
+static func inspect(site: String) -> Dictionary:
+	if not STREET_NOTES.has(site): return {}
+	return {'speaker':FLOORS.market.sites[site][0],'words':STREET_NOTES[site],'inspect':true}
+
+const FLOORS := {'market': {
+	'name':'Târgul cu ziduri', 'bounds':Rect2(-22,-23,44,46), 'ground':'938475', 'sky':'a0afb4', 'wall':'6d665d',
+	'scene':'res://regions/court/world/town.tscn', 'collision':Layout.COLLISION,
+	'landmarks':['court.entry','court.market','court.mircea','court.costea','court.church','court.infirmary','court.house','court.copper'],
+	'sites': {
+		'court.entry':['Poarta de Jos',Vector3(0,0,18.05)],
+		'court.market':['Târgușorul pânzarilor',Vector3(-.2,0,3.67)],
+		'court.mircea':['Pridvorul lui Mircea',Vector3(11.25,0,7.23)],
+		'court.costea':['Straja și Costea',Vector3(-13.92,0,9.45)],
+		'court.church':['Pridvorul pictat',Vector3(-6.40,0,-9.41)],
+		'court.infirmary':['Bolnița',Vector3(7.43,0,-12.0)],
+		'court.house':['Ușa casei lui Dinu',Vector3(-10.87,0,-1.23)],
+		'court.copper':['Poarta de Sus',Vector3(0,0,-18.05)],
+		'court.register':['Pomelnicul tăcut',Vector3(-14.65,0,-12.44)],
+		'court.watch':['Masa Ilincăi',Vector3(14.86,0,-11.43)],
+		'court.trial':['Masa Sfatului',Vector3(14.55,0,6.53)],
+		'court.jail':['Ușa de spălătorie',Vector3(-16.30,0,5.64)],
+		'court.passage':['Ulița de sub zid',Vector3(-20.05,0,-5.61)],
+		'court.postern':['Zăvorul de serviciu',Vector3(-16.29,0,3.76)],
+		'court.ledger_guard':['Odaia dinspre zid',Vector3(-14.48,0,-7.85)],
+		'court.bell_guardian':['Tinda clopotniței',Vector3(-10.96,0,-11.25)],
+		'court.stanca':['Jupâneasa Stanca',Vector3(15.47,0,8.70)],
+		'court.dinu':['Străjerul Dinu',Vector3(-11.46,0,7.88)],
+		'court.iana':['Iana, de la bolniță',Vector3(12.81,0,-13.02)],
+		'court.sava':['Dascălul Sava',Vector3(-12.47,0,-14.15)],
+		'court.anica':['Anica, brutăreasa',Vector3(-2.51,0,6.87)],
+		'court.ilie':['Ilie, cizmarul',Vector3(-14.36,0,-.55)],
+		'court.marin':['Marin, băiatul de poartă',Vector3(2.61,0,16.58)],
+		'court.fus':['Femeia cu fusul',Vector3(2.42,0,-.85)],
+		'court.pies':['Taraba cu plăcinte',Vector3(4.44,0,3.98)],
+		'court.hall':['Scara Sfatului',Vector3(6.88,0,8.35)],
+		'court.font':['Cristelnița',Vector3(-9.83,0,-12.68)],
+		'court.home':['Leagănul din casa lui Dinu',Vector3(-16.02,0,-.55)],
+		'court.beds':['Paturile bolniței',Vector3(11.62,0,-13.80)],
+		'court.keys':['Cheile temniței',Vector3(-11.82,0,10.05)],
+		'court.laundry':['Spălătoria bolniței',Vector3(12.89,0,-17.94)],
+		'court.cell':['Ferestruica lui Costea',Vector3(-13.71,0,11.06)],
+		'court.priest':['Strana de miazănoapte',Vector3(-15.27,0,-15.58)],
+		'court.belfry':['Scara clopotniței',Vector3(-8.98,0,-10.04)],
+		'court.bench':['Banca Sfatului',Vector3(13.13,0,6.70)],
+		'court.witness':['Locul martorilor',Vector3(12.30,0,9.23)],
+	},
+	'props': [
+		# Copied pages are left in the town after the decision, also on re-entry.
+		[Vector3(-4.65,1.43,8.40),Vector3(1.34,1.18,.09),'684738','court.watch',0],
+		[Vector3(-4.65,1.48,8.46),Vector3(.99,.88,.04),'e2cca2','court.watch',0],
+		[Vector3(-4.65,1.72,8.49),Vector3(.74,.034,.02),'7e5d43','court.watch',0],
+		[Vector3(-4.65,1.52,8.49),Vector3(.74,.028,.02),'907256','court.watch',0],
+		[Vector3(-4.65,1.43,8.49),Vector3(.62,.028,.02),'907256','court.watch',0],
+		[Vector3(-4.65,1.34,8.49),Vector3(.67,.028,.02),'907256','court.watch',0],
+		[Vector3(-4.42,.85,8.81),Vector3(.44,.04,.48),'e6d3a6','court.watch',0],
+		[Vector3(-4.21,.88,8.76),Vector3(.31,.03,.35),'f1dbab','court.watch',0],
+		[Vector3(-14.92,.887,-2.62),Vector3(.26,.08,.23),'ecdbb8','court.watch',1],
+		[Vector3(14.31,.893,-3.22),Vector3(.28,.08,.22),'ecdbb8','court.watch',1],
+		# The council leaves a register with two seals, the lots, or the laid-down pen.
+		[Vector3(14.98,.96,4.87),Vector3(.49,.08,.34),'d5b998','court.verdict',0],
+		[Vector3(14.81,1.015,4.84),Vector3(.11,.04,.11),'9b493c','court.verdict',0],
+		[Vector3(15.15,1.015,4.84),Vector3(.11,.04,.11),'9b493c','court.verdict',0],
+		[Vector3(14.97,.978,4.87),Vector3(.61,.12,.34),'8d5e44','court.verdict',1],
+		[Vector3(14.90,1.07,4.84),Vector3(.13,.14,.12),'f0d8a5','court.verdict',1],
+		[Vector3(15.12,1.074,4.91),Vector3(.17,.13,.10),'e9cc9b','court.verdict',1],
+		[Vector3(14.98,.939,4.87),Vector3(.50,.055,.28),'596675','court.verdict',2],
+		[Vector3(14.98,.98,4.85),Vector3(.36,.028,.034),'ddba73','court.verdict',2],
+	],
+}}

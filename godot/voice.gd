@@ -24,8 +24,13 @@ func prepare(words:String,person:Node3D,muted:bool) -> void:
 	if entry.is_empty():
 		push_warning('Replică fără înregistrare: '+words.left(40))
 		return
-	bank.seek(start+int(entry[0]))
-	stream=AudioStreamOggVorbis.load_from_buffer(bank.get_buffer(int(entry[1])))
+	var part := int(entry[3]) if entry.size()>3 else 0
+	var source := bank if part==0 else FileAccess.open('res://sounds/ro-%d.bank'%part,FileAccess.READ)
+	if not source:
+		push_warning('Lipsește partea %d din pachetul de voci.'%part)
+		return
+	source.seek((start if part==0 else 0)+int(entry[0]))
+	stream=AudioStreamOggVorbis.load_from_buffer(source.get_buffer(int(entry[1])))
 	if not stream: return
 	envelope=entry[2]
 	actor=person
@@ -34,11 +39,11 @@ func prepare(words:String,person:Node3D,muted:bool) -> void:
 
 func replay() -> void:
 	if not stream: return
-	if actor: actor.speak(true)
+	if is_instance_valid(actor): actor.speak(true)
 	play()
 
 func _process(_dt:float) -> void:
-	if not actor or not playing: return
+	if not is_instance_valid(actor) or not playing: return
 	var frame:=int(get_playback_position()*25)
 	actor.speech_open=(envelope.unicode_at(frame)-48)/9.0 if frame>=0 and frame<envelope.length() else 0.0
 

@@ -3,8 +3,9 @@ extends SceneTree
 const Game = preload('res://campaign.gd')
 const Journey = preload('res://journey.gd')
 const Tale = preload('res://tale.gd')
+const Driver = preload('res://tests/duel_driver.gd')
 const DT := 1.0/120
-const SLOT := 'user://test-campaign.json'
+var SLOT := 'user://test-campaign.json'
 var game := Game.new()
 var errors := 0
 
@@ -17,9 +18,24 @@ func check(ok:bool, label:String) -> bool:
 		errors+=1
 	return ok
 
+func press(key: Key) -> void:
+	var input:=InputEventKey.new()
+	input.keycode=key
+	input.pressed=true
+	root.push_input(input)
+	input.pressed=false
+	root.push_input(input)
+
 func run() -> void:
+	var chain:=OS.get_cmdline_user_args().has('chain')
+	if chain: SLOT='user://test-full-campaign.json'
 	game.slot=SLOT
-	if FileAccess.file_exists(SLOT): DirAccess.remove_absolute(SLOT)
+	if FileAccess.file_exists(SLOT):
+		if chain:
+			push_error('The full campaign test requires a fresh XDG_DATA_HOME.')
+			quit(1)
+			return
+		DirAccess.remove_absolute(SLOT)
 	root.add_child(game)
 	game._toggle_sound()
 	game._create()
@@ -97,7 +113,18 @@ func run() -> void:
 				game.valley._physics_process(DT)
 			if not check(game.valley.nearby==step.at,'reach '+step.at): break
 			game._interact()
-			if step.has('trial'):
+			if step.get('trial','') in ['wheel','fire']:
+				game.ui.actions[0].pressed.emit()
+				check(game.mode=='bell_activity','physical trial '+step.trial)
+				press(KEY_E)
+				check(play.data.arc==index,'trial requires a successful probe')
+				press(KEY_ESCAPE)
+				check(game.mode=='walk' and play.data.arc==index,'leaving work retains the same objective')
+				game._interact()
+				game.ui.actions[0].pressed.emit()
+				for key in [KEY_1,KEY_2,KEY_3,KEY_E,KEY_E]: press(key)
+				if q==1: check(game.valley.ground.mill_running,'the trial restores water to the wheel')
+			elif step.has('trial'):
 				game.ui.actions[0].pressed.emit()
 				var trial:=game.echoes
 				for tick in 18: trial._process(1)
@@ -111,7 +138,6 @@ func run() -> void:
 				game._unhandled_key_input(escape)
 				check(game.mode=='trial' and trial.back.disabled,'cannot lose solved trial')
 				trial._process(1)
-				if q==1: check(game.valley.ground.mill_running,'wheel restarted')
 			elif step.has('correct'):
 				game._advance(1-step.correct)
 				check(play.data.arc==index,'retry riddle')
@@ -148,15 +174,14 @@ func run() -> void:
 			var duel = game.duel
 			duel.set_physics_process(false)
 			check(not duel.challenge.visible and not duel.prompt_panel.visible,'single confirmation starts campaign duel')
-			for tick in 5400:
-				var ai:Vector3i=duel._opponent(DT)
-				var gap:float=duel.foe.position.x-duel.hero.position.x
-				var cmd := 0
-				if duel.hero.state=='ready':
-					if duel.hero.mana>=duel.hero.ward_cost and duel.hero.ward_left<=0: cmd=3
-					elif gap<1.91: cmd=1 if duel.hero.stamina>=duel.hero.strike_cost.x else 0
-				duel.simulate(DT,1 if gap>1.68 else 0,cmd,false,ai.x,ai.y,ai.z==1)
-				if duel.finished: break
+			if duel.RIPOSTE_TELLS.has(duel.boss):
+				Driver.play(duel,1.68,false)
+				check(duel.finished and duel.hero.hp==0 and duel.foe.hp>0,'ward and quick-cut spam loses at '+id)
+				duel.restart()
+			var parries:=Driver.play(duel,1.51 if duel.RIPOSTE_TELLS.has(duel.boss) else 1.68)
+			if duel.RIPOSTE_TELLS.has(duel.boss):
+				check(duel.ripostes_cleared>=1,'a telegraphed counter was answered at '+id)
+				if duel.boss==1: check(parries>0,'the graveyard counter can be parried')
 			print('DUEL ',id,' hp ',duel.hero.hp,' : ',duel.foe.hp)
 			if not check(duel.finished and duel.hero.hp>0,'victory at '+id): break
 			for tick in 62: duel._physics_process(DT)
@@ -167,6 +192,13 @@ func run() -> void:
 			await process_frame
 			if game.mode=='duel': await process_frame
 			game.valley.set_physics_process(false)
+		elif q==18:
+			game.ui.actions[0].pressed.emit()
+			if not check(game.mode=='bell_activity','bell fitting opens in the square'): break
+			var fitting=game.ui.page.get_child(0)
+			fitting.act()
+			check(fitting.phase==0 and play.data.q==q,'loose fitting does not advance')
+			for key in [KEY_1,KEY_2,KEY_E,KEY_3,KEY_E,KEY_1,KEY_E,KEY_E]: fitting.key_action(key)
 		else:
 			game._advance((int(q==9)+style)%2)
 		if q==3:
@@ -194,6 +226,6 @@ func run() -> void:
 	invalid=play.data.duplicate(true)
 	invalid.q=999
 	check(not Journey.valid(invalid),'reject unknown task')
-	DirAccess.remove_absolute(SLOT)
+	if not chain: DirAccess.remove_absolute(SLOT)
 	print('Campaign failures: ',errors)
 	quit(errors)

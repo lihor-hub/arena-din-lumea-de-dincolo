@@ -50,6 +50,7 @@ func _initialize() -> void:
 			var a: Dictionary = Midsummer.adapt(s, vow)
 			add(a.speaker, a.words)
 	# Omen cinematic captions stay silent on purpose.
+	add('',Tale.THIRD_TOLL)
 
 	# Main tale through Threads.adapt then Midsummer.adapt, as Journey.task() does.
 	for a1 in options: for a6 in options: for a10 in options: for a15 in options:
@@ -99,6 +100,7 @@ func _initialize() -> void:
 
 	for id in Campaign.DYERS: add(Campaign.DYERS[id][0], Campaign.DYERS[id][1])
 	for id in Campaign.GREETINGS: add(GREETING_VOICES.get(id, ''), Campaign.GREETINGS[id])
+	preload('res://tests/region_voice_lines.gd').collect(add)
 
 	var file := FileAccess.open(args[0], FileAccess.WRITE)
 	if file == null:

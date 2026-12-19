@@ -76,7 +76,7 @@ static func show_map(ui, journey, valley, route: Callable, close: Callable, view
 	# number the legend from the village outward, south to north
 	if view == 1: order.sort_custom(func(a, b): return (sites[a] as Vector3).x < (sites[b] as Vector3).x)
 	else: order.sort_custom(func(a, b): return (sites[a] as Vector3).z > (sites[b] as Vector3).z)
-	var goal: String = journey.goal()
+	var goal: String = valley.goal
 	var hero_p: Vector3 = valley.hero.position
 	var heading: float = valley.hero.rotation.y
 	var state := {'sel': '', 't': 0.0}

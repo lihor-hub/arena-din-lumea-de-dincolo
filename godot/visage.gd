@@ -15,6 +15,10 @@ const SHAPES := {
 	'sheep':[1.04,1.00,1.03,1.32,1.08,.67,.07,.07],
 	'hermit':[.93,1.12,.91,1.28,1.35,1.0,-.10,.09],
 	'abbey':[.97,1.06,.94,1.01,1.04,.92,.035,.01],
+	'bells_sanziana':[1.06,.97,.88,.84,.76,.02,.15,.24],
+	'bells_fartat':[1.08,1.02,1.10,1.02,1.17,.82,.08,.20],
+	'bells_nefartat':[.93,1.09,.92,1.23,1.22,.55,-.24,-.26],
+	'bells_zmeu':[1.13,1.12,1.21,1.22,1.27,1.0,-.28,.17],
 }
 # Local cheek pigment and mottling; the shared skin palette still supplies the ground color.
 const COMPLEXION := {
@@ -54,17 +58,23 @@ var costume: Dictionary
 var parts := {}
 
 static func build(head: Node3D, role: String, look: Dictionary) -> Dictionary:
-	if not _kits.has(role):
+	# Skin, iris, and hair are vertex colors. Two appearances of the same
+	# returning character can share proportions and still need different meshes.
+	var woven: bool = look.hat in ['marama','kerchief','veil','woolhood']
+	var key := str([role,look.skin,look.hair,look.beard,look.get('iris'),look.get('lip'),
+		look.hat,look.hat_color if woven else '',look.get('braid',false)])
+	if not _kits.has(key):
 		var sculpt := new()
 		sculpt._create(role,look)
-		_kits[role] = sculpt.parts
-	var kit: Dictionary = _kits[role]
+		_kits[key] = sculpt.parts
+	var kit: Dictionary = _kits[key]
 	var face := _mesh(head,kit['head'])
 	face.name = 'SculptedHead'
 	_mesh(head,kit['hair'])
 	_mesh(head,kit['ears'])
 	_mesh(head,kit['details'])
-	_mesh(head,kit['lids'])
+	var lids_mesh := _mesh(head,kit['lids'])
+	lids_mesh.name = 'Eyelids'
 	var lids: Array[Node3D] = []
 	var pupils: Array[Node3D] = []
 	var brows: Array[MeshInstance3D] = []
@@ -93,7 +103,7 @@ static func build(head: Node3D, role: String, look: Dictionary) -> Dictionary:
 	teeth.hide()
 	var beard: MeshInstance3D = null
 	if kit.has('beard'): beard = _mesh(head,kit.beard)
-	return {'eyes':lids,'pupils':pupils,'brows':brows,'mouth':mouth,'opening':opening,
+	return {'face':face,'lids':lids_mesh,'eyes':lids,'pupils':pupils,'brows':brows,'mouth':mouth,'opening':opening,
 		'lower_lip':lower,'teeth':teeth,'beard':beard,'brow_y':(kit['brow_at_0'] as Vector3).y}
 
 func _create(role: String, look: Dictionary) -> void:
@@ -121,13 +131,13 @@ func _create(role: String, look: Dictionary) -> void:
 	var s := _surface()
 	_grid(s,64,42,func(u: float,v: float) -> Vector3:
 		return _wrap((u-.5)*TAU,lerpf(-.050,.275,v)), _skin_color)
-	parts.head = _finish(s)
+	parts.head = _finish(s,'Jaw',_jaw_delta)
 	parts.hair = _hair_mesh()
 	parts.ears = _ears()
 	parts.details = _details()
 	var lids := _surface()
 	for i in 2: _eye(i,lids)
-	parts.lids = _finish(lids)
+	parts.lids = _finish(lids,'Blink',_lid_delta)
 	_mouth()
 	var beard: String = look.beard
 	if beard != 'none': parts.beard = _beard(beard)
@@ -246,6 +256,28 @@ func _eye(i: int, lids: SurfaceTool) -> void:
 func _eye_line(k: float, side: float) -> float:
 	return k*side*(.003+tilt*.020)
 
+func _lid_delta(p: Vector3) -> Vector3:
+	var side := 1.0 if p.x >= 0.0 else -1.0
+	var k := clampf((p.x-side*eye_x)/(.0247*width),-1.0,1.0)
+	var envelope := cos(k*PI*.5)
+	if envelope < .001: return Vector3.ZERO
+	# Both lid edges meet slightly below the pupil. The outer skin stays
+	# anchored and the closing edge follows the front of the cornea.
+	var center := eye_y+_eye_line(k,side)
+	var relative := (p.y-center)/envelope
+	var upper := relative > 0.0
+	var edge := .0094 if upper else -.0067
+	var weight := 1.0-smoothstep(0.0,.011,absf(relative-edge))
+	var y := p.y+(-.0038-edge)*envelope*weight
+	var z := _front(p.x,y)+.0065*envelope
+	return Vector3(0,y-p.y,(z-p.z)*weight)
+
+func _jaw_delta(p: Vector3) -> Vector3:
+	# Condyle line runs through the two joints in front of the ears.
+	var pivot := Vector3(0,.122*length,-.024)
+	var weight := 1.0-smoothstep(-.018,.046*length,p.y)
+	return (pivot+(p-pivot).rotated(Vector3.RIGHT,.16)-p)*weight
+
 func _details() -> ArrayMesh:
 	var s := _surface()
 	for side: int in [-1,1]:
@@ -297,7 +329,7 @@ func _mouth() -> void:
 		var bow := .0018*cos((u-.30)*TAU*2.0)
 		return Vector3(x,.0025+sin(u*PI)*(v*.0055+bow)+smile*pow(x/.024,2.0),
 			_front(x,y+.005)-z+.0035*sin(u*PI)*sin(v*PI)),
-		func(_p: Vector3,v: float,_u: float) -> Color: return lip.darkened(.13*sin(v*PI)))
+		func(_p: Vector3,_u: float,v: float) -> Color: return lip.darkened(.13*sin(v*PI)))
 	parts.top_lip = _finish(upper)
 	var enamel := _surface()
 	_grid(enamel,12,3,func(u: float,v: float) -> Vector3:
@@ -413,7 +445,7 @@ func _beard(style: String) -> ArrayMesh:
 			return Vector3(x,y,_front(x,y)+.0013+.0048*sin(v*PI)*sin(u*PI)),
 			func(_p: Vector3,u: float,v: float) -> Color:
 				return hair.darkened(.15).lightened(.06*sin(u*77.0+v*8.0)),side<0)
-	return _finish(s)
+	return _finish(s,'Jaw',_jaw_delta)
 
 static func _g(x: float,y: float,ax: float,ay: float) -> float:
 	return exp(-pow(x/ax,2.0)-pow(y/ay,2.0))
@@ -454,7 +486,23 @@ static func _grid(s: SurfaceTool,n: int,m: int,position: Callable,paint: Callabl
 				s.set_color(colors[j])
 				s.add_vertex(vertices[j])
 
-static func _finish(s: SurfaceTool) -> ArrayMesh:
+static func _finish(s: SurfaceTool, target := '', delta := Callable()) -> ArrayMesh:
 	s.generate_normals()
 	s.index()
-	return s.commit()
+	if target.is_empty(): return s.commit()
+	var base := s.commit_to_arrays()
+	var vertices: PackedVector3Array = base[Mesh.ARRAY_VERTEX]
+	var displacement := PackedVector3Array()
+	displacement.resize(vertices.size())
+	for i in vertices.size(): displacement[i] = delta.call(vertices[i])
+	var normals := PackedVector3Array()
+	normals.resize(vertices.size())
+	var shape := []
+	shape.resize(Mesh.ARRAY_MAX)
+	shape[Mesh.ARRAY_VERTEX] = displacement
+	shape[Mesh.ARRAY_NORMAL] = normals
+	var mesh := ArrayMesh.new()
+	mesh.add_blend_shape(target)
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,base,[shape])
+	return mesh

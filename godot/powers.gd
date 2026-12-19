@@ -5,22 +5,22 @@ const F = preload('res://form.gd')
 
 # Boss IDs match the campaign. Timing is wind-up, contact window and recovery.
 const MOVES := [
-	{'name':'Paloș de jar', 'hint':'Fă loc avântului.', 'color':'ffad62',
+	{'name':'Paloș de jar', 'hint':'Fă un pas iute înapoi.', 'color':'ffad62',
 	  'cost':28.0, 'cooldown':6.2, 'timing':Vector3(.66,.23,.69),
 	  'cut':Fighter.COMMITTED, 'lunge':3.2, 'reach':2.65, 'damage':31, 'guard':30.0},
-	{'name':'Foamea strigoiului', 'hint':'Ține distanța de fierul coborât.', 'color':'a88cfa',
+	{'name':'Foamea strigoiului', 'hint':'Taie jos și își trage viață.', 'color':'a88cfa',
 	  'cost':30.0, 'cooldown':5.4, 'timing':Vector3(.50,.17,.58),
 	  'cut':Fighter.LOW, 'lunge':2.9, 'reach':2.37, 'damage':25, 'heal':11},
 	{'name':'Rădăcină vie', 'hint':'Întrerupe vraja sau retrage-te.', 'color':'a6eb83',
 	  'cost':36.0, 'cooldown':6.2, 'timing':Vector3(.72,.15,.65),
 	  'bolt':'root', 'reach':3.04, 'damage':24, 'height':.38, 'range':2.58, 'speed':5.8, 'length':.42, 'radius':.048},
-	{'name':'Suflu de foc', 'hint':'Ridică garda sau ieși din bătaie.', 'color':'ff784e',
+	{'name':'Suflu de foc', 'hint':'Pară focul sau retrage-te.', 'color':'ff784e',
 	  'cost':38.0, 'cooldown':6.5, 'timing':Vector3(.77,.17,.73),
 	  'bolt':'fire', 'reach':3.3, 'damage':34, 'height':1.32, 'range':3.24, 'speed':6.9, 'length':.48, 'radius':.063},
-	{'name':'Pană de vijelie', 'hint':'Se retrage înainte să arunce. Urmărește pana.', 'color':'8de9fb',
+	{'name':'Pană de vijelie', 'hint':'Se retrage. Urmărește pana.', 'color':'8de9fb',
 	  'cost':32.0, 'cooldown':5.7, 'timing':Vector3(.62,.14,.56),
 	  'bolt':'feather', 'retreat':2.3, 'reach':2.73, 'damage':26, 'height':1.49, 'range':3.42, 'speed':9.2, 'length':.45, 'radius':.037},
-	{'name':'Pecetea de aramă', 'hint':'Eschivează lovitura care îți răpește suflul.', 'color':'f3a689',
+	{'name':'Pecetea de aramă', 'hint':'Ferește-te. Îți ia și suflul.', 'color':'f3a689',
 	  'cost':43.0, 'cooldown':6.4, 'timing':Vector3(.63,.20,.64),
 	  'cut':Fighter.HIGH, 'lunge':3.4, 'reach':2.60, 'damage':39, 'guard':43.0, 'drain':18.0},
 ]

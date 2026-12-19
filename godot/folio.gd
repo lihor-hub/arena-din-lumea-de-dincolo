@@ -1,11 +1,15 @@
 extends CanvasLayer
 
 const Title = preload('res://fonts/LiberationSerif-Bold.ttf')
+const Symbols = preload('res://fonts/ArenaSymbols.ttf')
 const INK := Color('161426ed')
 const GOLD := Color('f0bd71')
 const BONE := Color('fff1d2')
 const FADED := Color('d5c6b5')
 const AQUA := Color('8fd4cc')
+signal board_intro(page: Dictionary)
+signal board_opened
+
 var page := Control.new()
 var actions: Array[Button] = []
 var compass: Polygon2D
@@ -20,6 +24,9 @@ var quarry:Label
 var tell:Label
 
 func _ready() -> void:
+	# Web exports have no system font fallback for board and HUD symbols.
+	for font: Font in [Title,ThemeDB.get_default_theme().get_font('font','Label'),ThemeDB.fallback_font]:
+		if Symbols not in font.fallbacks: font.fallbacks=font.fallbacks+[Symbols]
 	layer=4
 	add_child(page)
 	page.size=Vector2(1280,720)
@@ -195,13 +202,16 @@ func track(valley, place: String, near: String, dt:float) -> void:
 	var direction: Vector3 = valley.marker.position-valley.hero.position
 	direction.y=0
 	compass.rotation=atan2(direction.x,-direction.z)+valley.yaw
-	info.text='%s  ·  %d m'%[place,roundi(direction.length())]
+	compass.visible=not place.is_empty()
+	info.text='%s  ·  %d m'%[place,roundi(direction.length())] if compass.visible else ''
 	stamina.max_value=valley.endurance
 	stamina.value=valley.sprint
 	stamina.visible=valley.sprint<valley.endurance-.1
 	age_toast(dt)
 	if not near.is_empty():
 		hint.text='E   •   %s          %s          J   •   Jurnal          M   •   Hartă'%[near,'F   •   Fierărie' if valley.nearby=='forge' else 'I   •   Echipament']
+	elif valley.region and valley.route.is_empty():
+		hint.text='WASD · Mers    Alt · Cursor    Spațiu · Urmează drumul    I · Echipament'
 	elif not valley.route.is_empty():
 		hint.text='Pe drum   •   WASD pentru a prelua mersul          Shift   •   Aleargă          J   •   Jurnal'
 	else:

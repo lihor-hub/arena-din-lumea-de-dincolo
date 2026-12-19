@@ -322,6 +322,11 @@ func live() -> bool:
 func blocking() -> bool:
 	return state == 'guard' and not exhausted and guard_lift >= .95
 
+func cut_recovering() -> bool:
+	if state != 'swing': return false
+	var window := timing()
+	return clock > window.x+window.y
+
 func _action_end() -> float:
 	match state:
 		'swing':
