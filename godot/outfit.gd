@@ -1,6 +1,8 @@
 extends RefCounted
 
 const F = preload('res://form.gd')
+const HeadFinish = preload('res://atelier/skin/finish.gd')
+const Face = preload('res://expression.gd')
 const COATS := ['bb1934','255aa5','15664d','823783','b55f23','248389','414160']
 const COLORS := ['Rubiniu','Azur','Brad','Prună','Aramă','Peruzea','Amurg']
 const STYLES := ['Voinic','Arcaș','Descântător']
@@ -15,6 +17,12 @@ const GEAR := ['weapon','armor','charm']
 const ITEMS := ['Sabie de oțel','Pieptar ferecat','Talismanul zorilor']
 const COST := [25,25,25]
 const BRASS := 'e5a749'
+
+static func coat_choices(dyes: int) -> Array[int]:
+	var choices: Array[int] = [0,1,2,3]
+	for i in range(4,COATS.size()):
+		if dyes & (1<<(i-4)): choices.append(i)
+	return choices
 
 # Use overrides rather than editing the shared imported Blender materials.
 # The scabbard is part of the travel rig, never part of a hit sweep.
@@ -49,7 +57,6 @@ static func equip_arm(hero,data:Dictionary) -> void:
 static func dress(hero, data: Dictionary) -> void:
 	if not hero.has_meta('dressed'):
 		preload('res://rig.gd').attach(hero)
-		preload('res://expression.gd').attach(hero)
 		hero.set_meta('dressed',true)
 	var old := hero.chest.get_node_or_null('Gear') as Node3D
 	if old: old.free()
@@ -60,29 +67,33 @@ static func dress(hero, data: Dictionary) -> void:
 	hero.scarf.material_override.set_shader_parameter('cloth',color)
 	for mesh in hero.find_children('*','MeshInstance3D',true,false):
 		if not mesh.mesh is ArrayMesh: continue
+		var is_head: bool = not hero.beast and hero.head.is_ancestor_of(mesh)
 		for i in mesh.mesh.get_surface_count():
-			var mat = mesh.mesh.surface_get_material(i)
-			if not mat is StandardMaterial3D: continue
-			var c: Color = mat.albedo_color
-			if FEATURES.has(mat.resource_name):
-				var tint := mat.duplicate() as StandardMaterial3D
-				var key := 'hair' if 'hair' in mat.resource_name else 'skin'
-				tint.albedo_color=Color(FEATURES[mat.resource_name][data.get(key,0)])
-				mesh.set_surface_override_material(i,tint)
+			var mat := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+			if not mat: continue
+			var c := mat.albedo_color
+			var name := mat.resource_name
+			var finish := is_head and HeadFinish.FINISHES.has(name)
+			var override: StandardMaterial3D
+			if FEATURES.has(name):
+				override = mat.duplicate()
+				var key := 'hair' if 'hair' in name else 'skin'
+				override.albedo_color = Color(FEATURES[name][data.get(key,0)])
 			elif mesh.name == 'Sword':
-				var steel: bool = c.b>c.r and c.b>.39
-				if steel:
-					var polish := mat.duplicate() as StandardMaterial3D
+				if c.b>c.r and c.b>.39:
+					override = mat.duplicate()
 					if data.weapon:
-						polish.albedo_color = Color('8be1ee') if c.b>.75 else Color('305574')
-						polish.emission_enabled = true
-						polish.emission = Color('254355')
-					mesh.set_surface_override_material(i,polish)
+						override.albedo_color = Color('8be1ee') if c.b>.75 else Color('305574')
+						override.emission_enabled = true
+						override.emission = Color('254355')
 			elif c.r>.35 and c.g<.25 and c.b<.32 and c.r>c.g*3.1:
-				var dye := mat.duplicate() as StandardMaterial3D
-				dye.albedo_color = color * (c.r/.74)
-				dye.albedo_color.a = 1
-				mesh.set_surface_override_material(i,dye)
+				override = mat.duplicate()
+				override.albedo_color = color * (c.r/.74)
+				override.albedo_color.a = 1
+			if finish:
+				if not override: override = mat.duplicate()
+				HeadFinish.apply(override,name)
+			if override: mesh.set_surface_override_material(i,override)
 	var pommel := hero.sword.get_node_or_null('Sunsteel') as Node3D
 	if not pommel:
 		pommel=Node3D.new()
@@ -120,3 +131,20 @@ static func dress(hero, data: Dictionary) -> void:
 			var a := i*TAU/7
 			F.round_part(gear,Vector3(.248*cos(a),.475,.248*sin(a)),Vector3.ONE*.061,'81eade',true)
 	preload('res://rig.gd').dress(hero,data)
+	if not hero.beast:
+		hero.scarf.visible=data.get('mantle_visible',true)!=false
+		var expression := Face.customize(hero,data)
+		if expression: _dye_groom(expression.face)
+
+static func _dye_groom(face: MeshInstance3D) -> void:
+	var groom := face.get_node_or_null('TomaGroom')
+	if not groom: return
+	var dyes := {}
+	for i in face.mesh.get_surface_count():
+		var name := face.mesh.surface_get_material(i).resource_name
+		if FEATURES.has(name): dyes[name]=face.get_surface_override_material(i)
+	for part: MeshInstance3D in groom.find_children('*','MeshInstance3D',true,false):
+		for i in part.mesh.get_surface_count():
+			# Blender numbers the copied materials on alternate groom meshes.
+			var name := part.mesh.surface_get_material(i).resource_name.get_slice('.',0)
+			if dyes.has(name): part.set_surface_override_material(i,dyes[name])

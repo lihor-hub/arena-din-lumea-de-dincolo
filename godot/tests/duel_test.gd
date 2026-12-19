@@ -326,7 +326,7 @@ func test_bow() -> void:
 		mount({'style':style})
 		setup(3.2)
 		press(KEY_U)
-		check(duel.queued==0 and duel.arrow==null and not duel.guide.text.contains('U  Trage'),'bow input and hint are exclusive to Arcaș')
+		check(duel.queued==0 and duel.arrow==null and not duel.guide.text.contains('U · Arc'),'bow input and hint are exclusive to Arcaș')
 
 	mount({'style':1})
 	setup(3.2)
@@ -334,7 +334,7 @@ func test_bow() -> void:
 	press(KEY_U)
 	duel._physics_process(DT)
 	ticks(40)
-	check(duel.guide.text.contains('U  Trage') and duel.hero.bow.visible and duel.hero.bow.nocked.visible,'U raises the bow and shows a drawn arrow')
+	check(duel.guide.text.contains('U · Arc') and duel.hero.bow.visible and duel.hero.bow.nocked.visible,'U raises the bow and shows a drawn arrow')
 	check(is_equal_approx(duel.hero.stamina,duel.hero.max_stamina-Fighter.BOW_COST),'draw spends stamina up front')
 	check(not duel.arrow.visible and duel.foe.hp==duel.foe.max_hp,'draw never deals damage')
 	ticks(14)

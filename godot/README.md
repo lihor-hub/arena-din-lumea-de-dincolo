@@ -1,6 +1,8 @@
 # Arena din Lumea de Dincolo — Jurământul celor Trei Clopote
 
-Ediția 3D, pentru un jucător, cu tastatură și mouse. Începi în sat în ajunul Sânzienelor. În prologul jucabil „Noaptea de Sânziene”, alegi soarta unei cununi, iar la miezul nopții afli de ce s-a oprit hora. Dimineața, Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 29 de locuri pe hartă, trei case de cercetat și șase dueluri. Pe urmele omului cu glugă cenușie vei trece pe la moară, izvor, troiță și turn. Cele patru fire adaugă 20 de pași poveștii: ghicitori, lucrări la clopot, moară și focurile de pace, probe de memorie și hotărâri care se adaugă celor trei din povestea de bază.
+**Epic Desktop — surse pentru evaluare internă, nu versiune stabilă.** Această ramură nu distribuie executabile. Verificarea pachetelor nu confirmă jocul pe Windows sau pe un Mac fizic.
+
+Ediția 3D, pentru un jucător, cu tastatură, mouse sau trackpad. Poți juca și numai din tastatură. Începi în sat în ajunul Sânzienelor. În prologul jucabil „Noaptea de Sânziene”, alegi soarta unei cununi, iar la miezul nopții afli de ce s-a oprit hora. Dimineața, Luca, ucenicul fierarului, lipsește. De la judele Toader pornește un drum în patru capitole, cu 29 de locuri pe hartă, trei case de cercetat și șase dueluri. Pe urmele omului cu glugă cenușie vei trece pe la moară, izvor, troiță și turn. Cele patru fire adaugă 20 de pași poveștii: ghicitori, lucrări la clopot, moară și focurile de pace, probe de memorie și hotărâri care se adaugă celor trei din povestea de bază.
 
 ## A treia bătaie — Târgul cu ziduri
 
@@ -50,10 +52,10 @@ După prolog, poți lupta direct în codru, fără trecere în arena de duel. L�
 | --- | --- |
 | X | Scoate arma. După luptă sau după ce ai scăpat de urmăritori, pune-o în teacă. |
 | R | Îndreaptă camera spre fiara apropiată. Mișcarea mouse-ului îți redă controlul. |
-| WASD / săgeți · Shift + direcție | Mers / eschivă. |
+| WASD / săgeți · Spațiu | Mers / eschivă. Dacă ții o direcție, te ferești într-acolo. Poți folosi și Shift cu o direcție. |
 | J / K · U / O | Lovitură scurtă / grea · tăietură de sus / de jos. |
 | L / I | Ține garda / ridică scutul magic. |
-| Mouse cu privire directă | Stânga: atac scurt. Mijloc: greu. Dreapta: gardă. |
+| Mouse | Clicul principal taie. Clicul secundar ținut ridică garda. K dă lovitura grea și fără mouse. |
 | Esc | Întrerupe temporar lupta sau renunță la vânătoare. |
 
 După ce îl aduci pe Mihai acasă, **B** te duce la Petru pentru încă 11 pași de poveste. Ce a făcut vânătorul și de ce? Urmărește semnele de la stejar și fântână. Dacă ai învins o fiară mai devreme, cercetează locul indicat cu **E** după ce ai pus arma în teacă. Cele două hotărâri duc la patru epiloguri. În jurnal, **B** arată ambele povești.
@@ -83,9 +85,9 @@ La mănăstire alegi ce faci cu bronzul găsit în fag. Una dintre căi te duce 
 
 ## Glasurile personajelor
 
-Replicile sunt rostite în română, cu narator pentru descrierile de locuri. Glasurile acoperă și Târgul, Câmpia, Munții, Tărâmul și întoarcerea în sat, inclusiv martorii, reacțiile și introducerile planșelor. Muzica fiecărui ținut scade în timpul replicii, iar gura personajului urmărește intensitatea înregistrării, nu fonemele individuale. Subtitrarea rămâne până alegi să continui, chiar dacă vocea a terminat. **R** repetă pagina curentă. **F2** oprește tot sunetul și păstrează reglajul; dacă îl repornești în dialog, replica se reia de la început. Indiciile mecanice, butoanele, jurnalul și subtitrările vedeniei nu au glas.
+Replicile sunt rostite în română, cu narator pentru descrierile de locuri. Glasurile acoperă și Târgul, Câmpia, Munții, Tărâmul și întoarcerea în sat, inclusiv martorii, reacțiile și introducerile planșelor. Când ești aproape de un personaj, **H** deschide vorbele aparte disponibile. Muzica fiecărui ținut scade în timpul replicii, iar gura personajului urmărește intensitatea înregistrării. Subtitrarea rămâne până alegi să continui, chiar dacă vocea a terminat. **R** repetă pagina curentă. **F2** sau butonul **Sunet** din popas schimbă sunetul și păstrează reglajul. Dacă îl repornești în dialog, replica se reia de la început.
 
-Vocile sunt sintetice, nu interpretări ale unor actori. Le-am diferențiat prin înălțime, rezonanță, ritm și intonație, folosind un singur model românesc. Jocul include înregistrările în `sounds/ro*.bank`; nu descarcă un model și nu trimite textul unui serviciu extern.
+Vocile sunt sintetice, nu interpretări ale unor actori. Le-am diferențiat prin înălțime, rezonanță, ritm și intonație, folosind un singur model românesc. Jocul include înregistrările în `sounds/ro*.bank`; nu descarcă un model și nu trimite textul unui serviciu extern. [Fișa Piper Mihai](https://huggingface.co/rhasspy/piper-voices/raw/main/ro/ro_RO/mihai/medium/MODEL_CARD) indică date CC0. Sursele jocului nu includ modelul, mostrele sau setul de antrenare.
 
 ## Pornire
 
@@ -98,13 +100,13 @@ Nu ai nevoie de Blender, extensii sau conexiune la internet ca să joci ediția 
 
 ## Primii pași
 
-Alege numele, meșteșugul, culoarea straielor, părul și tenul. Numai meșteșugul influențează lupta. Cu **Chip** și **Ținută** schimbi distanța camerei fără să modifici eroul. Pornește spre horă și caut-o pe Mărioara în piață. Poți apăsa **Spațiu** pentru a merge pe jos spre rombul auriu și **E** pentru a vorbi. La miezul nopții apasă **E** în piață ca să asculți clopotele. Scena de șapte secunde are subtitrări; **Esc** o sare fără să anuleze alegerea cununii. Dacă închizi jocul în timpul scenei, o poți relua din piață. Înainte de a ajunge la pod, ajut-o pe Safta să repornească moara. După duelul de pe pod, eliberează-l pe Luca înainte de a te întoarce la fierărie.
+Alege numele și meșteșugul, apoi potrivește chipul, părul, barba și straiele. Numai meșteșugul influențează lupta. Cu **Chip** și **Ținută** schimbi încadrarea. Mai târziu, **I → Garderobă** schimbă aspectul eroului și păstrează progresul. Începe cu **Enter** sau **Mergi la hora de Sânziene**. Poți apăsa **Spațiu** pentru a merge pe jos spre rombul auriu și **E** pentru a vorbi cu Mărioara. La miezul nopții apasă **E** în piață ca să asculți clopotele. Scena de șapte secunde are subtitrări. **Esc** o sare și păstrează alegerea cununii. Dacă închizi jocul în timpul scenei, o poți relua din piață. Înainte de a ajunge la pod, ajut-o pe Safta să repornească moara. După duelul de pe pod, eliberează-l pe Luca înainte de a te întoarce la fierărie.
 
 | În vale | Acțiune |
 | --- | --- |
 | WASD / săgeți | Mergi în raport cu direcția camerei. |
 | Shift | Aleargă cât te ține suflul. |
-| Mouse / rotiță | Mișcă mouse-ul fără buton pentru a privi în jur. Rotița schimbă distanța. La alegerea eroului și la echipare, trage cu mouse-ul. |
+| Mouse / derulare / + și − | Mișcă mouse-ul fără buton pentru a privi în jur. Derularea verticală sau tastele de zoom schimbă distanța. În atelierul de aspect, trage pentru rotire sau folosește butoanele din previzualizare. |
 | Alt / Esc | Ține Alt pentru cursor liber. În browser, un clic pe peisaj poate fi necesar pentru a recăpăta controlul. La pauză poți regla sensibilitatea, inversa axa verticală sau reveni la rotirea prin tragere. |
 | Ctrl / clic stânga | Mergi încet / interacționează cu ce ai în apropiere. |
 | Q / C · PgUp / PgDn | Rotește camera în jurul eroului / schimbă înclinarea. |
@@ -117,7 +119,7 @@ Alege numele, meșteșugul, culoarea straielor, părul și tenul. Numai meșteș
 | I / F | Echipament și straie / cumpărături lângă fierărie. |
 | T | Intră la jude, la fierărie sau la conac. Tot cu T ieși din casă. |
 | 1–3 în casă | Mergi la un obiect. Apasă E sau fă clic pe butonul de jos pentru a-l cerceta. |
-| Esc / F2 | Pauză sau înapoi / oprește sau pornește sunetul. |
+| Esc / F2 | Pauză sau înapoi / oprește sau pornește sunetul. În casă, T rămâne comanda de ieșire. |
 
 **Răbojul rindeluit** este o poveste opțională, disponibilă și în salvările vechi. Conacul pretinde doisprezece saci de grâu, dar satul numără opt. Poți cerceta cele trei case în orice ordine. În jurnal (J), în dreapta, găsești indiciile strânse. Întoarce-te la masa judelui pentru a-l întreba pe Grigore. Dacă închizi jocul în casă, la reluare vei fi afară, cu indiciile păstrate.
 
@@ -131,7 +133,7 @@ Fiecare victorie aduce 25 de galbeni, cât costă un obiect. Sabia mărește dau
 
 Pornești de la 140 viață și 138 suflu înainte de bonusuri. Adversarii au între 92 și 196 viață și își anunță puterile: paloș de jar, atacul Strigoiului care îi redă viața, rădăcini, pene, foc și pecetea care îți ia suflul. Urmărește arma sau proiectilul: te poți feri ori poți para. Când Strigoiul, Balaurul sau Zmeul cel Bătrân își proptesc lama, nu tăia în ea: lovitura lor străpunge scutul magic. Prinde lama în gardă sau ieși din bătaie, apoi răspunde. Și câteva străji din alte ținuturi vestesc astfel de lovituri.
 
-Clic stânga înlocuiește J, clic mijloc K, iar clic dreapta ținut apăsat L. **Q** costă 35 mană și se reîncarcă în 10 secunde. Voinicul are 4 secunde să lovească pentru încă 16 puncte de pagubă. Arcașul poate trage imediat și are 5 secunde să lanseze o săgeată cu încă 19 puncte de pagubă. Descântătorul își reface până la 30 viață.
+Clicul principal și J dau tăietura scurtă, iar clicul secundar ținut și L ridică garda. K dă lovitura grea. Aceleași comenzi merg în luptele regionale. Acolo urmărește răgazurile pentru acțiunea de la instalație cu E. **Q** costă 35 mană și se reîncarcă în 10 secunde. Voinicul are 4 secunde să lovească pentru încă 16 puncte de pagubă. Arcașul poate trage imediat și are 5 secunde să lanseze o săgeată cu încă 19 puncte de pagubă. Descântătorul își reface până la 30 viață.
 
 Camera se mută în lateral pentru a lăsa la vedere brațele, pașii și lamele. Ambii luptători acționează în același timp. Resursele se refac la începutul fiecărui duel.
 
@@ -142,7 +144,7 @@ Camera se mută în lateral pentru a lăsa la vedere brațele, pașii și lamele
 | J / K | Tăietură rapidă / lovitură grea, cu revenire mai lungă. |
 | W + J | Tăietură de sus. Mai lentă și mai puternică, cere mai mult suflu la parare. |
 | S + J | Tăietură de jos. Ajunge mai puțin departe, dar poate trece pe sub gardă. |
-| Ține A ori D și apasă Shift | Pas iute, cu direcție fixă. Costă 22 de puncte de suflu. Loviturile te pot opri. |
+| Spațiu sau Shift + direcție | Pas iute, cu direcție fixă. Spațiu fără direcție te retrage. Costă 22 de puncte de suflu. Loviturile te pot opri. |
 | L ținută apăsată | Ridică sabia în gardă. O lovitură îți poate frânge garda dacă rămâi fără suflu. |
 | I | Cheltuiește mană pentru un scut magic care absoarbe 80% dintr-o lovitură. |
 | U, numai pentru Arcaș | Întinde arcul și trage o săgeată. Costă 26 de puncte de suflu. |
@@ -157,6 +159,8 @@ Salvările vechi păstrează obiectivul curent și nu trec din nou prin prolog. 
 
 În meniul principal alegi unul dintre trei locuri de salvare: `user://juramant.json` (inclusiv aventura veche), `user://juramant-2.json` și `user://juramant-3.json`. Alegerea, sunetul și reglajele camerei se păstrează în `user://controls.cfg`. Progresul, cumpărăturile, alegerile, înfățișarea și poziția se păstrează local. Se salvează la pașii poveștii, în timpul mersului și la pauză. Un duel întrerupt se reia de la provocare. Jocul cere confirmare înainte de a înlocui aventura cu una nouă. În browser, păstrează aceeași adresă și același profil; navigarea privată sau ștergerea datelor site-ului poate pierde progresul.
 
+Salvările de dinaintea garderobei folosesc opțiunile implicite pentru noile trăsături. Salvează din garderobă pentru a le păstra în locul curent.
+
 ## Construcție și verificare
 
 Candidatul parcurge campania de la Sânziene la jurământ și permite întoarcerea după final. Un traseu automat de la un erou nou a trecut pe Linux și pe Chromium cu accelerare grafică, pe exporturi de lansare. Pentru Windows s-au verificat exportul și resursele, nu jocul pe Windows. Ținta de **6–10 ore** pentru primul parcurs nu e confirmată: nu avem sesiuni oarbe cronometrate. Vezi [starea de producție](PRODUCTION.md) și [protocolul de măsurare](PACING.md).
@@ -165,6 +169,11 @@ Din dosarul `godot/`, cu Godot 4.5.1 în `PATH`:
 
 ```sh
 godot --headless --editor --import
+godot --headless -s tests/campaign_input_test.gd
+godot --headless -s tests/controls_test.gd
+godot --headless -s tests/customization_test.gd
+godot --headless -s tests/contact_test.gd
+godot --headless -s tests/steel_test.gd
 godot --headless -s tests/duel_test.gd
 godot --headless -s tests/test_dress.gd
 godot --headless -s folk/test_folk.gd
@@ -203,6 +212,8 @@ done
 ```
 
 Testul de campanie merge pe traseele reale, încearcă răspunsuri greșite și corecte, luptă contra adversarilor, cumpără echipament și recitește o salvare de test. Nu folosește salvarea jucătorului. Pentru a testa doar arena, rulează scena `duel.tscn`.
+
+Verificarea camerei folosește un export Chromium privat și gesturi pan sintetice într-o fereastră Godot pe Linux. Pentru compatibilitatea cu tastatura și trackpadul Apple și pentru comenzile de verificare, consultă [ghidul Mac](MAC_INPUT.md). Măsurătorile de performanță și limitele lor sunt în [PERFORMANCE.md](PERFORMANCE.md).
 
 Cu șabloanele oficiale 4.5.1 instalate:
 

@@ -20,6 +20,11 @@ const STEP_COST := 22.0
 const STEP_TRAVEL := .25
 const STEP_RECOVERY := .18
 const STEP_SPEED := 5.1
+const STEP_DISTANCE := STEP_SPEED*.155
+const STRIDE_LENGTH := .76
+const LEG_LINK := .455
+const ARM_LINK := .392
+const TRAIL_TIME := .058
 const DRAW_TIME := .44
 const BOW_RECOVERY := .30
 const BOW_COOLDOWN := 1.60
@@ -77,8 +82,15 @@ var speed := 0.0
 var guard_lift := 0.0
 var fall := 0.0
 var interrupted_grip := Vector3.ZERO
-var interrupted_angle := 0.0
+var interrupted_turn := Vector3.ZERO
+var interrupted_offhand := Vector3.ZERO
+var interrupted_hip := Vector3.ZERO
 var interrupted_lean := 0.0
+var weapon_follow := 1.0
+var support_grip := Vector3.ZERO
+var steel_interval := Vector2(-1,-1)
+var steel_guard_from := INF
+var foot_lift: Array[float] = [0.0,0.0]
 var block_kick := 0.0
 var facing := 1.0
 var fabric: String
@@ -89,6 +101,7 @@ var root_edge := Marker3D.new()
 var point := Marker3D.new()
 var streak := ImmediateMesh.new()
 var trace: Array[Vector3] = []
+var trail_times: Array[float] = []
 var ward_glow: MeshInstance3D
 var scarf := MeshInstance3D.new()
 var breath := 0.0
@@ -171,8 +184,10 @@ func reset(at_x: float) -> void:
 	guard_lift = 0.0
 	block_kick = 0.0
 	fall = 0.0
-	trace.clear()
-	streak.clear_surfaces()
+	steel_interval = Vector2(-1,-1)
+	steel_guard_from = INF
+	foot_lift = [0.0,0.0]
+	clear_trail()
 	pose(0.0)
 	remember()
 
@@ -240,9 +255,12 @@ func remember() -> void:
 	last_hurt = hurt.duplicate()
 
 func begin(next: String) -> void:
-	interrupted_grip = sword.position
-	interrupted_angle = rad_to_deg(sword.rotation.z)+90
+	interrupted_grip = arms[2].position
+	interrupted_offhand = arms[5].position
+	interrupted_turn = sword.rotation
+	interrupted_hip = chest.position
 	interrupted_lean = -chest.rotation.z
+	steel_interval = Vector2(-1,-1)
 	state = next
 	clock = 0
 
@@ -345,8 +363,16 @@ func can_act(dt: float) -> bool:
 
 func update(dt: float, move: float, command: int, defending: bool) -> void:
 	remember()
+	steel_interval = Vector2(-1,-1)
+	steel_guard_from = INF
+	var before := clock
+	var was_cut := state == 'swing' and not spent and not (attack == POWER and power.has('bolt'))
 	clock += dt
 	if clock >= _action_end(): begin('ready')
+	elif was_cut and dt > 0.0:
+		var window := timing()
+		if before <= window.x+window.y and clock >= window.x:
+			steel_interval = Vector2(clampf((window.x-before)/dt,0.0,1.0),clampf((window.x+window.y-before)/dt,0.0,1.0))
 	power_cooldown = maxf(0.0,power_cooldown-dt)
 	bow_cooldown = maxf(0.0,bow_cooldown-dt)
 	ward_left = maxf(0.0,ward_left-dt)
@@ -381,12 +407,19 @@ func update(dt: float, move: float, command: int, defending: bool) -> void:
 					spend_stamina(BOW_COST)
 					bow_cooldown = DRAW_TIME+BOW_COOLDOWN
 					begin('draw')
+	var previous_guard := guard_lift
 	guard_lift = move_toward(guard_lift,1.0 if state == 'guard' else 0.0,dt*9)
+	if blocking():
+		steel_guard_from = 0.0 if previous_guard >= .95 else (.95-previous_guard)/maxf(dt*9,.00001)
 	var goal := move*walk_speed*(.72 if exhausted else 1.0)
 	if state == 'guard': goal *= .47
 	elif state == 'step':
-		var ramp := smoothstep(0.0,.07,clock)*(1.0-smoothstep(.14,STEP_TRAVEL,clock))
-		goal = STEP_SPEED*step_direction*ramp
+		# Average velocity of the authored distance curve; recovery has zero drift.
+		var from := smoothstep(0.0,STEP_TRAVEL,clock-dt)
+		var to := smoothstep(0.0,STEP_TRAVEL,clock)
+		speed = STEP_DISTANCE*step_direction*(to-from)/maxf(dt,.00001)
+		position.x = clampf(position.x+speed*dt,-ARENA_EDGE,ARENA_EDGE)
+		return
 	elif state == 'swing' and attack == POWER:
 		var t := timing()
 		var surge := smoothstep(t.x-.07,t.x+.07,clock)*(1.0-smoothstep(t.x+.11,t.x+t.y+.13,clock))
@@ -395,7 +428,8 @@ func update(dt: float, move: float, command: int, defending: bool) -> void:
 	elif state == 'swing' and spent and clock > _action_end()-.15:
 		goal *= .40
 	elif state != 'ready': goal = 0.0
-	speed = move_toward(speed,goal,dt*(68.0 if state == 'step' else 21.0))
+	# 3D encounter wrappers consume speed*dt, as does the arena.
+	speed = move_toward(speed,goal,21.0*dt)
 	position.x = clampf(position.x+speed*dt,-ARENA_EDGE,ARENA_EDGE)
 
 func pose(dt: float) -> void:
@@ -403,12 +437,14 @@ func pose(dt: float) -> void:
 	var hand := Vector3(.50,1.15,.145)
 	var angle := 57.0
 	var dip := 0.0
-	var stride := 0.0
+	var shift := 0.0
+	var twist := 0.0
+	var offhand := Vector3.ZERO
 	breath += dt
 	var aiming := state == 'draw'
 	var pull := smoothstep(.08,DRAW_TIME,clock) if aiming else 0.0
 	if aiming and clock >= DRAW_TIME:
-		pull = 1.0-smoothstep(DRAW_TIME,DRAW_TIME+.14,clock)
+		pull = 1.0-smoothstep(DRAW_TIME,DRAW_TIME+.055,clock)
 	var swing := state == 'swing'
 	var cut: int = power.get('cut',HIGH) if attack == POWER else attack
 	var heavy := cut == COMMITTED
@@ -423,52 +459,78 @@ func pose(dt: float) -> void:
 		lean += .23*reach_power-.11*gather
 	elif swing:
 		var wind := smoothstep(0.0,t.x*wind_raise,clock)
-		var slash := smoothstep(t.x,t.x+t.y,clock)
-		var reset := smoothstep(t.x+t.y+.08,t.x+t.y+t.z,clock)
-		var load := Vector3(.04,1.93,.145) if heavy else Vector3(.34,1.44,.145)
-		var reach := Vector3(.95,1.34,.145) if heavy else Vector3(.846,1.24,.145)
+		var phase := (clock-t.x)/maxf(t.y,.001)
+		var drive := smoothstep(-.02,.68,phase)
+		var sweep := smoothstep(.015*weapon_follow,.80+.08*weapon_follow,phase)
+		var elapsed := clock-t.x-t.y
+		var follow := smoothstep(0.0,t.z*.22,elapsed)
+		var gather := smoothstep(t.z*.10,t.z,elapsed)
+		var load := Vector3(.10,1.89,.16) if heavy else Vector3(.32,1.43,.17)
+		var reach := Vector3(.98,1.34,.145) if heavy else Vector3(.92,1.24,.145)
 		var load_angle := 137.0 if heavy else 91.0
-		var end_angle := -49.0 if heavy else -17.0
-		var crouch := (.12 if heavy else .06)*slash
-		var brace := -.24*wind
+		var end_angle := -39.0 if heavy else -14.0
+		var brace := -.21
+		var crouch := .07+.05*drive if heavy else .024+.044*drive
 		if cut == HIGH:
-			load = Vector3(.16,1.80,.145)
-			reach = Vector3(.81,1.57,.145)
-			load_angle = 152.0
-			end_angle = -6.0
-			brace = -.30*wind
-			crouch = .045*slash
+			load = Vector3(.16,1.79,.15)
+			reach = Vector3(.798,1.55,.145)
+			load_angle = 149.0
+			end_angle = -9.0
+			brace = -.25
+			crouch = .035+.035*drive
 		elif cut == LOW:
-			load = Vector3(.25,1.08,.145)
-			reach = Vector3(.52,.75,.145)
-			load_angle = -78.0
-			end_angle = -7.0
-			brace = .13*wind
-			crouch = .18*wind+.045*slash
-		hand = hand.lerp(load,wind).lerp(reach,slash).lerp(hand,reset)
-		angle = lerpf(lerpf(lerpf(angle,load_angle,wind),end_angle,slash),angle,reset)
-		lean += (brace+(.60 if heavy else .45)*slash)*(1-reset)
-		dip = crouch*(1-reset)
-		stride = (.15 if heavy else .07)*slash*(1-reset)
+			load = Vector3(.25,1.01,.19)
+			reach = Vector3(.53,.77,.145)
+			load_angle = maxf(-57.0,rad_to_deg(asin((.08-load.y)/maxf(1.0,point.position.y))))
+			end_angle = -3.0
+			brace = .10
+			crouch = .18+.041*drive
+		# Hips lead the hands; the edge follows, carries through, and folds back to guard.
+		shift = lerpf(-.136 if heavy else -.09,.194 if heavy else .125,drive)*wind*(1.0-gather)
+		dip = crouch*wind*(1.0-gather)
+		lean += (brace*wind+(.61 if heavy else .50)*drive)*(1.0-gather)
+		# Hafted heads need a closer hand path: their contact starts well past the grip.
+		if root_edge.position.y > .4:
+			reach.x -= (.96-point.position.y)*1.18
+		var tuck := reach.lerp(Vector3(.46,1.14,.20),follow*.41)
+		hand = hand.lerp(load,wind).lerp(tuck,drive).lerp(hand,gather)
+		angle = lerpf(lerpf(lerpf(angle,load_angle,wind),end_angle,sweep)-follow*8.0*weapon_follow,angle,gather)
+		twist = (.17*wind-.17*drive)*(1.0-gather)
+		var entry := smoothstep(0.0,minf(.085,t.x*.65),clock)
+		hand = interrupted_grip.lerp(hand,entry)
+		angle = lerpf(rad_to_deg(interrupted_turn.z)+90,angle,entry)
 	elif state == 'step':
-		var push := smoothstep(0.0,.09,clock)*(1.0-smoothstep(.20,STEP_TRAVEL+STEP_RECOVERY,clock))
-		lean += .26*step_direction*facing*push
-		dip = .14*push
-		stride = .13*step_direction*facing*push
-		hand += Vector3(-.14,-.12,0)*push
+		var push := smoothstep(0.0,.085,clock)*(1.0-smoothstep(.17,.30,clock))
+		var absorb := smoothstep(.16,STEP_TRAVEL,clock)*(1.0-smoothstep(STEP_TRAVEL,STEP_TRAVEL+STEP_RECOVERY,clock))
+		lean += step_direction*facing*(.25*push-.13*absorb)
+		dip = .10*push+.075*absorb
+		shift = step_direction*facing*(.10*push-.055*absorb)
+		hand += Vector3(-.115,-.11,0)*(push+.38*absorb)
+		var entry := smoothstep(0.0,.085,clock)
+		hand = interrupted_grip.lerp(hand,entry)
+		angle = lerpf(rad_to_deg(interrupted_turn.z)+90,angle,entry)
 	elif state in ['stun','parried','broken']:
-		var recoil_time := STUN_TIME if state == 'stun' else (PARRY_TIME if state == 'parried' else BREAK_TIME)
-		var recoil := sin(PI*minf(clock/recoil_time,1))
-		lean -= .57*recoil
-		angle += 82*recoil
-		hand += Vector3(-.32,.42,0)*recoil
+		var recoil_time := _action_end()
+		var recoil := smoothstep(0.0,.086,clock)*(1.0-smoothstep(.096,recoil_time,clock))
+		var parried := state == 'parried'
+		shift -= (.12 if parried else .16)*recoil
+		dip += (.07 if parried else .11)*recoil
+		lean -= (.39 if parried else .51)*recoil
+		angle += (74.0 if parried else 36.0)*recoil
+		hand += (Vector3(-.21,.38,0) if parried else Vector3(-.24,.13,.06))*recoil
+		twist += .26*recoil
 	elif aiming:
-		lean = .04-.11*pull
-		hand = Bow.GRIP+Bow.REST.lerp(Bow.FULL_DRAW,pull)
-		hand.z += .06
+		var raise := smoothstep(0.0,.16,clock)
+		var lower := smoothstep(DRAW_TIME+.13,DRAW_TIME+BOW_RECOVERY,clock)
+		bow.position = interrupted_offhand.lerp(Bow.GRIP,raise).lerp(Vector3(.34,1.19,-.12),lower)
+		offhand = bow.position
+		shift = .144*raise*(1.0-lower)
+		lean = .06-.072*pull
+		var nock := bow.position+Bow.nock_at(pull)
 		if clock >= DRAW_TIME:
-			var release := smoothstep(DRAW_TIME,DRAW_TIME+.12,clock)
-			hand = Bow.GRIP+Bow.FULL_DRAW+Vector3(-.14*release,.07*release,.06)
+			var release := smoothstep(DRAW_TIME,DRAW_TIME+.09,clock)
+			nock = bow.position+Bow.FULL_DRAW+Vector3(-.125,.079,.03)*release
+		hand = interrupted_grip.lerp(nock,smoothstep(0.0,.115,clock)).lerp(hand,lower)
 	elif state == 'cast':
 		var raise := sin(PI*clampf(clock/CAST_TIME,0.0,1.0))
 		angle += 43*raise
@@ -484,71 +546,107 @@ func pose(dt: float) -> void:
 		hand = hand.lerp(Vector3(.38,1.53,.145),salute)
 		angle = lerpf(angle,78,salute)
 		lean -= .19*salute
-	hand = hand.lerp(Vector3(.57,1.055,.145),guard_lift)
-	angle = lerpf(angle,77,guard_lift)
-	lean -= .115*guard_lift
-	dip += .098*guard_lift
-	stride += .084*guard_lift
+	var guarded := guard_lift if state == 'guard' or state == 'ready' else 0.0
+	hand = hand.lerp(Vector3(.57,1.055,.145),guarded)
+	angle = lerpf(angle,77,guarded)
+	lean -= .096*guarded
+	dip += .073*guarded
+	shift -= .048*guarded
 	var displacement := position.x-previous_x
 	previous_x = position.x
-	var motion := clampf(absf(displacement)/maxf(dt*.85,.001),0,1)
-	travel += displacement*facing
-	var bob := .013*sin(breath*3.3)+.033*motion*absf(sin(travel*TAU/.98))
-	if state in ['stun','parried','broken','won','dead']:
-		var transition := smoothstep(.018,.138,clock)
-		hand = interrupted_grip.lerp(hand,transition)
-		angle = lerpf(interrupted_angle,angle,transition)
-		lean = lerpf(interrupted_lean,lean,transition)
+	var ground_speed := absf(displacement)/maxf(dt,.001)
+	travel = fposmod(travel+displacement*facing,STRIDE_LENGTH)
+	var bob := .008*sin(breath*3.3)+.022*smoothstep(.0,1.4,ground_speed)*cos(travel*TAU*2.0/STRIDE_LENGTH)
+	var kick := block_kick*block_kick
 	block_kick = maxf(0,block_kick-dt*5)
-	lean -= .125*block_kick
-	hand.x -= .09*block_kick
-	angle += 11*block_kick
-	var hip := Vector3(0,.92+bob-dip,0)
+	lean -= .16*kick
+	dip += .039*kick
+	shift -= .074*kick
+	hand.x -= .105*kick
+	angle += 12*kick
+	var hip := Vector3(shift,.895+bob-dip,0)
+	var recoil_blend := 1.0
+	if state == 'step':
+		var entry := smoothstep(0.0,.085,clock)
+		lean = lerpf(interrupted_lean,lean,entry)
+		hip = interrupted_hip.lerp(hip,entry)
+	if state in ['stun','parried','broken','won','dead']:
+		recoil_blend = smoothstep(0.0,.111,clock)
+		hand = interrupted_grip.lerp(hand,recoil_blend)
+		angle = lerpf(rad_to_deg(interrupted_turn.z)+90,angle,recoil_blend)
+		twist = lerpf(interrupted_turn.x,twist,recoil_blend)
+		lean = lerpf(interrupted_lean,lean,recoil_blend)
+		hip = interrupted_hip.lerp(hip,recoil_blend)
+	var ankles: Array[Vector3] = []
+	var pitches: Array[float] = []
+	for i in 2:
+		var side := 1-i*2
+		var phase := fposmod(travel/STRIDE_LENGTH+.25+i*.5,1.0)
+		var air := clampf(phase*2.0-1.0,0.0,1.0)
+		# During stance dx/dtravel is exactly -1, even during braking or reversal.
+		var offset := (.25-phase+smoothstep(0.0,1.0,air))*STRIDE_LENGTH
+		var lift := .144*sin(PI*air)*smoothstep(0.0,1.55,ground_speed)
+		if air <= 0.0:
+			foot_lift[i] = 0.0
+		else:
+			foot_lift[i] = move_toward(foot_lift[i],lift,dt*3.8)
+		var ankle := Vector3(side*.253+offset,.109+foot_lift[i],side*.114)
+		var span_x := ankle.x-hip.x-side*.083
+		hip.y = minf(hip.y,ankle.y+sqrt(maxf(.04,(2.0*LEG_LINK-.007)**2-span_x*span_x)))
+		ankles.append(ankle)
+		pitches.append(-foot_lift[i]*cos(air*PI)*3.1)
 	chest.position = hip
-	chest.rotation.z = -lean
+	chest.rotation = Vector3(twist*.47,-twist*.42,-lean)
 	head.rotation.z = lean*.68
 	breeze = lerpf(breeze,clampf(speed*facing*.43 + lean,-.37,1),minf(1,dt*6))
 	scarf.rotation.z = lean*.68
 	scarf.material_override.set_shader_parameter('breeze',breeze)
-	var shoulder := chest.transform * Vector3(.023,.488,.128)
+	var shoulders := [chest.transform*Vector3(.023,.488,.128),chest.transform*Vector3(-.07,.464,-.14)]
 	var neck := chest.transform * Vector3(.045,.60,0)
 	var skull := chest.transform * head.position
 	hurt = [to_global(hip),to_global(neck),to_global(neck),to_global(skull+Vector3.UP*.06)]
+	var wield := Basis.from_euler(Vector3(twist,0,deg_to_rad(angle-90.0)))
+	var braced := not support_grip.is_zero_approx() and not aiming and not casting_power and state != 'dead'
+	var support := wield*support_grip
+	var limit := ARM_LINK*2.0-.005
+	var shoulder: Vector3 = shoulders[0]
+	var other: Vector3 = shoulders[1]
+	hand = shoulder+(hand-shoulder).limit_length(limit)
+	if braced:
+		# Find one hilt within reach of both shoulders, not two drifting hand targets.
+		var second := other-support
+		for i in 3:
+			hand = second+(hand-second).limit_length(limit)
+			hand = shoulder+(hand-shoulder).limit_length(limit)
+		offhand = hand+support
+	elif not aiming:
+		var free := hip+Vector3(.30-shift*1.35,.353-.16*fall,-.22)
+		offhand = free.lerp(hand+Vector3(-.15,-.15,-.22),guarded)
+		if casting_power:
+			var level := clampf(float(power.height),.66,1.55)
+			offhand = offhand.lerp(Vector3(.65,level,.10),reach_power)
+		offhand = interrupted_offhand.lerp(offhand,recoil_blend)
+		offhand = other+(offhand-other).limit_length(limit)
 	for i in 2:
 		var j := i*3
 		var s := 1-i*2
-		var step := fposmod(travel/.98+i*.5,1.0)
-		var slide := (.25-step if step<.5 else step-.75)*.98*motion
-		var lift := maxf(0,-sin(step*TAU))*.135*motion
-		var ankle := Vector3(s*.32+slide+stride*(1-i),.109+lift,s*.114)
+		var ankle := ankles[i]
 		var thigh := hip+Vector3(s*.083,0,s*.105)
-		var span := thigh-ankle
-		var bend_length := sqrt(maxf(.009,.451*.451-span.length_squared()*.25))
-		var knee := thigh.lerp(ankle,.5)+Vector3(span.y,-span.x,0).normalized()*bend_length
+		var knee := F.hinge(thigh,ankle,LEG_LINK,Vector3(1,0,s*.19))
 		F.bone(legs[j],knee,thigh)
 		F.bone(legs[j+1],ankle,knee)
 		legs[j+2].position = ankle+Vector3(.054,-.034,0)
-		legs[j+2].rotation.z = lift*cos(step*TAU)*2.1
+		legs[j+2].rotation.z = pitches[i]
 		shadows[i].position = Vector3(ankle.x+.065,.004,ankle.z)
-		shadows[i].scale = Vector3.ONE*(1-lift*2)
+		shadows[i].scale = Vector3.ONE*(1-foot_lift[i]*2)
 		hurt.append_array([to_global(thigh),to_global(knee)])
-		var origin := shoulder if not i else chest.transform*Vector3(-.07,.464,-.14)
-		var palm := hand
-		if i:
-			palm = (hip+Vector3(.31,.353,-.17)).lerp(hand+Vector3(-.095,-.074,-.105),guard_lift)
-			if swing: palm.x -= stride*4.9
-			palm.y -= .16*fall
-			if aiming: palm = Bow.GRIP
-			if casting_power:
-				var level := clampf(float(power.height),.66,1.55)
-				palm = palm.lerp(Vector3(.65,level,.10),reach_power)
-		var delta := palm-origin
-		var bend := sqrt(maxf(.012,.153-delta.length_squared()*.25))
-		var elbow := origin.lerp(palm,.5)+Vector3(delta.y,-delta.x,0).normalized()*bend
-		if i: elbow = origin.lerp(palm,.5)+Vector3(-.15,-bend,-.055)
+		var origin: Vector3 = shoulders[i]
+		var palm := offhand if i else hand
+		var elbow := F.hinge(origin,palm,ARM_LINK,Vector3(.06 if i else .14,-1,-.55 if i else .40))
 		F.bone(arms[j],elbow,origin)
 		F.bone(arms[j+1],palm,elbow)
 		arms[j+2].position = palm
+		arms[j+2].basis = (Basis.IDENTITY if aiming or (i and not braced) else wield).scaled(Vector3(.169,.173,.155))
 		if not i:
 			hurt.append_array([to_global(origin),to_global(elbow),to_global(elbow),to_global(palm)])
 	# Order: torso, head, front thigh, sword arm, forearm, back thigh, two shins.
@@ -556,7 +654,7 @@ func pose(dt: float) -> void:
 		var shin := legs[i*3+1]
 		hurt.append_array([shin.to_global(Vector3.UP*.5),shin.to_global(Vector3.DOWN*.5)])
 	sword.position = Vector3(-.28,.97,-.20) if aiming else hand
-	sword.rotation.z = deg_to_rad(138 if aiming else angle-90)
+	sword.basis = Basis(Vector3.BACK,deg_to_rad(138)) if aiming else wield
 	if power_glow:
 		power_glow.visible = state == 'swing' and attack == POWER and clock < t.x+t.y
 		if power_glow.visible:
@@ -570,20 +668,32 @@ func pose(dt: float) -> void:
 	ward_glow.rotation.z = .12*sin(breath*6.0)
 	_trail()
 
-# Keep the last 58 ms of the live tip, not a pre-drawn attack arc.
+func clear_trail() -> void:
+	trace.clear()
+	trail_times.clear()
+	streak.clear_surfaces()
+
+# Keep 58 ms of the actual live edge, including the fractional oldest sample.
 func _trail() -> void:
 	if not live() and trace.is_empty(): return
 	streak.clear_surfaces()
-	if live(): trace.append(edge[1])
-	if trace.size()>7 or not live(): trace.pop_front()
+	if live() and (trail_times.is_empty() or breath > trail_times[-1]):
+		trace.append(edge[1])
+		trail_times.append(breath)
+	var start := breath-TRAIL_TIME
+	while not trail_times.is_empty() and (trail_times[-1] < start or (trail_times.size()>1 and trail_times[1] < start)):
+		trace.pop_front()
+		trail_times.pop_front()
 	if trace.size()<2: return
 	streak.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var tint := Color(power.color if attack == POWER else ('ffd093' if beast else 'ccfaff'))
 	for i in trace.size():
-		var strength := float(i)/7
+		var strength := clampf((trail_times[i]-start)/TRAIL_TIME,0.0,1.0)
 		var tip := to_local(trace[i])
+		if i == 0 and trail_times[0] < start:
+			tip = tip.lerp(to_local(trace[1]),inverse_lerp(trail_times[0],trail_times[1],start))
 		streak.surface_set_color(Color(tint,strength*.54))
 		streak.surface_add_vertex(tip)
 		streak.surface_set_color(Color(tint,0))
-		streak.surface_add_vertex(tip.lerp(sword.position,.33*strength))
+		streak.surface_add_vertex(tip.lerp(sword.position,.33))
 	streak.surface_end()

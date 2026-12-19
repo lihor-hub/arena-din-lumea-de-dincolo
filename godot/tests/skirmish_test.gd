@@ -67,7 +67,7 @@ func run() -> void:
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_J
 	key.pressed = true
-	check(not hunt.handle_input(key),'paused hunt leaves combat input to the menu')
+	check(not hunt.handle_combat_event(key),'paused hunt leaves combat input to the menu')
 	hunt.simulate(.1,Vector3.RIGHT,Fighter.QUICK)
 	check(world.hero.global_position == start and hero.state == 'ready','pause freezes movement and swing')
 	hunt.set_paused(false)

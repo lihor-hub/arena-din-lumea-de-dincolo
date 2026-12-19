@@ -11,19 +11,64 @@ func check(ok:bool,label:String) -> void:
 func _initialize() -> void:
 	call_deferred('run')
 
+func check_bank(voice:AudioStreamPlayer,path:String) -> void:
+	var lines:Variant=JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not lines is Array or lines.is_empty():
+		check(false,'expected a non-empty voice_lines.gd manifest')
+		return
+	var seen:={}
+	var bad_envelope:=RegEx.create_from_string('[^0-9]')
+	for pair in lines:
+		var words:String=pair[1]
+		var key:=words.sha256_text()
+		if seen.has(key): continue # Several speaker labels can share the same clip.
+		seen[key]=true
+		voice.prepare(words,null,true)
+		check(not voice.playing and voice.stream!=null and voice.stream.get_length()>0
+			and not voice.envelope.is_empty() and bad_envelope.search(voice.envelope)==null
+			and absf(voice.stream.get_length()-voice.envelope.length()/25.0)<.06,
+			'missing or invalid muted clip or envelope: '+words)
+	check(voice.index.size()==seen.size(),'bank and unique subtitle count')
+	print('Unique subtitles checked: ',seen.size())
+
+func check_personal(game:Game) -> void:
+	var voice:=game.voice
+	var personal:=game.PersonalEncounters
+	var mihai:=personal.scene('mihai','',game.valley.legend.mihai)
+	game._toggle_sound()
+	game._personal_scene(mihai)
+	var intro:=voice.stream
+	check(game.muted and intro!=null and not voice.playing and is_instance_valid(game.replay_button)
+		and game.replay_button.disabled,'muted Mihai intro loads but cannot play')
+	game._toggle_sound()
+	check(not game.muted and voice.playing,'unmute starts Mihai’s intro')
+	game._choose_personal(mihai,1)
+	var response:=voice.stream
+	check(personal.answer(game.story.data,'mihai')==1 and response!=null and response!=intro
+		and voice.playing,'saved answer replaces intro with Mihai’s own response')
+	game._toggle_sound()
+	game._repeat()
+	check(not voice.playing and response==voice.stream,'muting the response blocks replay')
+	game._toggle_sound()
+	voice.silence()
+	game._repeat()
+	check(voice.playing and voice.stream==response,'replay restarts the same response')
+	game._close_personal()
+	check(not voice.playing and voice.stream==null,'leaving clears the response')
+	game._personal_scene(personal.scene('petru_taietor'))
+	check(voice.playing and voice.stream!=null and voice.actor==null,'Petru, tăietorul speaks at his station')
+	game._close_personal()
+	check(not voice.playing,'leaving the station stops narration')
+
 func run() -> void:
 	var game:=Game.new()
 	game.slot='user://test-voice.json'
+	DirAccess.remove_absolute(game.slot)
 	root.add_child(game)
 	var voice:=game.voice
 	if game.muted: game._toggle_sound()
 	var args:=OS.get_cmdline_user_args()
-	if not args.is_empty():
-		var lines:Array=JSON.parse_string(FileAccess.get_file_as_string(args[0]))
-		check(voice.index.size()==lines.size(),'bank and subtitle count')
-		for pair in lines:
-			voice.prepare(pair[1],null,true)
-			check(voice.stream!=null and voice.stream.get_length()>0 and absf(voice.stream.get_length()-voice.envelope.length()/25.0)<.06,'missing clip or envelope: '+pair[1])
+	if not args.is_empty(): check_bank(voice,args[0])
 	game._create()
 	game._begin()
 	var world:=game.valley
@@ -83,6 +128,7 @@ func run() -> void:
 	check(prefs.load(game.PREFS)==OK and prefs.get_value('audio','muted') and game.region_score.is_muted(),'mute is global and persisted')
 	game._toggle_sound()
 	check(not voice.playing and not game.region_score.is_muted(),'unmute on the road does not replay a stale line')
+	check_personal(game)
 	await create_timer(.3).timeout
 	game.queue_free()
 	await process_frame

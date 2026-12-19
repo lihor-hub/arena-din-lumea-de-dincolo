@@ -1,13 +1,17 @@
 extends RefCounted
 
 const F = preload('res://form.gd')
+const Wardrobe = preload('res://atelier/costume/wardrobe.gd')
+const Children = preload('res://atelier/costume/children.gd')
+const MIHAI := Children.MIHAI
 
-# Clothing is baked into one colored surface per existing joint. Only the original
-# joints move. Hats, facial rig, tool pivots and their descendants remain untouched.
-static func fit(person: Node3D) -> void:
+# Garment meshes mount on the original joints. The wrists still carry the
+# articulated hands and the legacy prop hierarchy.
+static func fit(person: Node3D, requested_child: StringName = &"") -> void:
 	if person.has_node('TailoredClothes'): return
 	var look: Dictionary = person.get('look')
 	var role: String = person.get('id')
+	var child := Children.variant(role,requested_child)
 	var torso: Node3D = person.get('torso')
 	var hips: Node3D = person.get('hips')
 	var arms: Array = person.get('arms')
@@ -23,19 +27,33 @@ static func fit(person: Node3D) -> void:
 	var bulk: float = look.get('bulk',1.0)
 	var height := .42 if kid else .60
 	var width := .36*bulk
+	var clothes := Children.palette(child,role,look) if child else look
+	var child_piece := 'Mihai' if child == MIHAI else 'Marioara'
 	_hide_meshes(torso)
 	_hide_meshes(hips)
-	_fit_torso(torso,look,role,height,width)
+	if child:
+		Wardrobe.mount(torso,child_piece+'Blouse',clothes,Vector3.ONE)
+		Children.mount_hem(hips,legs,clothes,child)
+	elif Wardrobe.TORSOS.has(role):
+		Wardrobe.mount(torso,Wardrobe.TORSOS[role],look,Vector3(bulk,height/.60,bulk))
+	else:
+		_fit_torso(torso,look,role,height,width)
 
 	if skirt:
 		for drape in hips.get_children():
 			if drape != torso and drape not in legs and not drape is MeshInstance3D:
 				if drape is Node3D: drape.hide()
-		_fit_skirt(hips,look,role,bulk)
+		if role in ['ilinca','hamlet']:
+			var piece := 'IlincaSkirt' if role == 'ilinca' else 'VillageSkirt'
+			Wardrobe.mount(hips,piece,look,Vector3(bulk,1.0,1.0))
+		else:
+			_fit_skirt(hips,look,role,bulk)
 	if tail:
 		_hide_meshes(tail)
 		_fit_cloak(tail,look,width)
 
+	var sleeve := child_piece if child else Wardrobe.sleeves(role,look)
+	var weave := clampf(bulk,.84,1.19)*(.84 if kid else 1.0)
 	for i in 2:
 		var side := 2*i-1
 		_hide_meshes(legs[i])
@@ -47,12 +65,27 @@ static func fit(person: Node3D) -> void:
 		if knee: _hide_meshes(knee)
 		_hide_meshes(ankle)
 		if wrist: _hide_meshes(wrist)
-		_fit_leg(legs[i],look,role,side,bulk,kid,hips.position.y,knee,ankle)
+		_fit_leg(legs[i],clothes,role,side,bulk,kid,hips.position.y,knee,ankle,child)
 		var sole_width := (.79*.8) if kid else lerpf(.90,1.09,clampf(bulk-.60,0,1))*.95
 		soles[i*2].position.z = .066*(.8 if kid else .95)-.13*sole_width
 		soles[i*2+1].position.z = .066*(.8 if kid else .95)+.13*sole_width
-		_fit_arm(arms[i],elbows[i],look,role,side,bulk,kid,wrist)
-		_bridge(torso,arms[i],elbows[i],look,role,side,bulk,kid)
+		if child:
+			var shoulder: Vector3 = arms[i].position
+			# Separate widths follow the 8y/9y cage landmark comparison.
+			shoulder.x = side*(.132 if child == MIHAI else .124)
+			shoulder.y -= .004
+			arms[i].position = shoulder
+			var shoulder_rest: Array = person.get('shoulder_rest')
+			shoulder_rest[i] = shoulder
+			Wardrobe.mount(arms[i],sleeve+'Upper',clothes,Vector3.ONE)
+			Wardrobe.mount(elbows[i],sleeve+'Lower',clothes,Vector3.ONE)
+			var crease := F.round_part(elbows[i],Vector3.ZERO,Vector3(.080,.085,.081),clothes.shirt)
+			crease.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			Wardrobe.mount(arms[i],sleeve+'Upper',look,Vector3(weave,.22/.30 if kid else 1.0,weave))
+			Wardrobe.mount(elbows[i],sleeve+'Lower',look,Vector3(weave,.20/.28 if kid else 1.0,weave))
+			_bridge(torso,arms[i],elbows[i],look,sleeve,side,weave,kid)
+		_fit_hand(elbows[i],look,side,bulk,kid,wrist,child != &"")
 
 	var motion := ClothMotion.new()
 	motion.name = 'TailoredClothes'
@@ -61,14 +94,12 @@ static func fit(person: Node3D) -> void:
 
 # Shoulder caps sit on the torso over the sleeve seam (the deltoid mass), and a small
 # sleeve cap fills the elbow crease, so bending arms no longer open gaps.
-static func _bridge(torso: Node3D, arm: Node3D, elbow: Node3D, look: Dictionary, role: String, side: int, bulk: float, kid: bool) -> void:
-	var weave := clampf(bulk,.84,1.19)*(.84 if kid else 1.0)
-	var fabric: String = look.vest if role in ['bailey','fort','watch','costea'] else look.shirt
-	if role in ['hermit','abbey']: fabric = look.vest
-	var cap := F.round_part(torso,arm.position+Vector3(-side*.012,.006,0),Vector3(.155,.12,.165)*weave,fabric)
+static func _bridge(torso: Node3D, arm: Node3D, elbow: Node3D, look: Dictionary, sleeve: String, side: int, weave: float, kid: bool) -> void:
+	var fabric: String = look.vest if sleeve in ['Guard','Coat','Habit'] else look.shirt
+	var cap := F.round_part(torso,arm.position+Vector3(-side*.028,.000,-.002),Vector3(.142,.117,.148)*weave,fabric)
 	cap.name = 'ShoulderCap'
 	cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var crease := F.round_part(elbow,Vector3(0,.004,-.004),Vector3(.128,.11,.132)*weave,look.shirt if not role in ['hermit','abbey'] else look.vest)
+	var crease := F.round_part(elbow,Vector3(0,.004,.001),Vector3(.119,.096 if kid else .115,.119)*weave,fabric)
 	crease.name = 'ElbowCap'
 	crease.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -264,7 +295,7 @@ static func _fit_skirt(joint: Node3D, look: Dictionary, role: String, bulk: floa
 		if role=='abbey':
 			cloth.band(hem,-.792,-.778,Vector2(0,TAU),Color('71566b'),.083,.006,24)
 			for i in 18: cloth.diamond(hem,TAU*i/18.0,-.754,.080,.011,Color('65516b'),.083,.006)
-		cloth.mount(joint,'HabitSkirt')
+		cloth.mount(joint,'HabitSkirt','wool')
 		return
 	var wool := Color(look.get('skirt_color',look.shirt))
 	var apron_color := Color(look.apron)
@@ -315,13 +346,13 @@ static func _fit_cloak(joint: Node3D, look: Dictionary, width: float) -> void:
 	]
 	cloth.loft(profile,dye,12,.12,Vector2(PI*.55,PI*1.45))
 	cloth.band(profile,-1.022,-1.002,Vector2(PI*.55,PI*1.45),trim,.12,.005,12)
-	cloth.mount(joint,'DrapedMantle')
+	cloth.mount(joint,'DrapedMantle','wool')
 
 static func _fit_leg(joint: Node3D, look: Dictionary, role: String, side: int, bulk: float,
-		kid: bool, stance: float, knee: Node3D, ankle: Node3D) -> void:
+		kid: bool, stance: float, knee: Node3D, ankle: Node3D, child: StringName) -> void:
 	var length := stance-.009
 	var trousers := Color(look.legs)
-	var leather := Color('3f3334' if role in ['watch','fort','bailey','forge'] else '60422e')
+	var leather: String = look.get('shoe','3f3334' if role in ['watch','fort','bailey','forge'] else '60422e')
 	var wear := .79 if kid else lerpf(.90,1.09,clampf(bulk-.60,0,1))
 	var sole := .8 if kid else .95
 	var k := -knee.position.y if knee else length*.5
@@ -342,40 +373,36 @@ static func _fit_leg(joint: Node3D, look: Dictionary, role: String, side: int, b
 	for rows in [thigh,shin]:
 		for i in rows.size():
 			var ring: Vector4 = rows[i]
-			ring.y *= wear
+			var fullness := 1.09 if child == MIHAI else 1.0
+			ring.y *= wear*fullness
 			ring.z *= wear
 			rows[i] = ring
 	var upper := Patch.new()
 	upper.loft(thigh,trousers,10,.045)
-	upper.mount(joint,'Thigh')
+	upper.mount(joint,'Thigh','wool')
 	var cloth := Patch.new()
 	cloth.loft(shin,trousers,10,.045)
 	var bottom := -length
-	var shoe := [
-		Vector4(bottom,.067*wear,.13*wear*sole,.066*sole),
-		Vector4(bottom+.022,.071*wear,.139*wear*sole,.066*sole),
-		Vector4(bottom+.055,.069*wear,.13*wear*sole,.062*sole),
-		Vector4(bottom+.091,.055*wear,.083*wear,.026),
-		Vector4(bottom+.118,.050*wear,.060*wear,.005),
-	]
-	var boot := Patch.new()
-	boot.loft(shoe,leather,10,.0)
-	boot.band(shoe,bottom+.014,bottom+.026,Vector2(0,TAU),leather.darkened(.41),.0,.003,10)
-	boot.mount(ankle,'Opinca')
-	(ankle.get_node('Opinca') as Node3D).position.y = length-.082
-	if role in ['watch','fort','bailey','forge','costea']:
+	var boot := role in ['watch','fort','bailey','forge','costea']
+	var shoe_name := 'MihaiBoot' if child == MIHAI else ('Boot' if boot else 'Opinca')
+	var shoe_mesh := shoe_name+'Left' if child and side == -1 else shoe_name
+	var shoe := Wardrobe.mount(ankle,shoe_mesh,
+		{'shoe': leather, 'legs': look.legs},Vector3(wear if child else wear*side,1.0,wear*sole))
+	shoe.name = shoe_name
+	shoe.position.z = .066*sole
+	if boot:
 		var cuff := [
 			Vector4(bottom+.084,.052,.059,.006),Vector4(bottom+.145,.055,.058,.000),
 			Vector4(bottom+.256,.061,.069,.004),Vector4(bottom+.289,.067,.070,.009),
 			Vector4(bottom+.303,.064,.067,.009),
 		]
-		cloth.loft(cuff,leather,10,.039)
-		cloth.band(cuff,bottom+.283,bottom+.295,Vector2(0,TAU),leather.lightened(.32),.039,.004,10)
-	else:
-		for i in 3:
+		cloth.loft(cuff,Color(leather),10,.039)
+		cloth.band(cuff,bottom+.283,bottom+.295,Vector2(0,TAU),Color(leather).lightened(.32),.039,.004,10)
+	elif child != MIHAI:
+		for i in (2 if child else 3):
 			var y := bottom+.12+i*length*.075
 			var slant := side*float(i%2*2-1)
-			cloth.seam(shin,Vector2(-.87,y+.019*slant),Vector2(.87,y-.019*slant),.035,leather,.045,.004)
+			cloth.seam(shin,Vector2(-.87,y+.019*slant),Vector2(.87,y-.019*slant),.035,Color(leather),.045,.004)
 	var host: Node3D = knee if knee else joint
 	cloth.mount(host,'WoolAndLeather')
 	if knee:
@@ -385,57 +412,21 @@ static func _fit_leg(joint: Node3D, look: Dictionary, role: String, side: int, b
 		cap.name = 'KneeCap'
 		cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-static func _fit_arm(arm: Node3D, elbow: Node3D, look: Dictionary, role: String, side: int, bulk: float, kid: bool, wrist_joint: Node3D = null) -> void:
-	var upper := .22 if kid else .30
+static func _fit_hand(elbow: Node3D, look: Dictionary, side: int, bulk: float, kid: bool, wrist_joint: Node3D, child_fit: bool) -> void:
 	var lower := .20 if kid else .28
 	var weave := clampf(bulk,.84,1.19)*(.84 if kid else 1.0)
-	var linen := Color(look.shirt)
-	var cuff := Color(look.stitch)
-	var trim := Color(look.trim)
-	var thread := Color(look.stitch2)
 	var skin := Color(look.skin)
+	# Shape the hand around the existing wrist and tool grip.
 	var cloth := Patch.new()
-	var top := [
-		Vector4(-upper-.052,.061*weave,.061*weave,-.005),
-		Vector4(-upper-.018,.065*weave,.067*weave,-.001),
-		Vector4(-upper*.74,.070*weave,.073*weave,-.004),
-		Vector4(-upper*.53,.072*weave,.075*weave,-.009),
-		Vector4(-upper*.35,.078*weave,.083*weave,-.006),
-		Vector4(-upper*.13,.081*weave,.087*weave,-.004),
-		Vector4(.033,.063*weave,.071*weave,-.006),
-		Vector4(.052,.026*weave,.042*weave,-.009),
-	]
-	cloth.loft(top,linen,10,.052)
-	var shoulder := Color(look.vest) if role in ['bailey','fort','watch','costea'] else cuff
-	cloth.band(top,-upper*.28,-upper*.113,Vector2(0,TAU),shoulder,.052,.004,10)
-	for i in 8:
-		cloth.diamond(top,TAU*i/8.0,-upper*.193,.13,.011,trim,.052,.006)
-	cloth.band(top,-upper*.50,-upper*.46,Vector2(0,TAU),thread,.052,.003,10)
-	cloth.mount(arm,'CurvedSleeve')
-
-	cloth = Patch.new()
-	var fore := [
-		Vector4(-lower-.022,.033*weave,.034*weave,0),
-		Vector4(-lower-.005,.048*weave,.048*weave,.001),
-		Vector4(-lower*.85,.053*weave,.054*weave,.001),
-		Vector4(-lower*.66,.057*weave,.059*weave,-.002),
-		Vector4(-lower*.45,.072*weave,.075*weave,-.005),
-		Vector4(-lower*.20,.067*weave,.070*weave,-.007),
-		Vector4(.015,.065*weave,.069*weave,0),
-		Vector4(.042,.046*weave,.048*weave,0),
-	]
-	cloth.loft(fore,linen,10,.056)
-	cloth.band(fore,-lower*.990,-lower*.848,Vector2(0,TAU),cuff,.056,.005,10)
-	cloth.band(fore,-lower*.932,-lower*.907,Vector2(0,TAU),trim,.056,.007,10)
-	cloth.mount(elbow,'Cuff')
-	# Hand on its own wrist joint, sized to about a tenth of body height (Vitruvian canon):
-	# a broad palm, knuckle line, four tapering fingers with a relaxed curl and an opposed thumb.
-	cloth = Patch.new()
 	var grip: bool = side==1 and look.prop!='none'
 	var z := .012 if grip else -.002
 	var wrist := -lower
 	# ANSUR II hand length is 10.3-11.9% of stature
 	var span := weave*1.16 if kid else clampf(weave,.9,1.0)*1.38
+	# Keep the shuttle's two-hand contact geometry on the Tărâm actor.
+	var relaxed_child: bool = child_fit and look.prop == 'none'
+	if relaxed_child:
+		span *= .94
 	var hand := [
 		Vector4(wrist-.088*span,.030*span,.019*span,z+.003),
 		Vector4(wrist-.070*span,.040*span,.023*span,z),
@@ -453,6 +444,8 @@ static func _fit_arm(arm: Node3D, elbow: Node3D, look: Dictionary, role: String,
 		var length := [.050,.058,.054,.043][i] as float
 		var tip_y := knuckle-length*span*(.65 if grip else .87)
 		var curl := (.027+i*.004 if grip else .009+i*.004)*span
+		if relaxed_child:
+			curl += .004*span
 		var width := (1.0-.075*i)*span
 		var finger := [
 			Vector4(tip_y,.0035*width,.004*width,z+curl),
@@ -525,7 +518,7 @@ class ClothMotion extends Node:
 
 
 class Patch:
-	static var _cloth_material: StandardMaterial3D
+	static var _cloth_materials: Dictionary = {}
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -535,14 +528,19 @@ class Patch:
 		return smoothstep(h*.69,h*.991,y)
 
 
-	static func _material() -> StandardMaterial3D:
-		if _cloth_material == null:
-			_cloth_material = StandardMaterial3D.new()
-			_cloth_material.vertex_color_use_as_albedo = true
-			_cloth_material.vertex_color_is_srgb = true
-			_cloth_material.roughness = .91
-			_cloth_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		return _cloth_material
+	static func _material(kind: String) -> StandardMaterial3D:
+		if not _cloth_materials.has(kind):
+			var paint := StandardMaterial3D.new()
+			paint.vertex_color_use_as_albedo = true
+			paint.vertex_color_is_srgb = true
+			paint.roughness = .91
+			paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+			if not kind.is_empty():
+				paint.uv1_triplanar = true
+				paint.uv1_scale = Vector3.ONE*4.0
+				Wardrobe.finish(paint,kind)
+			_cloth_materials[kind] = paint
+		return _cloth_materials[kind]
 
 	func _vertex(p: Vector3, n: Vector3, tint: Color) -> int:
 		var id := vertices.size()
@@ -636,7 +634,7 @@ class Patch:
 			_vertex(center+Vector3(corner.x*extent.x,corner.y*extent.y,0),Vector3.BACK,dye)
 		index.append_array([p,p+3,p+1,p+1,p+3,p+2])
 
-	func mount(parent: Node3D, label: String) -> void:
+	func mount(parent: Node3D, label: String, kind := '') -> void:
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -648,5 +646,5 @@ class Patch:
 		var part := MeshInstance3D.new()
 		part.name = label
 		part.mesh = mesh
-		part.material_override = _material()
+		part.material_override = _material(kind)
 		parent.add_child(part)

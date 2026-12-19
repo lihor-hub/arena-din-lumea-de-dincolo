@@ -299,7 +299,13 @@ func run():
 		if not await interact(id): return finish()
 	if not walk_to('market'): return finish()
 	push(KEY_E)
-	if not check(game.valley.nearby=='court.entry','arrive at court.entry'): return finish()
+	check(game.mode=='bell_loading','portal locks input while staging the floor')
+	push(KEY_ESCAPE)
+	push(KEY_E)
+	for frame in 300:
+		if game.mode!='bell_loading': break
+		await process_frame
+	if not check(game.mode=='walk' and game.valley.nearby=='court.entry','arrive at court.entry'): return finish()
 	check(not Bells.available(game.story.data,'court.mircea'),'Mircea waits until the town has been heard')
 	check(game.valley.region.people.has('Banul Stroe') and game.valley.region.people.has('Vochița') and game.valley.region.people.has('Nae, temnicerul'),'all required court residents are mounted')
 	push(KEY_M)
@@ -364,10 +370,10 @@ func run():
 		check(saved.data[key]==legacy[key],'prior campaign value retained: '+key)
 	if chain: return finish()
 	if sealed:
-		if not travel('court.entry','market') or not travel('well','copper.well'): return finish()
+		if not await travel('court.entry','market') or not await travel('well','copper.well'): return finish()
 	else:
-		if not travel('court.copper','copper.entry'): return finish()
-		if not travel('copper.entry','court.copper') or not travel('court.copper','copper.entry'): return finish()
+		if not await travel('court.copper','copper.entry'): return finish()
+		if not await travel('copper.entry','court.copper') or not await travel('court.copper','copper.entry'): return finish()
 	if not await interact('copper.names'): return finish()
 	check(Bells.task(game.story.data).title==Bells.event('copper.ilinca').title,'Copper picks up the tracker after the trial')
 	return finish()
@@ -375,6 +381,9 @@ func run():
 func travel(site: String, landing: String) -> bool:
 	if not walk_to(site): return false
 	push(KEY_E)
+	for frame in 300:
+		if game.mode!='bell_loading': break
+		await process_frame
 	return check(game.mode=='walk' and game.valley.nearby==landing,'travel to '+landing)
 
 func finish() -> bool:

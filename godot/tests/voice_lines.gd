@@ -1,5 +1,6 @@
 extends SceneTree
 ## Lists every spoken [speaker, words] pair the campaign can display, all adapted variants included.
+## Keep speaker aliases here so the bank builder can verify that shared subtitles use the same voice.
 ## Usage: godot --headless --path godot --script tests/voice_lines.gd -- /path/out.json
 ## Empty speaker = narration (unpersoned places, observations). Omen captions are left out.
 
@@ -101,6 +102,8 @@ func _initialize() -> void:
 	for id in Campaign.DYERS: add(Campaign.DYERS[id][0], Campaign.DYERS[id][1])
 	for id in Campaign.GREETINGS: add(GREETING_VOICES.get(id, ''), Campaign.GREETINGS[id])
 	preload('res://tests/region_voice_lines.gd').collect(add)
+	# Includes both decisions and the cross-character follow-ups.
+	Campaign.PersonalEncounters.collect_voice_lines(add)
 
 	var file := FileAccess.open(args[0], FileAccess.WRITE)
 	if file == null:

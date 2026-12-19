@@ -48,6 +48,7 @@ const PROFILES := {
 			'vest':'676047','shirt':'d6bc96','stitch':'4e6673','trim':'c6a066','prop':'tally'},
 		'face':Vector3(1.02,.92,.89), 'beat':[7.0,5.2,1.04], 'mood':.36, 'yaw':.39},
 	'Banul Stroe': {
+		"sculpt":"court_stroe",
 		'base':'fort', 'look':{'height':1.87,'bulk':1.13,'skin':'aa775a','hair':'4c3933','iris':'776842',
 			'beard':'mustache','hat':'strajer','hat_color':'5d4034','shirt':'beac92','vest':'5d4540',
 			'cloak':'4e292d','trim':'d5a467','prop':'seal'},
@@ -58,14 +59,17 @@ const PROFILES := {
 			'shirt':'c4b8a5','stitch':'92573b','prop':'dressings','stoop':.13},
 		'face':Vector3(.89,1.01,1.05), 'beat':[12.3,1.7,1.71], 'mood':-.31, 'yaw':-.24},
 	'Nae, temnicerul': {
+		"sculpt":"court_nae",
 		'base':'watch', 'look':{'height':1.72,'bulk':1.22,'skin':'b68460','hair':'403028','iris':'534735',
 			'beard':'mustache','hat':'none','shirt':'aa9979','vest':'5a4b41','trim':'6d6551','prop':'keys'},
 		'face':Vector3(1.13,.91,1.08), 'beat':[7.4,1.4,1.31], 'mood':-.15, 'yaw':.27},
 	'Iovan': {
+		"sculpt":"court_iovan",
 		'base':'watch', 'look':{'height':1.89,'bulk':1.10,'hat':'none','shirt':'80614b','vest':'634936',
 			'cloak':'342532','trim':'ad8055','prop':'tally','stoop':.09},
 		'face':Vector3(.92,1.11,1.06), 'beat':[15.0,6.1,1.45], 'mood':0.0, 'yaw':.42},
 	'Femeia cu fusul': {
+		"sculpt":"court_spinner",
 		'base':'hamlet', 'look':{'height':1.72,'bulk':.94,'skin':'d2a27d','hair':'47362c','iris':'495d51',
 			'hat':'kerchief','hat_color':'7c626d','vest':'66626b','apron':'6a6875','skirt_color':'5f555b',
 			'shirt':'bdb2a4','trim':'9d9281','stitch':'817485','prop':'spindle','stoop':.08},

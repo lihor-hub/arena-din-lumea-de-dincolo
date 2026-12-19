@@ -57,7 +57,7 @@ func dress(person_key: String, costume: Dictionary, state: Dictionary) -> void:
 	torso.add_child(head)
 	head.position.y = .62
 	head.scale = profile.face
-	_head(false,role)
+	_head(false,profile.get("sculpt",role))
 	_arms(bulk,false)
 	_prop()
 	var shade := _part(body,'disc',Vector3(0,.012,0),Vector3(.62*bulk,.01,.5),'000000',true)

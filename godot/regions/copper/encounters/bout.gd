@@ -5,6 +5,7 @@ signal finished(outcome: String, coins: int)
 signal cue(event: String)
 
 const Fighter = preload('res://fighter.gd')
+const CombatInput = preload('res://controls/combat_input.gd')
 const Duel = preload('res://duel.gd')
 const Bow = preload('res://bow.gd')
 const Smith = preload('res://smith.gd')
@@ -61,9 +62,8 @@ var arrow_left := 0.
 var arrow_damage := 0
 var notice := ''
 var notice_time := 0.
-var queued := 0
-var queue_time := 0.
-var mouse_guard := false
+var controls := CombatInput.new()
+var interaction_held := false
 var sent := false
 
 func configure(kind: String, data: Dictionary) -> void:
@@ -75,6 +75,10 @@ func configure(kind: String, data: Dictionary) -> void:
 	equipment.style = style
 
 func _ready() -> void:
+	controls.allow_bow = style == 1
+	controls.legacy_u_high = true
+	controls.allow_gift = true
+	controls.buffer_gift = true
 	Stage.build(self, key)
 	hero = _actor('', Vector3(.35,0,2.95))
 	_equip_hero()
@@ -226,77 +230,67 @@ func _physics_process(dt: float) -> void:
 			unit.rig.clock += dt
 			unit.rig.pose(dt)
 	if state != 'play': return
-	var movement := Vector3(_axis(KEY_D,KEY_RIGHT,KEY_A,KEY_LEFT),0,_axis(KEY_S,KEY_DOWN,KEY_W,KEY_UP)).normalized()
-	var action := 0
-	if queue_time > 0. and hero.rig.can_act(dt) and (queued != Fighter.STEP or not movement.is_zero_approx()):
-		action = queued
-		queue_time = 0.
-	queue_time = maxf(0.,queue_time-dt)
-	simulate(dt,movement,action,Input.is_physical_key_pressed(KEY_L) or mouse_guard,Input.is_physical_key_pressed(KEY_E))
+	controls.sync_pointer(Input.mouse_mode)
+	var axes := controls.movement()
+	var intent := controls.consume(dt,hero.rig.can_act(dt))
+	var action := GIFT if intent == CombatInput.Action.GIFT else CombatInput.fighter_command(intent)
+	if action == Fighter.STEP: axes = controls.step_direction
+	var move := Vector3(axes.x,0,axes.y)
+	if action == Fighter.STEP and move.is_zero_approx():
+		move = (hero.position-focus.position).normalized()
+	simulate(dt,move,action,controls.guarding(),interaction_held)
 	screen.refresh()
 
-static func _axis(positive: Key, arrow_key: Key, negative: Key, back_key: Key) -> int:
-	return int(Input.is_physical_key_pressed(positive) or Input.is_physical_key_pressed(arrow_key)) - int(Input.is_physical_key_pressed(negative) or Input.is_physical_key_pressed(back_key))
-
 func _clear_input() -> void:
-	queue_time = 0.
-	mouse_guard = false
-
-func _queue(action: int) -> void:
-	queued = action
-	queue_time = .24
+	controls.clear()
+	interaction_held = false
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == 'play':
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_WINDOW_FOCUS_OUT] and state == 'play':
 		state = 'pause'
 		_clear_input()
 		screen.refresh()
 
+func _input(event: InputEvent) -> void:
+	controls.sync_pointer(Input.mouse_mode)
+	controls.observe_release(event)
+	if event is InputEventKey and CombatInput.key_for(event) == KEY_E and (not event.pressed or event.is_canceled()):
+		interaction_held = false
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and state == 'play':
-		match event.button_index:
-			MOUSE_BUTTON_RIGHT: mouse_guard = event.pressed
-			MOUSE_BUTTON_LEFT:
-				if event.pressed: _queue(Fighter.QUICK)
-			MOUSE_BUTTON_MIDDLE:
-				if event.pressed: _queue(Fighter.COMMITTED)
-			_: return
+	if state == 'play' and controls.handle_event(event):
 		get_viewport().set_input_as_handled()
-	if not event is InputEventKey or not event.pressed or event.echo: return
-	var code: Key = event.physical_keycode if event.physical_keycode else event.keycode
-	if code == KEY_F2: return
-	get_viewport().set_input_as_handled()
-	if code == KEY_ESCAPE:
-		match state:
-			'play': state = 'pause'
-			'pause': state = 'play'
-			'ready', 'lost', 'won': exit()
-		_clear_input()
-		screen.refresh()
 		return
-	if code in [KEY_ENTER, KEY_KP_ENTER]:
-		match state:
-			'ready': begin()
-			'pause':
-				state = 'play'
-				screen.refresh()
-			'won', 'lost': exit()
-		return
-	if code == KEY_R and state == 'lost':
-		restart()
-		return
-	if state != 'play': return
+	if not event is InputEventKey or not event.pressed or event.echo or event.is_canceled(): return
+	var code := CombatInput.key_for(event)
 	match code:
-		KEY_J: _queue(Fighter.QUICK)
-		KEY_K: _queue(Fighter.COMMITTED)
-		KEY_U: _queue(Fighter.SHOT if style == 1 else Fighter.HIGH)
-		KEY_Y: _queue(Fighter.HIGH)
-		KEY_O: _queue(Fighter.LOW)
-		KEY_I: _queue(Fighter.WARD)
-		KEY_SHIFT: _queue(Fighter.STEP)
-		KEY_Q: _queue(GIFT)
-		KEY_E: interact()
-		KEY_TAB: _cycle_focus()
+		KEY_ESCAPE:
+			match state:
+				'play': state = 'pause'
+				'pause': state = 'play'
+				'ready', 'lost', 'won': exit()
+			_clear_input()
+			screen.refresh()
+		KEY_ENTER, KEY_KP_ENTER:
+			match state:
+				'ready': begin()
+				'pause':
+					_clear_input()
+					state = 'play'
+					screen.refresh()
+				'won', 'lost': exit()
+		KEY_R:
+			if state != 'lost': return
+			restart()
+		KEY_E:
+			if state != 'play': return
+			interaction_held = true
+			interact()
+		KEY_TAB:
+			if state != 'play': return
+			_cycle_focus()
+		_: return
+	get_viewport().set_input_as_handled()
 
 func _cycle_focus() -> void:
 	for offset in range(1,foes.size()+1):
@@ -528,9 +522,14 @@ func simulate(dt: float, movement: Vector3, action := 0, guard := false, hold :=
 	working = wheel
 	var hp := rig.hp
 	var drawing := rig.state == 'draw' and rig.clock < Fighter.DRAW_TIME
+	var bow_clock := rig.clock
+	var bow_origin := rig.bow.release_origin() if drawing else Vector3.ZERO
+	var arrow_from := 0.0
 	var was_live := rig.live()
 	_advance(hero,movement,action,guard and action == 0,dt)
-	if drawing and rig.state == 'draw' and rig.clock >= Fighter.DRAW_TIME: _loose()
+	if drawing and rig.state == 'draw' and rig.clock >= Fighter.DRAW_TIME:
+		arrow_from = clampf((Fighter.DRAW_TIME-bow_clock)/dt,0.0,1.0)
+		_loose(bow_origin.lerp(rig.bow.release_origin(),arrow_from))
 	if not was_live and rig.live(): cue.emit('blade')
 	if was_live and rig.cut_recovering() and not rig.spent:
 		report('Lovitură în gol')
@@ -541,7 +540,7 @@ func simulate(dt: float, movement: Vector3, action := 0, guard := false, hold :=
 	_schedule(dt)
 	for foe in foes: _tick_foe(foe,dt)
 	_melee()
-	_fly_arrow(dt)
+	_fly_arrow(dt,arrow_from)
 	if pressure:
 		var hit := pressure.tick(dt,hero)
 		var collar: Node3D = foes[0].rig.chest.get_node('BronzeCollar')
@@ -584,7 +583,7 @@ func _melee() -> void:
 	for foe in foes:
 		if foe.rig.hp <= 0: continue
 		var hit := Duel.contact(hero.rig,foe.rig)
-		if hit and (not nearest or foe.position.distance_squared_to(hero.position) < nearest.position.distance_squared_to(hero.position)):
+		if hit and (not nearest or hit.fraction < blade.fraction):
 			nearest = foe
 			blade = hit
 	var counter := Duel.contact(attacker.rig,hero.rig) if attacker and attacker.rig.hp > 0 else {}
@@ -610,8 +609,8 @@ func _gift() -> void:
 	report(Duel.GIFTS[style])
 	cue.emit('guard')
 
-func _loose() -> void:
-	arrow.global_transform = Transform3D(hero.global_basis,hero.rig.bow.to_global(Bow.FULL_DRAW+Vector3.RIGHT*Bow.ARROW_LENGTH))
+func _loose(origin: Vector3) -> void:
+	arrow.global_transform = Transform3D(hero.global_basis,origin)
 	arrow_damage = Duel.ARROW_DAMAGE
 	if gift_left > 0.:
 		arrow_damage += 19
@@ -620,9 +619,10 @@ func _loose() -> void:
 	arrow.show()
 	cue.emit('blade')
 
-func _fly_arrow(dt: float) -> void:
-	if arrow_left <= 0.: return
-	var length := minf(12.*dt,arrow_left)
+func _fly_arrow(dt: float, from: float) -> void:
+	if arrow_left <= 0.0 or from >= 1.0: return
+	var length := minf(12.0*dt*(1.0-from),arrow_left)
+	var interval := Vector2(from,from+length/(12.0*dt))
 	var old := arrow.global_position
 	var tip := old+arrow.global_basis.x*length
 	var shaft := arrow.global_basis.x*Bow.ARROW_LENGTH
@@ -632,8 +632,8 @@ func _fly_arrow(dt: float) -> void:
 	var contact := {}
 	for foe in foes:
 		if foe.rig.hp <= 0: continue
-		var hit := Duel._sweep([old-shaft,old],[tip-shaft,tip],foe.rig,Duel.ARROW_RADIUS)
-		if hit and (not nearest or old.distance_squared_to(hit.at) < old.distance_squared_to(contact.at)):
+		var hit := Duel._sweep([old-shaft,old],[tip-shaft,tip],foe.rig,Duel.ARROW_RADIUS,interval)
+		if hit and (not nearest or hit.fraction < contact.fraction):
 			nearest = foe
 			contact = hit
 	if contact:

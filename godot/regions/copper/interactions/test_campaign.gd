@@ -185,9 +185,15 @@ func chapter(style: int) -> void:
 	if not check(game.valley.region!=null and game.valley.nearby==legacy.bells.anchor,'loaded copper floor from old save'): return
 	var across := Journey.Bells.portal(game.story.data,legacy.bells.anchor)
 	key(KEY_E)
-	if not check(game.valley.nearby==across,'old route returns through '+across): return
+	for frame in 300:
+		if game.mode!='bell_loading': break
+		await process_frame
+	if not check(game.mode=='walk' and game.valley.nearby==across,'old route returns through '+across): return
 	key(KEY_E)
-	if not check(game.valley.nearby==legacy.bells.anchor,'old route re-enters Copper'): return
+	for frame in 300:
+		if game.mode!='bell_loading': break
+		await process_frame
+	if not check(game.mode=='walk' and game.valley.nearby==legacy.bells.anchor,'old route re-enters Copper'): return
 	check(not Activity.try_start(game,'copper.sluice'),'cannot start activity away from site')
 	var convoy:=int(style>0)
 	var slew:=style%2

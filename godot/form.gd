@@ -43,3 +43,11 @@ static func bone(node: Node3D, a: Vector3, b: Vector3) -> void:
 	node.position = (a + b) * 0.5
 	node.quaternion = Quaternion(Vector3.UP, (b - a).normalized())
 	node.scale = Vector3(1, a.distance_to(b), 1)
+
+# Mid-joint for two equal-length links; the pole only chooses the bend plane.
+static func hinge(origin: Vector3, end: Vector3, length: float, pole: Vector3) -> Vector3:
+	var span := end-origin
+	var axis := span.normalized()
+	var bend := pole.slide(axis).normalized()
+	if bend.is_zero_approx(): bend = Vector3.BACK.slide(axis).normalized()
+	return origin+span*.5+bend*sqrt(maxf(0.0,length*length-span.length_squared()*.25))

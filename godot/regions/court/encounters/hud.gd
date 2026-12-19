@@ -42,8 +42,8 @@ func build(owner_bout: Node3D) -> void:
 	var foot := _column(frame, Vector2(31,568), Vector2(1218,112))
 	feedback = _label(foot,'',23,GOLD)
 	objective = _label(foot,'',18,INK)
-	var high := 'U arc · Y sus' if bout.style == 1 else 'U sus'
-	_label(foot,'WASD mers · Shift eschivă · J scurt / K greu · '+high+' / O jos · L gardă · I pavăză · Q dar · Tab țintă · E acțiune · Esc pauză',16,INK)
+	var bow_hint := '     U · Arc' if bout.style == 1 else ''
+	_label(foot,'Clic / J · Taie     Clic secundar / L · Gardă     Spațiu · Eschivă     Esc · Popas'+bow_hint,16,INK)
 	overlay = PanelContainer.new()
 	frame.add_child(overlay)
 	overlay.position = Vector2(350, 205)
@@ -73,7 +73,6 @@ func _option() -> Button:
 	var button := Button.new()
 	button_row.add_child(button)
 	button.custom_minimum_size = Vector2(240,42)
-	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override('font_size',18)
 	button.add_theme_color_override('font_color',INK)
 	for setting in ['normal','hover','pressed']:
@@ -164,7 +163,9 @@ func _panel(heading: String, words: String, action: String, callback: Callable) 
 	copy.text = words
 	main.text = action
 	main_action = callback
+	main.grab_focus()
 
 func _resume() -> void:
+	bout._clear_input()
 	bout.state = 'play'
 	refresh()

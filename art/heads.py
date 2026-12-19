@@ -6,7 +6,7 @@ Dimensions and positions below are in Godot local metres, +X forward and
 """
 
 import argparse
-from math import asin, atan2, copysign, cos, exp, pi, sin, sqrt, tau
+from math import cos, sin, tau
 from pathlib import Path
 
 import bpy
@@ -136,120 +136,25 @@ def line(head, points, width, color):
     head.sweep([(point, width, width) for point in points], color, 4)
 
 
-# Cross sections give the front and back depths and the cheek-to-cheek radius.
-PROFILE = [
-    (-.237, .068, -.111, .049), (-.215, .127, -.147, .084),
-    (-.181, .155, -.159, .109), (-.147, .163, -.171, .127),
-    (-.113, .174, -.177, .133), (-.084, .169, -.181, .143),
-    (-.049, .156, -.180, .150), (-.018, .147, -.177, .156),
-    (.016, .145, -.174, .150), (.047, .153, -.173, .148),
-    (.078, .166, -.169, .146), (.122, .151, -.159, .139),
-    (.166, .118, -.134, .116), (.214, .059, -.098, .066),
-]
-NOSE = [(-.073, 0), (-.063, .004), (-.052, .025), (-.041, .063),
-        (-.028, .077), (-.012, .064), (.015, .048), (.043, .027),
-        (.077, .012), (.109, 0)]
-
-
-def interpolate(table, y):
-    if y <= table[0][0]:
-        return table[0][1:]
-    if y >= table[-1][0]:
-        return table[-1][1:]
-    i = next(i for i in range(len(table) - 1) if table[i + 1][0] >= y)
-    a, b = table[i:i + 2]
-    p, q = table[max(0, i - 1)], table[min(i + 2, len(table) - 1)]
-    h = b[0] - a[0]
-    t = (y - a[0]) / h
-    return tuple(
-        (2*t**3 - 3*t*t + 1)*u + (t**3 - 2*t*t + t)*h*(v - w)/(b[0] - p[0])
-        + (-2*t**3 + 3*t*t)*v + (t**3 - t*t)*h*(j - u)/(q[0] - a[0])
-        for w, u, v, j in zip(p[1:], a[1:], b[1:], q[1:])
-    )
-
-
-def gaussian(value, center, width):
-    return exp(-((value - center) / width)**2)
-
-
-def ramp(a, b, x):
-    t = max(0.0, min(1.0, (x-a)/(b-a)))
-    return t*t*(3-2*t)
-
-
-def mouth_height(z):
-    return -.103 + .006 * (abs(z)/.061)**1.4 - .003 * gaussian(z, 0, .011)
-
-
-def face_depth(y, z, depth):
-    u = abs(z)
-    mouth = mouth_height(z)
-    nose, = interpolate(NOSE, y)
-    return (depth
-            + nose * gaussian(z, 0, .024 + .012*gaussian(y, -.038, .024))
-            + .024*gaussian(u, .027, .015)*gaussian(y, -.048, .014)
-            - .011*gaussian(u, .028, .010)*gaussian(y, -.059, .007)
-            + .024*gaussian(u, .090, .044)*gaussian(y, -.036, .031)
-            - .014*gaussian(u, .082, .049)*gaussian(y, .020, .025)
-            + .012*gaussian(u, .077, .051)*gaussian(y, .057, .018)
-            + .015*gaussian(z, 0, .074)*gaussian(y, -.086, .022)
-            + .007*gaussian(z, 0, .044)*gaussian(y, mouth+.010, .007)
-            + .010*gaussian(z, 0, .045)*gaussian(y, mouth-.010, .008)
-            - .010*gaussian(z, 0, .063)*gaussian(y, mouth, .004)
-            + .011*gaussian(z, 0, .058)*gaussian(y, -.161, .020))
-
-
-def skin_at(y, angle):
-    front, back, width = interpolate(PROFILE, y)
-    c = cos(angle)
-    z = width*sin(angle)
-    mid = (front + back)/2
-    x = mid + (front-mid)*copysign(abs(c)**(.65 if c > 0 else .87), c)
-    if c > 0:
-        x = face_depth(y, z, x)
-    return (x, y, z)
-
-
-def front_at(y, z):
-    _, _, width = interpolate(PROFILE, y)
-    return skin_at(y, asin(max(-.999, min(.999, z/width))))
-
-
-def complexion(point):
-    x, y, z = point
-    noise = .018*sin(167*x + 93*y)*sin(163*z+35*y)
-    if x < .015:
-        return (.88+noise, .83+noise, .82+noise)
-    warm = gaussian(abs(z), .105, .042)*gaussian(y, -.042, .036)
-    eyes = gaussian(abs(z), .082, .049)*gaussian(y, .015, .024)
-    lips = gaussian(z, 0, .057)*gaussian(y, mouth_height(z), .017)
-    nose = gaussian(z, 0, .031)*gaussian(y, -.034, .032)
-    return (.92+.074*nose+.05*warm-.07*eyes-.13*lips+noise,
-            .94-.17*warm-.17*eyes-.29*lips+.06*nose+noise,
-            .91-.14*warm-.08*eyes-.11*lips+.08*nose+noise)
-
-
 class Portrait(Head):
     def __init__(self):
         super().__init__([
-            ("skin", "Copper skin", "c58657"),
-            ("warm", "Warm face planes", "e4ab73"),
-            ("shadow", "Russet face planes", "a35f48"),
-            ("hair", "Black walnut hair", "302129"),
-            ("lock", "Chestnut hair planes", "613730"),
-            ("fur", "Black sheepskin", "292530"),
-            ("nap", "Sheepskin tufts", "413844"),
-            ("red", "Crimson hat ribbon", "ae233c"),
-            ("gold", "Golden embroidery", "e9ad52", .58, .16),
-            ("plume", "Ochre feather", "b67c44"),
-            ("ivory", "Feather highlights", "f7d88e"),
+            ("skin", "Copper skin", "c58657", .96),
+            ("shadow", "Russet face planes", "a35f48", .98),
+            ("hair", "Black walnut hair", "302129", .96),
+            ("lock", "Chestnut hair planes", "613730", .94),
+            ("fur", "Black sheepskin", "292530", 1),
+            ("red", "Crimson hat ribbon", "ae233c", .94),
+            ("gold", "Golden embroidery", "e9ad52", .92),
+            ("plume", "Ochre feather", "b67c44", .96),
+            ("ivory", "Feather highlights", "f7d88e", .95),
             ("white", "Ivory sclera", "d8bda9", .44),
-            ("iris", "Hazel irises", "855331", .38),
+            ("iris", "Hazel irises", "8b6038", .38),
             ("ink", "Pupils and creases", "1d1620", .48),
-            ("spark", "Corneal glints", "fff0da", .35, 0, .20),
+            ("spark", "Corneal glints", "fff0da", .35, 0, .12),
         ])
         self.tint = {}
-        self.targets = {name: {} for name in ("Blink", "Glance", "SetBrow")}
+        self.targets = {}
 
     def vertex(self, point, tint=(1, 1, 1)):
         i = len(self.vertices)
@@ -270,295 +175,16 @@ class Portrait(Head):
         uv = mesh.uv_layers.new(name="Surface")
         for polygon in mesh.polygons:
             polygon.use_smooth = self.colors[polygon.index] not in ("gold", "plume", "ivory")
-            drop = max(range(3), key=lambda k: abs(polygon.normal[k]))
-            u, v = [k for k in range(3) if k != drop]
             for i in polygon.loop_indices:
                 co = mesh.vertices[mesh.loops[i].vertex_index].co
-                uv.uv[i].vector = (co[u], co[v])
-        obj.shape_key_add(name="Basis")
+                uv.uv[i].vector = (co.x + co.y, co.z)
+        if self.targets:
+            obj.shape_key_add(name="Basis")
         for name, points in self.targets.items():
             shape = obj.shape_key_add(name=name)
             for i, (x, y, z) in points.items():
                 shape.data[i].co = (x, -z, y)
         return obj
-
-
-def brow_set(point):
-    x, y, z = point
-    move = gaussian(abs(z), .074, .063)*gaussian(y, .063, .018)
-    return (x, y + move*(.003 - .012*gaussian(abs(z), .053, .036)), z)
-
-
-def skull(m):
-    count = 88
-    # Eye cutouts use whole cells. Their perimeters are stitched to the eyelid loops.
-    levels = sorted(set([-.237 + .451*i/58 for i in range(59)] + [-.033, .053]))
-    lo, hi = levels.index(-.033), levels.index(.053)
-    windows = [(4, 14), (count-14, count-4)]
-    rings = {}
-    for j, y in enumerate(levels):
-        for i in range(count):
-            if lo < j < hi and any(a < i < b for a,b in windows):
-                continue
-            point = skin_at(y, i*tau/count)
-            index = m.vertex(point, complexion(point))
-            rings[j,i] = index
-            if point[0] > .07 and .046 < y < .105:
-                m.targets["SetBrow"][index] = brow_set(point)
-    for j in range(len(levels)-1):
-        for i in range(count):
-            if lo <= j < hi and any(a <= i < b for a,b in windows):
-                continue
-            k = (i+1) % count
-            m.surface((rings[j,i], rings[j+1,i], rings[j+1,k], rings[j,k]), "skin")
-    m.surface([rings[0,i] for i in reversed(range(count))], "skin")
-    m.surface([rings[len(levels)-1,i] for i in range(count)], "skin")
-    for a,b in windows:
-        perimeter = ([(lo,i) for i in range(a,b)] + [(j,b) for j in range(lo,hi)]
-                     + [(hi,i) for i in range(b,a,-1)] + [(j,a) for j in range(hi,lo,-1)])
-        sculpt_eye(m, [rings[p] for p in perimeter])
-
-
-def join(m, a, b, material):
-    for i in range(len(a)):
-        j = (i+1) % len(a)
-        color = material(i) if callable(material) else material
-        m.surface((a[i], a[j], b[j], b[i]), color)
-
-
-def sculpt_eye(m, perimeter):
-    points = [m.vertices[i] for i in perimeter]
-    sign = 1 if points[0][2] > 0 else -1
-    cy, cz = .017, .080*sign
-    angles = [atan2((y-cy)/.045, (z-cz)/.040) for _, y, z in points]
-
-    def lens(y, z):
-        return .110 + .041*sqrt(max(.025, 1 - ((z-cz)/.041)**2 - ((y-cy)/.040)**2)) - .28*(abs(z)-.080)
-
-    def rim(t):
-        u, v = cos(t), sin(t)
-        z = cz + .034*u
-        floor = cy + .005*u*sign
-        y = floor + (.0108 if v>0 else .0086)*v*(.85+.15*abs(v))
-        return (lens(y,z), y, z)
-
-    def make(point, compression, tint, gaze=0):
-        index = m.vertex(point, tint)
-        x,y,z = point
-        seam = cy + .005*(abs(z)-abs(cz))/.034 - .0025
-        blink_y = seam + (y-seam)*(1-compression)
-        m.targets["Blink"][index] = (x-.004*gaze, blink_y, z)
-        if gaze:
-            gz = z + .0075*gaze
-            gy = y + .002*gaze
-            m.targets["Glance"][index] = (lens(gy,gz)+x-lens(y,z), gy, gz)
-        return index
-
-    previous = perimeter
-    for amount, bulge, closing in [(.35,.002,.21), (.66,.0065,.47), (.89,.0035,.79), (1,0,.983)]:
-        row = []
-        for p,t in zip(points,angles,strict=True):
-            target = rim(t)
-            coords = tuple(a+(b-a)*amount for a,b in zip(p,target))
-            x,y,z = coords
-            surface = front_at(y,z)[0]
-            x = surface*(1-amount) + coords[0]*amount + bulge
-            tint = complexion((x,y,z))
-            if amount >= .89:
-                shade = .72 if sin(t) > 0 else .86
-                tint = (tint[0]*shade, tint[1]*shade*.91, tint[2]*shade*.92)
-            row.append(make((x,y,z),closing,tint))
-        join(m, previous, row, "skin")
-        previous = row
-
-    def iris(t, radius):
-        z = cz + radius*cos(t)
-        y = cy + radius*.67*sin(t) + .0007
-        return (lens(y,z)+.001, y, z)
-
-    # The limbal ring, iris fibres and pupil move together inside the aperture.
-    for fraction, color, radius in [
-        (.48,"white",.0125), (1,"white",.0125), (1,"iris",.0105),
-        (1,"iris",.0070), (1,"ink",.00465),
-    ]:
-        row = []
-        for t in angles:
-            x,y,z = iris(t,radius)
-            if fraction < 1:
-                a,b,c = rim(t)
-                y,z = b+(y-b)*fraction,c+(z-c)*fraction
-                x = lens(y,z)
-            depth = .80 if color == "white" else .62+.34*(.5+.5*sin(13*t))*cos(t)**2
-            tint = (depth,depth*.96,depth*.91)
-            row.append(make((x,y,z),.987,tint,fraction))
-        join(m, previous, row, color)
-        previous = row
-    center = make((lens(cy,cz)+.002, cy+.002, cz),.987,(1,1,1),1)
-    for i in range(len(previous)):
-        m.surface((previous[i],previous[(i+1)%len(previous)],center),"ink")
-    glint = []
-    for dy,dz in [(.004,-.003),(.0057,-.0017),(.0048,.0006),(.0032,.0002)]:
-        y,z = cy+dy,cz+dz
-        glint.append(make((lens(y,z)+.0027,y,z),.987,(1,1,1),1))
-    m.surface(glint,"spark")
-
-
-def inlay(m, outline, color, offset=.0012, brow=False, tint=(1,1,1)):
-    indices = []
-    for y,z in outline:
-        x = front_at(y,z)[0]
-        p = (x+offset,y,z)
-        index = m.vertex(p,tint)
-        if brow:
-            m.targets["SetBrow"][index] = brow_set(p)
-        indices.append(index)
-    m.surface(indices,color)
-
-
-def features(m):
-    for sign in (-1,1):
-        row = []
-        for i in range(14):
-            t = i/13
-            z = sign*(.040+.083*t)
-            y = .058+.010*sin(pi*t)-.002*t
-            thickness = .002+.008*sin(pi*t)**.65
-            row.append((y,z,thickness))
-        for (y,z,w),(v,u,h) in zip(row,row[1:]):
-            inlay(m, [(y-w/2,z),(v-h/2,u),(v+h/2,u),(y+w/2,z)], "hair", .0015, True)
-        for i in range(1,13,2):
-            y,z,w = row[i]
-            inlay(m, [(y-.002,z-sign*.003),(y+.004,z+sign*.003),
-                      (y+.005,z+sign*.006),(y-.001,z)],"lock",.0019,True)
-        inlay(m, [(-.053,sign*.020),(-.048,sign*.029),(-.050,sign*.040),
-                  (-.055,sign*.038),(-.057,sign*.030)], "shadow", .001)
-        inlay(m, [(-.052,sign*.025),(-.051,sign*.033),(-.053,sign*.037),
-                  (-.055,sign*.031)], "ink", .0015)
-        # A continuous moustache sheath emerges from the upper lip and joins the beard.
-        rings = []
-        for i in range(16):
-            t = i/15
-            z = sign*(.005 + .083*t)
-            center = -.080-.031*t+.011*sin(pi*t)
-            width = .002+.007*sin(pi*t)**.65
-            ring = []
-            for j in range(10):
-                a = tau*j/10
-                y = center+width*cos(a)
-                x = front_at(y,z)[0]+.001+(.005+.007*sin(pi*t))*sin(a)
-                tint = .68+.29*gaussian(a,1.1,.62)
-                ring.append(m.vertex((x,y,z),(tint,tint,tint*.94)))
-            rings.append(ring)
-        for a,b in zip(rings,rings[1:]):
-            join(m,a,b,"hair")
-        m.surface(rings[0],"hair")
-        m.surface(rings[-1],"hair")
-        # Pinna curls into the temporal scalp. The helix surrounds a recessed ear bowl.
-        outlines = [(-.035,-.028),(-.070,-.009),(-.089,.024),(-.064,.053),
-                    (-.034,.046),(-.018,.010),(-.024,-.024)]
-        rings = []
-        for size,z in [(.92,.132),(.95,.152),(.64,.167),(.36,.157)]:
-            rings.append([(-.054+(x+.054)*size,y*size-.008,z*sign) for x,y in outlines])
-        m.loft(rings,"skin",{(2,i):"shadow" for i in (0,1,2,4,5)})
-    for i in range(26):
-        a,b = ((j/26-.5)*.122 for j in (i,i+1))
-        ya,yb = mouth_height(a),mouth_height(b)
-        wa,wb = (max(.035,1-abs(z)/.061)**.65 for z in (a,b))
-        inlay(m, [(ya-.0008,a),(yb-.0008,b),(yb-.009*wb,b),(ya-.009*wa,a)],
-              "skin",.0026,tint=(.96,.68,.67))
-        inlay(m, [(ya+.001,a),(yb+.001,b),(yb+.004*wb,b),(ya+.004*wa,a)],
-              "skin",.0023,tint=(.77,.49,.48))
-        inlay(m, [(ya-.0011*wa,a),(yb-.0011*wb,b),(yb+.0012*wb,b),(ya+.0012*wa,a)],
-              "shadow",.0031,tint=(.66,.47,.48))
-
-
-def groom(m):
-    # Beard and scalp have broad ridges plus fine coloured strands on their surfaces.
-    for region,count in [("beard",66),("scalp",71)]:
-        rows = []
-        for k in range(13):
-            t = k/12
-            row = []
-            for i in range(count):
-                u = i/(count-1)
-                a = ((u-.5)*3.54 if region=="beard" else 1.30+u*(tau-2.60))
-                a += (.07*sin(u*19)+.034*sin(u*39))*sin(pi*t)
-                if region=="beard":
-                    upper = -.129 + .086*ramp(.36,1.58,abs(a)) + .0021*sin(27*a)
-                    low = -.239 + .096*ramp(.55,1.77,abs(a))
-                    y = upper+(low-upper)*t
-                    volume = (.008+.011*sin(pi*t))*(.65+.35*cos(u*151+t*3)**2)
-                else:
-                    y = .144-(.30+.021*cos(a*3)+.008*sin(19*a))*t
-                    volume = (.009+.019*sin(pi*t))*(.70+.30*cos(u*127+t*6)**2)
-                sx,y,sz = skin_at(y,a)
-                p = (sx+cos(a)*volume,y,sz+sin(a)*volume)
-                grain = .70+.30*cos(u*161+t*4)**2
-                row.append(m.vertex(p,(grain,grain*.95,grain*.91)))
-            rows.append(row)
-        for k,(a,b) in enumerate(zip(rows,rows[1:])):
-            for i in range(count-1):
-                color = "lock" if k in range(2,10) and (i+3)%13 in (0,1) else "hair"
-                m.surface((a[i],a[i+1],b[i+1],b[i]),color)
-
-
-def cap(m):
-    count = 36
-    for rows,color in [
-        ([(-.025,.092,.181,.164),(-.031,.137,.200,.185),(-.038,.198,.192,.177),
-          (-.052,.247,.179,.163),(-.069,.287,.151,.146),(-.075,.311,.110,.109),
-          (-.077,.317,.045,.045)],"fur"),
-        ([(-.027,.089,.192,.173),(-.027,.099,.197,.180),(-.033,.132,.205,.192),
-          (-.036,.151,.202,.190),(-.038,.159,.195,.184)],"red"),
-    ]:
-        rings = []
-        for k,(x,y,rx,rz) in enumerate(rows):
-            ring=[]
-            for j in range(count):
-                a=tau*j/count
-                pleat=(.0015*sin(j*6+k)+.0016*cos(j*3-k)) if color=="fur" else .0008*sin(j*7+k)
-                p=(x+(rx+pleat)*cos(a),y+.002*sin(3*a+k*.31),(rz+pleat)*sin(a))
-                tint=.79+.14*sin(j*4+k*5)**2+.07*cos(j*2.7+k*1.6)**2
-                ring.append(m.vertex(p,(tint,tint,tint)))
-            rings.append(ring)
-        for a,b in zip(rings,rings[1:]):
-            join(m,a,b,color)
-        m.surface(rings[0],color)
-        m.surface(rings[-1],color)
-    for y in (.100,.149):
-        m.revolve([(-.031,y-.002,.20,.187),(-.031,y,.206,.193),
-                   (-.031,y+.003,.20,.187)],"gold",count)
-    for j in range(18):
-        a=tau*j/18
-
-        def stitch(delta,y):
-            return (-.032+.207*cos(a+delta),y+.002*sin(3*a),.195*sin(a+delta))
-        diamond = [stitch(0,.141),stitch(.077,.125),stitch(0,.109),stitch(-.077,.125)]
-        for start,end in zip(diamond,diamond[1:]+diamond[:1]):
-            line(m,[start,end],.0024,"gold")
-        line(m,[stitch(.124,.116),stitch(.143,.126),stitch(.124,.135)],.0019,"ivory")
-    m.relief([(-.126,.130,.166),(-.121,.163,.174),(-.098,.177,.176),
-              (-.074,.159,.188),(-.072,.128,.187),(-.099,.113,.177)],
-             (-.099,.145,.210),"gold",highlights={1:"ivory",4:"plume"})
-    feather = [(-.108,.145,.184),(-.170,.202,.177),(-.245,.271,.155),(-.294,.329,.123),
-               (-.340,.398,.100),(-.366,.441,.112),(-.330,.425,.139),(-.291,.391,.152),
-               (-.296,.383,.146),(-.247,.348,.175),(-.214,.305,.184),(-.228,.302,.173),
-               (-.174,.259,.196),(-.148,.218,.193)]
-    m.relief(feather,(-.238,.305,.178),"plume",
-             highlights={2:"ivory",3:"gold",5:"gold",7:"ivory",10:"gold",12:"gold"})
-    for i, tone in {0:"gold", 2:"gold", 4:"ivory", 5:"gold", 7:"gold", 9:"ivory", 11:"gold"}.items():
-        m.colors[-len(feather)+i] = tone
-    line(m,[(-.105,.149,.206),(-.168,.222,.192),(-.238,.305,.180),
-            (-.303,.378,.140),(-.366,.44,.113)],.0027,"ivory")
-
-
-def voinic():
-    head = Portrait()
-    skull(head)
-    features(head)
-    groom(head)
-    cap(head)
-    return head
 
 
 def zmeu():
@@ -717,21 +343,24 @@ def zmeu():
     return head
 
 
-def export(name, build, output):
+def export(name, build, output, modules=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    obj = build().mesh(name)
+    objects = [part.mesh(label) for label, part in build().items()] if modules else [build().mesh(name)]
+    obj = objects[0]
     if name.lower() == 'zmeu':
         for vertex in obj.data.vertices:
             vertex.co.x *= -1
         obj.data.flip_normals()
         obj.scale.x = -1
     bpy.context.view_layer.objects.active = obj
-    obj.select_set(True)
+    for item in objects:
+        item.select_set(True)
     bpy.ops.export_scene.gltf(
         filepath=str(output / f"{name.lower()}.glb"),
         export_format="GLB",
         export_yup=True,
-        export_vertex_color="ACTIVE" if name == "Voinic" else "MATERIAL",
+        export_vertex_color="MATERIAL" if name == "Zmeu" else "ACTIVE",
+        export_try_sparse_sk=name != "Zmeu",
         export_animations=False,
         export_cameras=False,
         export_lights=False,
@@ -747,6 +376,11 @@ if __name__ == "__main__":
     parser.add_argument("--hero-only", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    export("Voinic", voinic, args.out)
+    from atelier.hero import sculpt
+
+    export("Voinic", lambda: sculpt.voinic(Portrait), args.out)
+    modules = args.out / "atelier" / "hero"
+    modules.mkdir(parents=True, exist_ok=True)
+    export("TomaGroom", lambda: sculpt.alternatives(Portrait), modules, modules=True)
     if not args.hero_only:
         export("Zmeu", zmeu, args.out)

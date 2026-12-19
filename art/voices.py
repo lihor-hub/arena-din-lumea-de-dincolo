@@ -21,6 +21,8 @@ CAST = {
     'Nefârtatul': (.85, 92, 1.13, 1.07),
     'Ileana Ielelor': (1.19, 215, 1.17, 1.06),
     'Mărioara': (1.29, 249, 1.26, .91),
+    'Mihai': (1.25, 229, 1.20, 1.04),
+    'Petru, tăietorul': (.86, 93, .93, 1.12),
     'Fierarul Manea': (.91, 104, .94, .94),
     'Judele Toader': (.95, 113, .84, 1.09),
     'Bătrânul clopotar': (.94, 99, .80, 1.13),
@@ -174,6 +176,19 @@ def read_bank(path):
         yield key, (blobs[shard][offset:offset+length], mouth)
 
 
+def index_lines(pairs):
+    lines = {}
+    for speaker, words in pairs:
+        role = profile(speaker)
+        if role not in CAST:
+            raise ValueError(f'Missing profile: {speaker}')
+        key = hashlib.sha256(words.encode()).hexdigest()
+        pair = (role, words)
+        if lines.setdefault(key, pair) != pair:
+            raise ValueError(f'Ambiguous subtitle ({lines[key][0]!r}, {role!r}): {words}')
+    return lines
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('model', type=Path)
@@ -182,14 +197,7 @@ def main():
     cli.add_argument('--reuse', type=Path, help='reuse exact subtitle clips from this bank (if their role is unchanged)')
     cli.add_argument('--jobs', type=int, default=1)
     args = cli.parse_args()
-    lines = {}
-    for speaker, words in json.loads(args.lines.read_text(encoding='utf8')):
-        key = hashlib.sha256(words.encode()).hexdigest()
-        if key in lines:
-            raise ValueError(f'Ambiguous subtitle: {words}')
-        if profile(speaker) not in CAST:
-            raise ValueError(f'Missing profile: {speaker}')
-        lines[key] = (profile(speaker), words)
+    lines = index_lines(json.loads(args.lines.read_text(encoding='utf8')))
     reuse = dict(read_bank(args.reuse)) if args.reuse else {}
     index = {}
     clips = [bytearray()]

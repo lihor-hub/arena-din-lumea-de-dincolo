@@ -2,6 +2,7 @@ extends RefCounted
 
 const Fighter = preload('res://fighter.gd')
 const F = preload('res://form.gd')
+const BOLT_GRIP := Vector3(.61,0,.14)
 
 # Boss IDs match the campaign. Timing is wind-up, contact window and recovery.
 const MOVES := [
@@ -24,6 +25,9 @@ const MOVES := [
 	  'cost':43.0, 'cooldown':6.4, 'timing':Vector3(.63,.20,.64),
 	  'cut':Fighter.HIGH, 'lunge':3.4, 'reach':2.60, 'damage':39, 'guard':43.0, 'drain':18.0},
 ]
+
+static func bolt_origin(caster: Fighter) -> Vector3:
+	return caster.to_global(BOLT_GRIP+Vector3.UP*float(caster.power.height))
 
 static func bolt(parent: Node3D, move: Dictionary) -> Node3D:
 	var projectile := Node3D.new()

@@ -123,6 +123,18 @@ var clock := 0.0
 var gesture := 0.0
 var next_gesture := 3.0
 var greet := 0.0
+var listening := false
+var _partner_eyes := Vector3.ZERO
+var _stance_clock := 0.0
+var _previous_near := false
+var _previous_warmth := 0.0
+var _attention_time := 0.0
+var _attention_blend := 0.0
+var _head_aim := Vector2.ZERO
+var _jaw := 0.0
+var _accent := 0.0
+var _beat_time := 0.0
+var _head_rest := Vector3.ZERO
 
 func build(who: String) -> void:
 	id = who if LOOKS.has(who) else 'villager'
@@ -178,8 +190,36 @@ func react(is_near: bool) -> void:
 	near = is_near
 
 func speak(on: bool) -> void:
-	if on and not speaking: phrase_clock = 0.0
+	if on:
+		phrase_clock = 0.0
+		_beat_time = 0.0
+		if listening: speech_open = 0.0
 	speaking = on
+	if not on and listening:
+		_attention_time = 0.0
+		_jaw = 0.0
+		_pose_mouth(0.0,.5)
+
+func eye_position() -> Vector3:
+	return head.to_global(Vector3(0,.130,.112))
+
+func listen_to(target: Vector3) -> void:
+	_previous_near = near
+	_previous_warmth = warmth
+	_head_rest = head.rotation
+	listening = true
+	near = true
+	warmth = 1.0
+	_partner_eyes = target
+	_stance_clock = clock
+	_attention_time = 0.0
+	_head_aim = Vector2(head.rotation.y,head.rotation.x)
+
+func end_listening() -> void:
+	listening = false
+	near = _previous_near
+	warmth = _previous_warmth
+	head.rotation = _head_rest
 
 func _stance_height() -> float:
 	if look.get('kid', false): return .55
@@ -541,7 +581,7 @@ func _prop() -> void:
 # ---------- motion ----------
 
 func _process(dt: float) -> void:
-	if not is_visible_in_tree(): return
+	if not is_visible_in_tree() or get_tree().paused: return
 	if arms.is_empty(): return
 	clock += dt
 	warmth = move_toward(warmth, 1.0 if near else 0.0, dt * 2.6)
@@ -551,7 +591,7 @@ func _process(dt: float) -> void:
 		gesture = 1.0
 		next_gesture = 4.0 + randf() * 4.0
 	gesture = maxf(0.0, gesture - dt * .55)
-	var g := sin(gesture * PI)
+	var g := 0.0 if listening else sin(gesture * PI)
 	var breath := sin(clock * 2.1)
 	var w := warmth
 	var stoop: float = look.get('stoop', 0.0)
@@ -698,7 +738,17 @@ func _process(dt: float) -> void:
 			re = -.3 - 1.4 * maxf(g, w) + sin(clock * 9.0) * .15 * g
 			la = Vector3(.1, 0, -.1)
 			torso.rotation.x += .14 * sin(greet * PI)
-	if voice > .001:
+	if listening:
+		# Keep the busy hand on its prop. The free forearm opens and returns on a phrase beat.
+		var beat := stress*voice
+		var reach := .50 if look.get('kid',false) else .35 if elder>.4 else .70
+		la = Vector3(-.25-reach*beat,-.13*beat,-.14-.14*beat)
+		le = -.48-.83*beat
+		if look.prop == 'none':
+			ra = Vector3(-.15-.16*beat,0,.13)
+			re = -.35-.28*beat
+		if id == 'child': body.position.y = 0.0
+	elif voice > .001:
 		# Gesture with the free hand, without disturbing the prop grip or feet.
 		var lift := .39 if id in ['fort','manor','watch','toader'] else .64
 		var inward := .17 if id in ['fort','manor','watch'] else -.14
@@ -709,7 +759,7 @@ func _process(dt: float) -> void:
 		head.rotation.z += .039*voice*sin(phrase_clock*2.7)
 		torso.rotation.y += voice*.042*sin(phrase_clock*2.4)
 	# relaxed greeting: forearm up, hand waving from the wrist instead of a flung arm
-	var hello := clampf(sin(greet * PI) * 1.7, 0.0, 1.0)
+	var hello := 0.0 if listening else clampf(sin(greet * PI) * 1.7, 0.0, 1.0)
 	var wide := absf(la.z) > .45 or la.x < -1.5
 	if id != 'dance' and hello > 0.0 and wide:
 		la = la.lerp(Vector3(-.62, .12, -.3), hello)
@@ -741,14 +791,15 @@ func _joints(hello: float) -> void:
 	if knees.size() < 2 or wrists.size() < 2: return
 	var kid: bool = look.get('kid', false)
 	# Knees: the weight leg locks, the free leg softens (contrapposto); elders stand bent-kneed.
-	var shift := sin(clock * .37 + sway_seed) * (1.0 - .5 * elder)
+	var stance := _stance_clock if listening else clock
+	var shift := sin(stance * .37 + sway_seed) * (1.0 - .5 * elder)
 	if id == 'dance': shift = 0.0
 	for i in 2:
 		var free := maxf(0.0, shift if i == 0 else -shift)
 		var bend := .2 * free + .16 * elder + (.04 if kid else .02)
 		if kid: bend += .18 * absf(body.position.y) * 6.0
 		knees[i].rotation.x = bend
-		legs[i].rotation.x = (1.0 if i == 0 else -1.0) * sin(clock * 1.4) * .015 - bend * .55
+		legs[i].rotation.x = (1.0 if i == 0 else -1.0) * sin(stance * 1.4) * .015 - bend * .55
 		# The shoe counter-rotates independently of the knee in a grounded pose.
 		# Hopping children and the Iele keep the airborne ankle articulation.
 		var airborne: bool = id == 'dance' or (kid and body.position.y > .012)
@@ -759,7 +810,8 @@ func _joints(hello: float) -> void:
 	# Wrists: a relaxed hand hangs with soft flexion; the free hand waves from the wrist.
 	var free_hand := wrists[0]
 	free_hand.rotation = Vector3(-.14 - .18 * hello, 0, -.05 + .5 * hello * sin(clock * 8.5))
-	if voice > .001: free_hand.rotation.x += .16 * voice * sin(phrase_clock * 5.3)
+	if listening: free_hand.rotation.x -= .22*_accent
+	elif voice > .001: free_hand.rotation.x += .16 * voice * sin(phrase_clock * 5.3)
 	var grip := wrists[1]
 	grip.rotation = Vector3.ZERO if look.prop != 'none' else Vector3(-.14, 0, .05)
 
@@ -791,7 +843,8 @@ func _posture(la: Vector3, ra: Vector3) -> void:
 	# elders keep their gaze level while stooped, and shoulders rise as the arms lift.
 	var kid: bool = look.get('kid', false)
 	if id != 'dance' and not kid:
-		var shift := sin(clock * .37 + sway_seed) * (1.0 - .5 * elder)
+		var stance := _stance_clock if listening else clock
+		var shift := sin(stance * .37 + sway_seed) * (1.0 - .5 * elder)
 		hips.rotation.z = .032 * shift
 		torso.rotation.z -= .045 * shift
 		head.rotation.z += .02 * shift
@@ -809,6 +862,21 @@ func _posture(la: Vector3, ra: Vector3) -> void:
 		lift = minf(lift, 1.2)
 		var rest: Vector3 = shoulder_rest[i]
 		arms[i].position = Vector3(rest.x * (1.0 - .07 * lift), rest.y + .028 * lift + breath * .003, rest.z)
+	if listening: _track_partner()
+
+func _track_partner() -> void:
+	var local := torso.to_local(_partner_eyes)-head.position-Vector3.UP*.13
+	var yaw := clampf(atan2(local.x,local.z),-.57,.57)
+	var pitch := clampf(-atan2(local.y,Vector2(local.x,local.z).length()),-.35,.34)
+	_head_aim = _head_aim.lerp(Vector2(yaw,pitch),_attention_blend)
+	var nod := .103*sin(PI*smoothstep(.57,1.02,_attention_time))
+	head.rotation = Vector3(_head_aim.y+nod-.043*_accent,_head_aim.x,clampf(head.rotation.z,-.08,.08)*.55)
+	# Eyes cover the small residual after the head turns, including child/adult height differences.
+	var residual := head.to_local(_partner_eyes)-Vector3(0,.13,.112)
+	var aim := Vector2(atan2(residual.x,residual.z)*3.4,atan2(residual.y,Vector2(residual.x,residual.z).length())*3.2)
+	gaze = gaze.lerp(aim.clamp(-Vector2.ONE,Vector2.ONE),minf(1.0,_attention_blend*1.65))
+	for i in pupils.size():
+		pupils[i].position = Vector3(gaze.x*.0028+(i*2-1)*.0013,gaze.y*.0028,0)
 
 func _face_motion(dt: float) -> float:
 	voice = move_toward(voice,1.0 if speaking else 0.0,dt*(6.8 if speaking else 5.2))
@@ -819,6 +887,45 @@ func _face_motion(dt: float) -> float:
 	var vowels := pow(.5+.5*sin(t*23.4+1.26*sin(t*8.2)),1.4)
 	var open_amount := voice*(clampf(speech_open,0,1) if speech_open>=0 else phrase*vowels)
 	var shape := .5+.5*sin(t*10.0+.45)
+	var stress := phrase*(.62+.38*sin(t*6.7))*voice
+	var emphasis := phrase*(.48+.52*sin(t*5.4)*sin(t*5.4))
+	if listening:
+		_attention_blend = 1.0-exp(-dt*11.0)
+		_attention_time = 0.0 if speaking else _attention_time+dt
+		var level := clampf(speech_open,0,1) if speaking else 0.0
+		_jaw = move_toward(_jaw,level,dt*(25.0 if level>_jaw else 18.0))
+		open_amount = _jaw
+		# These recordings contain amplitude, not phonemes. Shape follows the energy of each syllable.
+		shape = lerpf(.26,.64,smoothstep(.15,.80,_jaw))
+		_beat_time = maxf(0.0,_beat_time-dt)
+		if _beat_time<=0.0 and level>.52: _beat_time = .73
+		var beat := smoothstep(.73,.58,_beat_time)*smoothstep(.15,.49,_beat_time)
+		_accent = lerpf(_accent,beat if speaking else 0.0,1.0-exp(-dt*13.0))
+		stress = .25*smoothstep(.38,.56,_attention_time)*(1.0-smoothstep(.88,1.12,_attention_time))+.73*_accent
+		emphasis = _accent
+	_pose_mouth(open_amount,shape)
+	var blink_phase := fposmod(clock+sway_seed+.38*sin(clock*.75),4.3)
+	var blink := smoothstep(.025,.092,blink_phase)*(1.0-smoothstep(.125,.228,blink_phase))
+	eyelids.set_blend_shape_value(0,blink)
+	next_glance -= dt
+	if next_glance <= 0.0:
+		next_glance = 1.3+.74*(.5+.5*sin(clock*1.91))
+		gaze_target = Vector2(sin(clock*1.53),sin(clock*.91+.5)*.49)
+	if not listening:
+		var aim := Vector2.ZERO if speaking else gaze_target*(1.0-warmth*.78)
+		gaze = gaze.lerp(aim,1.0-exp(-dt*(22.0 if speaking else 13.0)))
+	var resting_angle := .13 if id in ['mill','shrine'] else -.20
+	for i in eyes.size():
+		var side := float(i*2-1)
+		eyes[i].scale.y = lerpf(1.0+.12*stress,.07,blink)
+		eyes[i].scale.z = lerpf(1.0,.08,blink)
+		pupils[i].visible=blink<.91
+		pupils[i].position = Vector3(gaze.x*.0028+side*.0013,gaze.y*.0024,0)
+		brows[i].position.y = brow_y+stress*(.005+.002*side*sin(t*3.6))-.002*blink
+		brows[i].rotation.z = side*(resting_angle*.30+.15*stress)+gaze.x*.05
+	return emphasis
+
+func _pose_mouth(open_amount: float, shape: float) -> void:
 	opening.scale.x = .049 + open_amount*lerpf(-.016,.005,shape)
 	opening.scale.y = .008+open_amount*.024
 	opening.position.y = -open_amount*.005
@@ -829,26 +936,6 @@ func _face_motion(dt: float) -> float:
 	teeth.visible = open_amount > .15
 	face_skin.set_blend_shape_value(0,open_amount)
 	if beard_jaw: beard_jaw.set_blend_shape_value(0,open_amount)
-	var brow_stress := phrase*(.62+.38*sin(t*6.7))*voice
-	var blink_phase := fposmod(clock+sway_seed+.38*sin(clock*.75),4.3)
-	var blink := smoothstep(.025,.092,blink_phase)*(1.0-smoothstep(.125,.228,blink_phase))
-	eyelids.set_blend_shape_value(0,blink)
-	next_glance -= dt
-	if next_glance <= 0.0:
-		next_glance = 1.3+.74*(.5+.5*sin(clock*1.91))
-		gaze_target = Vector2(sin(clock*1.53),sin(clock*.91+.5)*.49)
-	var aim := Vector2.ZERO if speaking else gaze_target*(1.0-warmth*.78)
-	gaze = gaze.lerp(aim,1.0-exp(-dt*(22.0 if speaking else 13.0)))
-	var resting_angle := .13 if id in ['mill','shrine'] else -.20
-	for i in eyes.size():
-		var side := float(i*2-1)
-		eyes[i].scale.y = lerpf(1.0+.12*brow_stress,.07,blink)
-		eyes[i].scale.z = lerpf(1.0,.08,blink)
-		pupils[i].visible=blink<.91
-		pupils[i].position = Vector3(gaze.x*.0028+side*.0013,gaze.y*.0024,0)
-		brows[i].position.y = brow_y+brow_stress*(.005+.002*side*sin(t*3.6))-.002*blink
-		brows[i].rotation.z = side*(resting_angle*.30+.15*brow_stress)+gaze.x*.05
-	return phrase*(.48+.52*sin(t*5.4)*sin(t*5.4))
 
 # ---------- shared geometry ----------
 

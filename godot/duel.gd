@@ -8,6 +8,8 @@ const Bridge = preload('res://bridge.gd')
 const F = preload('res://form.gd')
 const Bow = preload('res://bow.gd')
 const Powers = preload('res://powers.gd')
+const SteelContact = preload('res://physics/steel_contact.gd')
+const CombatInput = preload('res://controls/combat_input.gd')
 const MIN_SPACE := 1.17
 const EDGE := Fighter.ARENA_EDGE
 const BLADE_RADIUS := .034
@@ -18,6 +20,13 @@ const ARROW_DAMAGE := 18
 const GUARD := 4
 const RETREAT := 5
 const RIPOSTE := 11
+# Approach targets for each cut and weapon ID, with room for a moving defender.
+const CUT_DISTANCE := {
+	Fighter.QUICK: [1.84,1.63,1.51,1.35,1.99],
+	Fighter.COMMITTED: [1.87,1.67,1.52,1.37,2.04],
+	Fighter.HIGH: [1.74,1.58,1.52,1.33,1.92],
+	Fighter.LOW: [1.67,1.48,1.40,1.29,1.84],
+}
 const RIPOSTE_TELLS := {
 	1:'Strigoiul își înfige călcâiele · Fă loc!',
 	3:'Balaurul își înalță lama · Parează!',
@@ -33,7 +42,7 @@ const BOSSES := [
 	  'walk': 1.46, 'wind': 1.16, 'recovery': 1.1, 'pause': .54,
 	  'pattern': [Fighter.COMMITTED,Fighter.QUICK,GUARD,Fighter.POWER,Fighter.COMMITTED,Fighter.QUICK,Fighter.WARD] },
 	{ 'name': 'Strigoiul', 'place': 'Cimitirul Vechi',
-	  'hint': 'Strigoiul taie repede, apoi se lasă spre picioare. Așteaptă pauza dintre serii.',
+	  'hint': 'Când își înfige călcâiele, parează sau fă loc. Tăietura lui străpunge pavăza magică.',
 	  'hp': 111, 'stamina': 118.0, 'mana': 62.0, 'damage': Vector2i(15,26),
 	  'walk': 1.92, 'wind': .92, 'recovery': .95, 'pause': .35,
 	  'pattern': [Fighter.QUICK,Fighter.LOW,RETREAT,Fighter.POWER,Fighter.COMMITTED,Fighter.WARD,Fighter.QUICK] },
@@ -81,10 +90,15 @@ var profile: Dictionary
 var ai_time := 0.0
 var ai_mode := 0
 var attack_number := 0
+var last_hero_cut := 0
+var repeated_cuts := 0
+var bait_left := 0.0
+var rushed_riposte := false
 var riposte := false
 var ripostes_cleared := 0
-var queued := 0
-var input_time := 0.0
+var controls := CombatInput.new()
+var queued: int:
+	get: return CombatInput.fighter_command(controls.pending)
 var banner := Label.new()
 var guide := Label.new()
 var challenge := Label.new()
@@ -122,6 +136,10 @@ func _ready() -> void:
 	add_child(foe)
 	foe.build(true)
 	_configure_fighters()
+	controls.side_on = true
+	controls.allow_bow = hero.bow != null
+	controls.allow_gift = true
+	controls.gift_requested.connect(invoke_gift)
 	_interface()
 	restart()
 	# The campaign art can arrive independently of the standalone duel.
@@ -193,11 +211,14 @@ func restart() -> void:
 	result_sent = false
 	ai_time = .65 if boss == 0 else .38
 	attack_number = 0
+	last_hero_cut = 0
+	repeated_cuts = 0
+	bait_left = 0.0
+	rushed_riposte = false
 	riposte = false
 	ripostes_cleared = 0
 	ai_mode = 0
-	queued = 0
-	input_time = 0
+	clear_combat_input()
 	elapsed = 0
 	banner.text = ''
 	for i in 2:
@@ -208,14 +229,15 @@ func restart() -> void:
 	_camera(1)
 
 func _show_challenge() -> void:
+	clear_combat_input()
 	challenge.show()
 	prompt_panel.show()
-	guide.text = 'ENTER / SPAȚIU    •    Începe duelul'
+	guide.text = 'Enter / Spațiu / clic    ·    Începe duelul'
 
 func _show_controls() -> void:
 	prompt_panel.hide()
-	guide.text = 'A/D  Pași    Shift  Pas iute    J / clic  Taie    W/S  Sus/jos    K  Greu    L / clic dreapta  Gardă    I  Scut magic'
-	if hero.bow: guide.text += '     U  Trage cu arcul'
+	guide.text = 'Clic / J · Taie     Clic secundar / L · Gardă     Spațiu · Eschivă     Esc · Popas'
+	if hero.bow: guide.text += '     U · Arc'
 
 func invoke_gift() -> void:
 	if finished or challenge.visible or gift_cooldown>0 or hero.state not in ['ready','guard']: return
@@ -237,25 +259,28 @@ func invoke_gift() -> void:
 	_feedback(hero,GIFTS[discipline],MANA_COLOR)
 	cue.emit('bell')
 
-func _unhandled_input(event:InputEvent) -> void:
-	if not event is InputEventMouseButton or not event.pressed or finished: return
-	if event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_MIDDLE]: return
-	get_viewport().set_input_as_handled()
-	if challenge.visible:
-		challenge.hide()
-		_show_controls()
-		return
-	queued=_cut() if event.button_index==MOUSE_BUTTON_LEFT else Fighter.COMMITTED
-	input_time=.23
+func _input(event: InputEvent) -> void:
+	controls.observe_release(event)
 
-func _cut() -> int:
-	var high:=Input.is_key_pressed(KEY_W)
-	var low:=Input.is_key_pressed(KEY_S)
-	if high==low: return Fighter.QUICK
-	return Fighter.HIGH if high else Fighter.LOW
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventMouseButton or finished:
+		return
+	if challenge.visible:
+		if event.pressed and not event.is_canceled() and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE]:
+			get_viewport().set_input_as_handled()
+			challenge.hide()
+			_show_controls()
+		return
+	if controls.handle_event(event):
+		get_viewport().set_input_as_handled()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.is_pressed() or event.is_echo(): return
+	if not event is InputEventKey: return
+	if not challenge.visible and not finished:
+		if controls.handle_event(event):
+			get_viewport().set_input_as_handled()
+		return
+	if not event.pressed or event.echo or event.is_canceled(): return
 	var enter: bool = event.keycode in [KEY_ENTER,KEY_KP_ENTER]
 	if challenge.visible:
 		if enter or event.keycode == KEY_SPACE:
@@ -263,80 +288,93 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			challenge.hide()
 			_show_controls()
 		return
-	if finished:
-		if result_sent or elapsed < .45: return
-		var won := hero.hp > 0
-		if event.keycode == KEY_R and not won:
-			get_viewport().set_input_as_handled()
+	if result_sent or elapsed < .45: return
+	var won := hero.hp > 0
+	if event.keycode == KEY_R and not won:
+		get_viewport().set_input_as_handled()
+		restart()
+	elif enter:
+		get_viewport().set_input_as_handled()
+		result_sent = true
+		guide.text = ''
+		resolved.emit(won)
+		if campaign.is_empty() and not is_queued_for_deletion():
 			restart()
-		elif enter:
-			get_viewport().set_input_as_handled()
-			result_sent = true
-			guide.text = ''
-			resolved.emit(won)
-			if campaign.is_empty() and not is_queued_for_deletion():
-				restart()
-				_show_challenge()
-		return
-	match event.keycode:
-		KEY_Q:
-			invoke_gift()
-			get_viewport().set_input_as_handled()
-			return
-		KEY_J: queued=_cut()
-		KEY_SHIFT: queued = Fighter.STEP
-		KEY_K: queued = Fighter.COMMITTED
-		KEY_I: queued = Fighter.WARD
-		KEY_U:
-			if not hero.bow: return
-			queued = Fighter.SHOT
-		_: return
-	get_viewport().set_input_as_handled()
-	input_time = .23
+			_show_challenge()
+
+func clear_combat_input() -> void:
+	controls.clear()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		queued = 0
-		input_time = 0.0
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT,
+		NOTIFICATION_PAUSED, NOTIFICATION_DISABLED, NOTIFICATION_EXIT_TREE]:
+		clear_combat_input()
 
 func _physics_process(dt: float) -> void:
 	if challenge.visible:
 		hero.pose(dt)
 		foe.pose(dt)
 		return
-	var step := float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))
-	step -= float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
-	var guard := Input.is_key_pressed(KEY_L) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-	var command := 0
-	if queued:
-		input_time -= dt
-		var has_direction := queued != Fighter.STEP or not is_zero_approx(step)
-		var replaces_guard := queued in [Fighter.STEP,Fighter.WARD]
-		if has_direction and hero.can_act(dt) and (not guard or replaces_guard):
-			command = queued
-			queued = 0
-		elif input_time <= 0.0:
-			queued = 0
+	var step := controls.movement().x
+	var action := controls.consume(dt, hero.can_act(dt))
+	var command := CombatInput.fighter_command(action)
+	if command == Fighter.STEP:
+		step = controls.step_direction.x
+		if is_zero_approx(step):
+			step = -hero.facing
 	var ai := _opponent(dt)
-	simulate(dt,step,command,guard,ai.x,ai.y,ai.z==1)
+	simulate(dt,step,command,controls.guarding(),ai.x,ai.y,ai.z==1)
 	_camera(dt)
 
 func _riposte_due() -> bool:
 	return RIPOSTE_TELLS.has(boss) and (ripostes_cleared==0 or (ripostes_cleared==1 and foe.hp*2<=foe.max_hp))
+
+static func cut_distance(fighter: Fighter, cut: int) -> float:
+	var arm := fighter.sword.get_node_or_null('Sword/ArsenalWeapon')
+	var id := int(arm.get_meta('arm',0)) if arm else 0
+	return CUT_DISTANCE[cut][id]
 
 # Read spacing and the opponent's own state. Once a swing starts it never tracks a retreat.
 func _opponent(dt: float) -> Vector3i:
 	if finished or foe.state not in ['guard','ready']: return Vector3i.ZERO
 	ai_time -= dt
 	var distance := foe.position.x-hero.position.x
+	if distance > 2.45 or hero.blocking():
+		bait_left = 0.0
+	bait_left = maxf(0.0,bait_left-dt)
+	if foe.exhausted:
+		return Vector3i(1 if distance < 2.25 else 0,0,0)
+	if bait_left > 0.0:
+		if hero.state == 'parried' and hero.clock < .08:
+			var counter := Fighter.LOW
+			if hero.ward_left > 0.0 and foe.stamina >= foe.cut_cost(Fighter.COMMITTED):
+				counter = RIPOSTE
+			elif foe.can_power() and not foe.power.has('bolt'):
+				counter = Fighter.POWER
+			var cut := Fighter.COMMITTED if counter == RIPOSTE else counter
+			var reach := float(foe.power.reach) if counter == Fighter.POWER else cut_distance(foe,cut)+.20
+			if distance <= reach and (counter == Fighter.POWER or foe.stamina >= foe.cut_cost(cut)):
+				bait_left = 0.0
+				ai_time = float(profile.pause)
+				ai_mode = 0
+				return Vector3i(0,counter,0)
+		var danger := hero.state == 'swing' and not hero.cut_recovering()
+		return Vector3i(0,0,1 if danger else 0)
+	# Later guardians can raise a real guard against repeated quick cuts.
+	# Their finite hold still spends stamina and exposes the low line.
+	if rushed_riposte and last_hero_cut == Fighter.QUICK and repeated_cuts >= 1:
+		if distance <= 2.15 and foe.stamina < 35.0 and foe.mana >= foe.ward_cost and foe.ward_left <= 0.0:
+			return Vector3i(0,Fighter.WARD,0)
+		if distance <= 2.15 and foe.stamina >= 40.0 and not hero.blocking():
+			bait_left = .87
+			repeated_cuts = 0
+			return Vector3i(0,0,1)
 	if ai_time > 0.0:
 		match ai_mode:
 			GUARD: return Vector3i(0,0,1)
 			RETREAT: return Vector3i(1 if distance < 2.65 else 0,0,0)
 		return Vector3i.ZERO
 	ai_mode = 0
-	if foe.exhausted:
-		return Vector3i(1 if distance < 2.25 else 0,0,0)
 	# These two watch the archer's hands. They hold their ground long enough
 	# for a shot, spending suflu even if the player closes behind it.
 	if boss in [2,5] and distance >= 2.4 and distance <= 3.8 and foe.stamina >= 28.0:
@@ -358,10 +396,11 @@ func _opponent(dt: float) -> Vector3i:
 	if Fighter.is_cut(action) and foe.stamina < foe.cut_cost(action):
 		return Vector3i.ZERO
 	var reach := 2.04
-	match action:
-		Fighter.QUICK, Fighter.HIGH: reach = 1.94
-		Fighter.LOW: reach = 1.72
-		Fighter.POWER: reach = float(foe.power.reach)
+	if Fighter.is_cut(action):
+		reach = cut_distance(foe,action)
+		if hero.speed < -.4: reach -= .09
+	elif action == Fighter.POWER:
+		reach = float(foe.power.reach)
 	if distance > reach: return Vector3i(-1,0,0)
 	attack_number += 1
 	ai_time = float(profile.pause)*(.58 if fury else 1.0)
@@ -382,6 +421,7 @@ func _opponent(dt: float) -> Vector3i:
 			return Vector3i(0,action,0)
 
 func simulate(dt: float, move: float, strike: int, guard: bool, rival_move: float, rival_strike: int, rival_guard: bool) -> void:
+	if dt <= 0.0: return
 	if finished:
 		elapsed += dt
 		for f in [hero,foe]:
@@ -396,20 +436,30 @@ func simulate(dt: float, move: float, strike: int, guard: bool, rival_move: floa
 	gift_time=maxf(0,gift_time-dt)
 	var drawing := hero.state == 'draw' and hero.clock < Fighter.DRAW_TIME
 	var power_winding := foe.power_winding()
+	var bow_clock := hero.clock
+	var power_clock := foe.clock
+	var bow_origin := hero.bow.release_origin() if drawing else Vector3.ZERO
+	var bolt_origin := Powers.bolt_origin(foe) if power_bolt and power_winding else Vector3.ZERO
 	var hero_was_live := hero.live()
 	var foe_was_live := foe.live()
+	var hero_was_recovering := hero.cut_recovering()
+	var foe_was_recovering := foe.cut_recovering()
 	var can_step := strike == Fighter.STEP and not is_zero_approx(move) and not hero.exhausted and hero.stamina >= Fighter.STEP_COST
+	var rival_cut := Fighter.COMMITTED if rival_strike == RIPOSTE else rival_strike
 	hero.update(dt,move,strike,guard and not can_step)
-	foe.update(dt,rival_move,Fighter.COMMITTED if rival_strike==RIPOSTE else rival_strike,rival_guard)
-	if rival_strike==RIPOSTE and foe.state=='swing' and foe.clock==0.0:
-		riposte=true
+	foe.update(dt,rival_move,rival_cut,rival_guard)
+	if rival_strike == RIPOSTE and RIPOSTE_TELLS.has(boss) and foe.state == 'swing' and foe.clock == 0.0:
+		riposte = true
 		_feedback(foe,RIPOSTE_TELLS[boss],GOLD)
 		cue.emit('guard')
-	elif riposte and (foe.state=='parried' or (foe.cut_recovering() and not foe.spent and foe.position.x-hero.position.x>2.06)):
-		riposte=false
-		ripostes_cleared+=1
-	elif foe.state!='swing':
-		riposte=false
+	if hero.state == 'swing' and hero.clock == 0.0 and Fighter.is_cut(hero.attack):
+		repeated_cuts = repeated_cuts+1 if last_hero_cut == hero.attack else 1
+		last_hero_cut = hero.attack
+		if hero.attack != Fighter.QUICK:
+			bait_left = 0.0
+	elif hero.clock == 0.0 and hero.state == 'draw':
+		repeated_cuts = 0
+		bait_left = 0.0
 	if not power_winding and foe.power_winding():
 		_feedback(foe,foe.power.hint,Color(foe.power.color))
 	if strike == Fighter.WARD and hero.ward_left == 0.0 and hero.mana < hero.ward_cost:
@@ -420,38 +470,50 @@ func simulate(dt: float, move: float, strike: int, guard: bool, rival_move: floa
 		_feedback(hero,'Suflu insuficient pentru pas',GOLD)
 	elif hero.state == 'ready' and (Fighter.is_cut(strike) or tired_shot):
 		_feedback(hero,'Suflu insuficient',GOLD)
-	if not hero_was_live and hero.live(): cue.emit('blade')
-	if not foe_was_live and foe.live(): cue.emit('blade')
+	if not hero_was_live and hero.steel_interval.x >= 0.0: cue.emit('blade')
+	if not foe_was_live and foe.steel_interval.x >= 0.0: cue.emit('blade')
 	_space_fighters()
 	hero.pose(dt)
 	foe.pose(dt)
+	var arrow_from := 0.0
+	var bolt_from := 0.0
 	if drawing and hero.state == 'draw' and hero.clock >= Fighter.DRAW_TIME:
-		arrow.position = to_local(hero.bow.to_global(Bow.FULL_DRAW+Vector3.RIGHT*Bow.ARROW_LENGTH))
+		arrow_from = clampf((Fighter.DRAW_TIME-bow_clock)/dt,0.0,1.0)
+		arrow.global_transform = Transform3D(hero.bow.global_basis,bow_origin.lerp(hero.bow.release_origin(),arrow_from))
 		gifted_arrow=discipline==1 and gift_time>0
 		if gifted_arrow: gift_time=0
 		arrow_left = ARROW_RANGE
 		arrow.show()
 		cue.emit('blade')
 	if power_bolt and power_winding and foe.state == 'swing' and not foe.power_winding():
-		power_bolt.position = to_local(foe.to_global(Vector3(.61,float(foe.power.height),.14)))
+		bolt_from = clampf((foe.timing().x-power_clock)/dt,0.0,1.0)
+		power_bolt.global_position = bolt_origin.lerp(Powers.bolt_origin(foe),bolt_from)
 		power_left = float(foe.power.range)
 		power_bolt.show()
 		cue.emit('blade')
 	# Snapshot contacts before applying recoil or defeat.
 	var first := contact(hero,foe)
 	var second := contact(foe,hero)
-	var shot := _fly_arrow(dt)
-	var spell := _fly_power(dt)
+	var shot := _fly_arrow(dt,arrow_from)
+	var spell := _fly_power(dt,bolt_from)
+	if riposte and first and not first.guard and hero.attack == Fighter.QUICK and foe.clock < foe.timing().x:
+		rushed_riposte = true
 	if first: resolve(hero,foe,first)
 	if second: resolve(foe,hero,second)
 	if shot: resolve(hero,foe,shot,true)
 	if spell: resolve(foe,hero,spell,true,true)
-	if hero_was_live and not hero.live() and not hero.spent and hero.state == 'swing':
+	if not hero_was_recovering and hero.cut_recovering() and not hero.spent:
 		_feedback(hero,'Ratat',GOLD)
-	if foe_was_live and not foe.live() and not foe.spent and foe.state == 'swing':
+	var foe_whiff := foe.cut_recovering() and not foe.spent and (foe.attack != Fighter.POWER or not foe.power.has('bolt'))
+	if not foe_was_recovering and foe_whiff:
 		_feedback(foe,'Ratat',GOLD)
+	if riposte and (foe_whiff or foe.state != 'swing'):
+		if foe_whiff or foe.state in ['parried','stun','broken']:
+			ripostes_cleared += 1
+		riposte = false
 	if hero.hp == 0 or foe.hp == 0:
 		finished = true
+		clear_combat_input()
 		_clear_arrow()
 		_clear_power()
 		elapsed = 0
@@ -475,11 +537,11 @@ func _clear_arrow() -> void:
 	arrow_left = 0.0
 	if arrow: arrow.hide()
 
-func _fly_arrow(dt: float) -> Dictionary:
+func _fly_arrow(dt: float, from: float) -> Dictionary:
 	if arrow_left <= 0.0: return {}
-	var step := minf(ARROW_SPEED*dt,arrow_left)
+	var step := minf(ARROW_SPEED*dt*(1.0-from),arrow_left)
 	arrow_left -= step
-	var hit := _flight_contact(arrow,foe,step,Bow.ARROW_LENGTH,ARROW_RADIUS)
+	var hit := _flight_contact(arrow,foe,step,Bow.ARROW_LENGTH,ARROW_RADIUS,Vector2(from,from+step/(ARROW_SPEED*dt)))
 	if hit:
 		_clear_arrow()
 	elif arrow_left <= 0.0:
@@ -491,11 +553,12 @@ func _clear_power() -> void:
 	power_left = 0.0
 	if power_bolt: power_bolt.hide()
 
-func _fly_power(dt: float) -> Dictionary:
+func _fly_power(dt: float, from: float) -> Dictionary:
 	if power_left <= 0.0: return {}
-	var step := minf(float(foe.power.speed)*dt,power_left)
+	var speed := float(foe.power.speed)
+	var step := minf(speed*dt*(1.0-from),power_left)
 	power_left -= step
-	var hit := _flight_contact(power_bolt,hero,-step,foe.power.length,foe.power.radius)
+	var hit := _flight_contact(power_bolt,hero,step,foe.power.length,foe.power.radius,Vector2(from,from+step/(speed*dt)))
 	if hit:
 		_clear_power()
 	elif power_left <= 0.0:
@@ -503,52 +566,37 @@ func _fly_power(dt: float) -> Dictionary:
 		_feedback(foe,'Vrajă ratată',GOLD)
 	return hit
 
-static func _flight_contact(shot: Node3D, target: Fighter, step: float, length: float, radius: float) -> Dictionary:
+static func _flight_contact(shot: Node3D, target: Fighter, step: float, length: float, radius: float, interval: Vector2) -> Dictionary:
 	var previous := shot.global_position
-	shot.position.x += step
-	var tip := shot.global_position
-	var shaft := shot.global_basis.x*length
-	return _sweep([previous-shaft,previous],[tip-shaft,tip],target,radius)
+	var direction := shot.global_basis.x.normalized()
+	var tip := previous+direction*step
+	shot.global_position = tip
+	var shaft := direction*length
+	return _sweep([previous-shaft,previous],[tip-shaft,tip],target,radius,interval)
 
 static func near_segment(a: Vector3,b: Vector3,c: Vector3,d: Vector3,r: float) -> Variant:
 	var pair := Geometry3D.get_closest_points_between_segments(a,b,c,d)
 	if pair[0].distance_squared_to(pair[1]) <= r*r: return pair[0]
 	return null
 
-# Sweep both moving segments. The maximum relative substep is smaller than the
-# thinnest contact diameter, even during the middle of an overhead cut.
 static func contact(a: Fighter, b: Fighter) -> Dictionary:
+	if a.steel_interval.x >= 0.0:
+		return SteelContact.contact(a,b,BLADE_RADIUS)
+	# Directly posed live rigs have no simulated interval.
 	if not a.live(): return {}
 	return _sweep(a.last_edge,a.edge,b,BLADE_RADIUS)
 
-static func _sweep(previous: Array[Vector3], current: Array[Vector3], b: Fighter, radius: float) -> Dictionary:
-	var travel := maxf(previous[0].distance_to(current[0]),previous[1].distance_to(current[1]))
-	var drift := 0.0
-	for j in b.hurt.size(): drift = maxf(drift,b.last_hurt[j].distance_to(b.hurt[j]))
-	if b.blocking():
-		for j in 2: drift = maxf(drift,b.last_edge[j].distance_to(b.edge[j]))
-	var count := maxi(1,ceili((travel+drift)/.025))
-	for i in range(1,count+1):
-		var t := float(i)/count
-		var h := previous[0].lerp(current[0],t)
-		var p := previous[1].lerp(current[1],t)
-		if b.blocking():
-			var block = near_segment(h,p,b.last_edge[0].lerp(b.edge[0],t),b.last_edge[1].lerp(b.edge[1],t),radius+BLADE_RADIUS)
-			if block != null: return {'at':block,'guard':true}
-		for j in Fighter.RADII.size():
-			var k := j*2
-			var hit = near_segment(h,p,b.last_hurt[k].lerp(b.hurt[k],t),b.last_hurt[k+1].lerp(b.hurt[k+1],t),Fighter.RADII[j]+radius)
-			if hit != null: return {'at':hit,'guard':false}
-	return {}
+static func _sweep(previous: Array[Vector3], current: Array[Vector3], b: Fighter, radius: float, interval := Vector2(0,1)) -> Dictionary:
+	# A directly posed guard has no raise fraction. Updated rigs always set it.
+	if b.blocking() and is_inf(b.steel_guard_from):
+		b.steel_guard_from = 0.0
+		var hit := SteelContact.flight(previous,current,b,radius,BLADE_RADIUS,interval)
+		b.steel_guard_from = INF
+		return hit
+	return SteelContact.flight(previous,current,b,radius,BLADE_RADIUS,interval)
 
 func resolve(attacker: Fighter, defender: Fighter, hit: Dictionary, ranged := false, spell := false) -> void:
 	if not ranged: attacker.spent = true
-	if riposte and defender==foe and not ranged:
-		attacker.begin('parried')
-		_sparks(hit.at,'ffe998')
-		_feedback(hero,'Lamele se leagă · Ferește-te sau parează',GOLD)
-		cue.emit('guard')
-		return
 	var damage := ARROW_DAMAGE if ranged else attacker.cut_damage()
 	if spell: damage = int(attacker.power.damage)
 	var fire_cut := attacker == hero and not ranged and discipline == 0 and gift_time > 0
@@ -568,6 +616,10 @@ func resolve(attacker: Fighter, defender: Fighter, hit: Dictionary, ranged := fa
 	if fire_cut:
 		damage += 16
 		gift_time = 0.0
+	# The Strigoi punishes cutting into the announced sweep. Its normal
+	# attacks and a sweep met with a guard retain their usual damage.
+	if boss == 1 and riposte and attacker == foe and not ranged and not hit.guard:
+		damage += 40
 	damage = maxi(1,damage-defender.protection)
 	if bool(hit.guard):
 		damage = ceili(damage*.65)
@@ -584,7 +636,11 @@ func resolve(attacker: Fighter, defender: Fighter, hit: Dictionary, ranged := fa
 	else:
 		var shattered:=riposte and attacker==foe and not ranged and defender.ward_left>0.0
 		if shattered: defender.ward_left=0.0
-		defender.begin('stun')
+		# The telegraphed stance lets the guardian finish a counter through a short cut.
+		var braces:=defender==foe and riposte and not ranged and attacker.attack==Fighter.QUICK
+		if braces and boss == 1:
+			damage = ceili(damage / 3.0)
+		if not braces: defender.begin('stun')
 		# Later guardians answer a hit instead of finishing an old wait after recoil.
 		if defender==foe and boss!=0:
 			ai_time=minf(ai_time,.09 if boss==1 else .025)
@@ -593,7 +649,8 @@ func resolve(attacker: Fighter, defender: Fighter, hit: Dictionary, ranged := fa
 			defender.spend_stamina(drain)
 			_feedback(defender,'−%d viață  •  −%d suflu' % [damage,int(drain)],DAMAGE_COLOR)
 		else:
-			_feedback(defender,('Scut străpuns · −%d' if shattered else '−%d viață') % damage,DAMAGE_COLOR)
+			var report:='Scut străpuns · −%d' if shattered else ('Ține piept · −%d' if braces else '−%d viață')
+			_feedback(defender,report % damage,DAMAGE_COLOR)
 		if not ranged and attacker.attack == Fighter.POWER and attacker.power.has('heal') and attacker.hp > 0:
 			var heal := mini(attacker.max_hp-attacker.hp,mini(defender.hp,int(attacker.power.heal)))
 			attacker.hp += heal
@@ -696,7 +753,8 @@ func _interface() -> void:
 	_label(canvas,hint,Rect2(389,81,502,55),17,CREAM)
 
 	_label(canvas,banner,Rect2(240,149,800,65),45,CREAM)
-	_label(canvas,gift_label,Rect2(21,167,348,34),17,MANA_COLOR)
+	_plate(canvas,Rect2(24,166,340,36),Color('1c1726f3'),Color('aa8054'))
+	_label(canvas,gift_label,Rect2(24,167,340,34),17,MANA_COLOR)
 	prompt_panel = _plate(canvas,Rect2(36,605,1208,53),Color('211828ed'),Color('9d714c'))
 	challenge.text = 'Zmeul cel Tânăr: „Dacă-l vrei pe Luca, încrucișăm fierul!”' if boss == 0 else '%s te provoacă.' % profile.name
 	_label(canvas,challenge,Rect2(50,607,1180,49),23,CREAM)

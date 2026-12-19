@@ -231,6 +231,9 @@ func finish_bout(id: String, outcome: String) -> bool:
 func travel(from: String, landing: String) -> bool:
 	if not walk_to(from): return false
 	push(KEY_E)
+	for frame in 300:
+		if game.mode!='bell_loading': break
+		await process_frame
 	return check(game.valley.nearby==landing and game.mode=='walk','through '+from+' to '+landing)
 
 func save_from_court(style: int, sealed: bool) -> Dictionary:
@@ -300,9 +303,9 @@ func run():
 	var entry: String='copper.well' if route[1] else 'copper.entry'
 	if route[1]:
 		check(Bells.portal(game.story.data,'court.copper').is_empty(),'the sealed gate stays sealed')
-		if not travel('court.entry','market') or not travel('well',entry): return finish()
+		if not await travel('court.entry','market') or not await travel('well',entry): return finish()
 	else:
-		if not travel('court.copper',entry): return finish()
+		if not await travel('court.copper',entry): return finish()
 	check(game.story.data.bells.anchor==entry and game.valley.region.spec.name==Story.TITLE,'land on the authored Copper floor')
 	push(KEY_M)
 	check(game.mode=='map' and game.ui.page.find_children('*','ScrollContainer',true,false).size()==1,'regional map has scrollable legend')
@@ -382,9 +385,9 @@ func run():
 	for key in ['choices','decisions','style','vow','q','eve','bronze','answers']:
 		check(saved.data[key]==start[key],'prior campaign value retained: '+key)
 	check(Bells.task(game.story.data).title==Bells.event('glass.shelter').title,'tracker moves on to the Glass Mountains')
-	if not travel('copper.glass','glass.entry'): return finish()
+	if not await travel('copper.glass','glass.entry'): return finish()
 	if chain:
-		travel('glass.entry','copper.glass')
+		await travel('glass.entry','copper.glass')
 		return finish()
 	if not await interact('glass.shelter',0,{}): return finish()
 	# The Glass walk suite plays the boards. This suite checks the Copper-specific echo.
@@ -396,7 +399,7 @@ func run():
 	check(reflection.contains(echo),'the ridge explicitly reflects the Copper choice')
 	check(font.get_multiline_string_size(reflection,HORIZONTAL_ALIGNMENT_LEFT,915,20).y<=131,'ridge echo fits the dialogue')
 	if not await interact('glass.reflection',0,{}): return finish()
-	if not travel('glass.entry','copper.glass'): return finish()
+	if not await travel('glass.entry','copper.glass'): return finish()
 	check(game.valley.region.people.has('Achim')!=facts.get('achim_taken',false),'ridge re-entry reconstructs Achim’s presence')
 	if route_index==1:
 		check(not Story.page('copper.cup',game.story.data).words.contains('Omul din colț'),'late cup does not invent an absent witness')
@@ -406,9 +409,9 @@ func run():
 
 func finish_oath(route: int) -> void:
 	if not check(GlassFixture.prefix(game.story.data,'glass.brothers',{'glass.ascent':1,'glass.mine_guard':2}),'prepare the oath fixture past Luca’s rescue'): return
-	if not travel('copper.glass','glass.entry'): return
+	if not await travel('copper.glass','glass.entry'): return
 	if not await interact('glass.brothers',0,{}): return
-	if not travel('glass.beyond','beyond.entry'): return
+	if not await travel('glass.beyond','beyond.entry'): return
 	if not await interact('beyond.threshold',0,{}): return
 	# The Beyond walk suite plays the boards and bouts. Here the oath keeps the real Copper record.
 	if not check(BeyondFixture.prefix(game.story.data,'beyond.vigil'),'prepare an expanded Beyond continuation'): return
@@ -418,17 +421,17 @@ func finish_oath(route: int) -> void:
 	if route==1:
 		check(game.valley.region.people.get('Achim') is CopperActor,'the forgotten village uses Achim’s authored actor')
 		if not await interact('beyond.achim',0,{}): return
-	if not travel('beyond.home','square'): return
+	if not await travel('beyond.home','square'): return
 	for step in ['valley.reunion','valley.lucahome','valley.oath','valley.after']:
 		if not await interact(step,[0,1,2,0][route] if step=='valley.oath' else 0,{}): return
 	var resumed:=Journey.new()
 	if not check(resumed.resume(slot),'new oath survives reload'): return
 	check(resumed.data.bells.get('kept_achim_payment',false)==(route==1),'only the paid Death route records retained payment')
 	check(game.valley.villagers.luca.visible,'Luca remains physically at home on these four routes')
-	if not travel('square','beyond.home') or not travel('beyond.entry','glass.beyond'): return
+	if not await travel('square','beyond.home') or not await travel('beyond.entry','glass.beyond'): return
 	check(not game.valley.region.people.has('Costea') and not game.valley.region.people.has('Luca'),'expanded Glass stays resolved after the oath')
 	check(game.story.data.bells.events['glass.brothers']==resumed.data.bells.events['glass.brothers'],'the brothers keep their decision on re-entry')
-	if not travel('glass.entry','copper.glass'): return
+	if not await travel('glass.entry','copper.glass'): return
 	check(game.valley.region.people.has('Achim')!=(route==1),'Achim’s fate persists on Copper re-entry after the oath')
 
 func check_cup_wall() -> void:

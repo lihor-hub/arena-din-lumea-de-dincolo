@@ -91,6 +91,9 @@ func walk_to(id: String) -> bool:
 func travel(from: String, landing: String) -> bool:
 	if not walk_to(from): return false
 	push(KEY_E)
+	for frame in 300:
+		if game.mode!='bell_loading': break
+		await process_frame
 	return check(game.valley.nearby==landing and game.mode=='walk','through %s to %s (at %s, %s)'%[from,landing,game.valley.nearby,game.mode])
 
 func board_view() -> Control:
@@ -279,8 +282,11 @@ func run():
 		push(KEY_E)
 		check(game.story.data.bells.region=='copper' and game.valley.nearby=='copper.glass','failed transition stays in Copper')
 		retry('')
-		if not check(game.valley.nearby=='glass.entry','retried crossing reaches Glass'): return finish()
-	elif not travel('copper.glass','glass.entry'): return finish()
+		for frame in 300:
+			if game.mode!='bell_loading': break
+			await process_frame
+		if not check(game.mode=='walk' and game.valley.nearby=='glass.entry','retried crossing reaches Glass'): return finish()
+	elif not await travel('copper.glass','glass.entry'): return finish()
 	check(game.valley.region.spec.name=='Muchia oglinzilor','land on the ridge floor')
 	check(Bells.portal(game.story.data,'glass.beyond').is_empty(),'the northern portal waits for the brothers')
 	await capture('01-sosire')
@@ -375,9 +381,9 @@ func run():
 		check(saved.data[key]==start[key],'prior campaign value retained: '+key)
 	for id in start.bells.events: check(record.get(id)==start.bells.events[id],'earlier answer retained: '+id)
 	# Onward to the forgotten village and back again.
-	if not travel('glass.beyond','beyond.entry'): return finish()
+	if not await travel('glass.beyond','beyond.entry'): return finish()
 	if chain:
-		travel('beyond.entry','glass.beyond')
+		await travel('beyond.entry','glass.beyond')
 		return finish()
 	await capture('04-taram')
 	var costea: String=Bells.REGIONS.beyond.story.page('beyond.vigil',game.story.data).words
@@ -405,9 +411,9 @@ func run():
 	match echo.nistor:
 		'closed': check(parley.words.contains('galeria închisă'),'a closed mine stays closed in the bargain')
 		'paid': check(parley.words.contains('se oprește lucrul'),'the paid shift gives miners terms they can enforce')
-	if not travel('beyond.entry','glass.beyond'): return finish()
+	if not await travel('beyond.entry','glass.beyond'): return finish()
 	check(not game.valley.region.people.has('Costea'),'re-entry keeps Costea beyond the ridge')
-	if not travel('glass.entry','copper.glass') or not travel('copper.glass','glass.entry'): return finish()
+	if not await travel('glass.entry','copper.glass') or not await travel('copper.glass','glass.entry'): return finish()
 	check(Bells.task(game.story.data).get('chapter','')!=Story.TITLE,'no glass objective left after the brothers')
 	return finish()
 

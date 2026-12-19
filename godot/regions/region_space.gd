@@ -22,7 +22,7 @@ var scenery := Node3D.new()
 var environment := Environment.new()
 var layout_state: Array = []
 
-func build(data: Dictionary) -> void:
+func build(data: Dictionary, frame_budget_usec := 0) -> void:
 	region=data.bells.region
 	spec=Catalog.floor_spec(region,data.bells.floor)
 	sites=spec.sites
@@ -42,9 +42,10 @@ func build(data: Dictionary) -> void:
 	sun.directional_shadow_max_distance=24
 	add_child(sun)
 	add_child(scenery)
-	restore(data)
+	await restore(data,frame_budget_usec)
 
-func restore(data: Dictionary) -> void:
+func restore(data: Dictionary, frame_budget_usec := 0) -> void:
+	var slice_start := Time.get_ticks_usec()
 	var visible_props: Array = []
 	var rows: Array=spec.props
 	if region=='copper': rows=rows+CopperCanon.PROPS
@@ -63,8 +64,12 @@ func restore(data: Dictionary) -> void:
 	var state:=[visible_props,exits,cast]
 	if state==layout_state: return
 	layout_state=state
-	for prop in scenery.get_children(): prop.free()
-	for actor in people.values(): actor.free()
+	for prop in scenery.get_children():
+		prop.free()
+		slice_start = await _next_slice(slice_start,frame_budget_usec)
+	for actor in people.values():
+		actor.free()
+		slice_start = await _next_slice(slice_start,frame_budget_usec)
 	people.clear()
 	solids.clear()
 	var center:=bounds.get_center()
@@ -72,6 +77,7 @@ func restore(data: Dictionary) -> void:
 	if spec.has('scene'):
 		var room: PackedScene = load(spec.scene)
 		if room: scenery.add_child(room.instantiate())
+		slice_start = await _next_slice(slice_start,frame_budget_usec)
 	for x in [bounds.position.x,bounds.end.x]:
 		_box(Vector3(x,1.1,center.y),Vector3(.45,2.2,bounds.size.y+.45),spec.wall)
 	for z in [bounds.position.y,bounds.end.y]:
@@ -80,6 +86,7 @@ func restore(data: Dictionary) -> void:
 		solids.append(AABB(shape[0]-shape[1]*.5,shape[1]))
 	for row in visible_props:
 		_box(row[0],row[1],row[2])
+		slice_start = await _next_slice(slice_start,frame_budget_usec)
 	for id in sites:
 		var linked:=exits.has(id)
 		var p:=point(id)
@@ -88,6 +95,7 @@ func restore(data: Dictionary) -> void:
 		if linked:
 			for side in [-1,1]:
 				_box(p+Vector3(1.15*side,.95,0),Vector3(.22,1.9,.26),spec.wall)
+		slice_start = await _next_slice(slice_start,frame_budget_usec)
 	for speaker in cast:
 		var row: Array = cast[speaker]
 		if not sites.has(row[1]): continue
@@ -102,7 +110,14 @@ func restore(data: Dictionary) -> void:
 		person.position=point(row[1])+row[2]
 		people[speaker]=person
 		solids.append(AABB(person.position-Vector3(.26,0,.26),Vector3(.52,1.68,.52)))
+		slice_start = await _next_slice(slice_start,frame_budget_usec)
 	_build_trail()
+
+func _next_slice(start_usec: int, budget_usec: int) -> int:
+	if budget_usec <= 0 or Time.get_ticks_usec()-start_usec < budget_usec:
+		return start_usec
+	await get_tree().process_frame
+	return Time.get_ticks_usec()
 
 func _box(p: Vector3, size: Vector3, color: String) -> void:
 	Form.box(scenery,p,size,color)
@@ -118,9 +133,14 @@ func can_stand(p: Vector3) -> bool:
 	var planar:=Vector2(p.x,p.z)
 	if not bounds.grow(-RADIUS).has_point(planar): return false
 	for box in solids:
-		var footprint:=Rect2(box.position.x,box.position.z,box.size.x,box.size.z).grow(RADIUS)
-		if box.position.y<1.6 and box.end.y>.18 and footprint.has_point(planar): return false
+		if _blocks_feet(box) and _footprint(box).has_point(planar): return false
 	return true
+
+func _blocks_feet(box: AABB) -> bool:
+	return box.position.y<1.6 and box.end.y>.18
+
+func _footprint(box: AABB) -> Rect2:
+	return Rect2(box.position.x,box.position.z,box.size.x,box.size.z).grow(RADIUS)
 
 func clear_view(p: Vector3) -> bool:
 	if p.y<0: return false
@@ -151,9 +171,27 @@ func _build_trail() -> void:
 	trail.region=Rect2i(start,end-start+Vector2i.ONE)
 	trail.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	trail.update()
-	for y in range(start.y,end.y+1):
-		for x in range(start.x,end.x+1):
-			trail.set_point_solid(Vector2i(x,y),not can_stand(Vector3(x*CELL,0,y*CELL)))
+	# Reset every cell even when update() keeps the current grid after a story change.
+	trail.fill_solid_region(trail.region)
+	trail.fill_solid_region(_grid_rect(bounds.grow(-RADIUS)),false)
+	for box in solids:
+		if _blocks_feet(box):
+			trail.fill_solid_region(_grid_rect(_footprint(box)))
+
+func _grid_rect(rect: Rect2) -> Rect2i:
+	var start:=Vector2i(_first_cell_at(rect.position.x),_first_cell_at(rect.position.y))
+	var end:=Vector2i(_first_cell_at(rect.end.x),_first_cell_at(rect.end.y))
+	# Both Rect2.has_point() and Rect2i exclude the right and bottom edges.
+	return Rect2i(start,(end-start).max(Vector2i.ZERO))
+
+func _first_cell_at(edge: float) -> int:
+	var index:=ceili(edge/CELL)
+	# Sample in the same vector precision as can_stand() received from the old scan.
+	while Vector2((index-1)*CELL,0).x>=edge:
+		index-=1
+	while Vector2(index*CELL,0).x<edge:
+		index+=1
+	return index
 
 func _cell(p: Vector3) -> Vector2i:
 	var rounded:=Vector2i(roundi(p.x/CELL),roundi(p.z/CELL))

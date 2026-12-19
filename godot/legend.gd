@@ -4,7 +4,28 @@ const Journey=preload('res://journey.gd')
 const Folk=preload('res://folk.gd')
 const Tailor=preload('res://tailor.gd')
 const Form=preload('res://form.gd')
-var mihai:=Folk.new()
+
+class Mihai extends Folk:
+	var walking := false
+	var swing := 0.0
+
+	func _head(kid: bool, _sculpt_role := '') -> void:
+		super(kid,'mihai')
+
+	func _joints(hello: float) -> void:
+		super(hello)
+		if not walking: return
+		# Follow supplies the stride phase before Folk processes this child.
+		# Apply it after the idle knee solve, then plant the swinging shoes.
+		body.position.y = 0.0
+		for i in 2:
+			var step := swing*(1.0-2*i)
+			legs[i].rotation.x += step
+			knees[i].rotation.x += maxf(0.0,-step)*.52
+			ankles[i].basis = knees[i].global_basis.inverse()*global_basis.scaled_local(body.scale*legs[i].scale)
+		_plant(false)
+
+var mihai:=Mihai.new()
 var hearths:=Node3D.new()
 var spring:=Node3D.new()
 var trail:Array[Vector3]=[]
@@ -18,7 +39,7 @@ func build(ground) -> void:
 	shore=ground.surface(Journey.SITES.lake+Vector3(-1.6,0,-.46))
 	add_child(mihai)
 	mihai.build('child')
-	Tailor.fit(mihai)
+	Tailor.fit(mihai,Tailor.MIHAI)
 	mihai.scale*=1.08
 	add_child(hearths)
 	hearths.position=ground.surface(Journey.SITES.ruin)
@@ -60,6 +81,7 @@ func restore(journey:Journey) -> void:
 	spring.visible=d.answers.size()==2 and d.answers[1]==0
 	mihai.visible=d.forest>=5
 	escort=d.forest==10
+	mihai.walking=false
 	if not escort:
 		trail.clear()
 		mihai.position=lodge if d.forest>10 else shore
@@ -73,6 +95,7 @@ func follow(hero:Vector3,dt:float) -> void:
 		for i in spring.get_child_count():
 			var t:=mihai.clock*1.6+i*2.4
 			spring.get_child(i).position=Vector3(1.33*sin(t),1.6+.6*sin(i+t*2),-4.3+1.33*cos(t))
+	mihai.walking=false
 	if not escort: return
 	# Retrace the hero's footsteps rather than taking shortcuts through trees or the lake.
 	if trail.is_empty() or hero.distance_to(trail.back())>3:
@@ -86,6 +109,6 @@ func follow(hero:Vector3,dt:float) -> void:
 	if step.length_squared()>.000001:
 		mihai.rotation.y=lerp_angle(mihai.rotation.y,atan2(step.x,step.z),minf(1,dt*11))
 		stride+=step.length()*5.4
-		mihai.legs[0].rotation.x=sin(stride)*.52
-		mihai.legs[1].rotation.x=-sin(stride)*.52
+		mihai.walking=true
+		mihai.swing=sin(stride)*.52
 	if mihai.position.distance_to(trail[0])<.045: trail.pop_front()

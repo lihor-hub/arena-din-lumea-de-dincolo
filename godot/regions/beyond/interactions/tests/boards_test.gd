@@ -301,8 +301,14 @@ func run() -> void:
 		check(not Bells.available(game.story.data,LOOM) and not Bells.available(game.story.data,PARLEY),'completed legacy boards do not replay')
 		if walk_to('beyond.home'):
 			press(KEY_E)
-			check(game.story.data.bells.region=='valley','old home route still works after the oath')
+			for frame in 300:
+				if game.mode!='bell_loading': break
+				await process_frame
+			check(game.mode=='walk' and game.story.data.bells.region=='valley','old home route still works after the oath')
 			press(KEY_E)
-			check(game.story.data.bells.region=='beyond' and game.valley.nearby=='beyond.home','old home route still re-enters Beyond')
+			for frame in 300:
+				if game.mode!='bell_loading': break
+				await process_frame
+			check(game.mode=='walk' and game.story.data.bells.region=='beyond' and game.valley.nearby=='beyond.home','old home route still re-enters Beyond')
 	print('BEYOND BOARDS style=%d checks=%d fails=%d keys=%d mouse=%d' % [style,checks,failures,keys,clicks])
 	quit(int(failures>0))

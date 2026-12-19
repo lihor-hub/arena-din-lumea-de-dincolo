@@ -6,6 +6,9 @@ const NAMES := ['Sabie de oțel','Sabie de brâu','Bardă de hotar','Buzdugan cu
 const LENGTHS := [1.03,.86,.81,.72,1.30]
 const EDGE_BASE := [Vector3(0,.118,0),Vector3(.055,.128,0),Vector3(.185,.470,0),Vector3(.054,.477,0),Vector3(.053,.154,0)]
 const EDGE_TIP := [Vector3(0,1.03,0),Vector3(.126,.86,0),Vector3(.193,.81,0),Vector3(0,.72,0),Vector3(0,1.30,0)]
+# Handling only: carry-through and support-hand marker (no change to damage or timings).
+const FOLLOW := [1.0,.62,1.30,1.43,1.22]
+const SUPPORT_GRIP := Vector3(0,-.183,0)
 const META := 'arsenal_original'
 const VISUAL := 'ArsenalWeapon'
 
@@ -28,6 +31,8 @@ static func dress(fighter: Node3D, arm: int) -> void:
 	var original := user.sword.get_node_or_null('Sword') as MeshInstance3D
 	if not original: return
 	if arm < 0 or arm >= NAMES.size(): arm = 0
+	user.weapon_follow = FOLLOW[arm]
+	user.support_grip = SUPPORT_GRIP if arm == 4 else Vector3.ZERO
 	var weapon := original.get_node_or_null(VISUAL) as MeshInstance3D
 	if arm == 0:
 		if not original.has_meta(META): return
@@ -60,8 +65,7 @@ static func _contact(user: Fighter, base: Vector3, tip: Vector3) -> void:
 	# An equipment swap is not a swing from the last weapon's tip to the new one.
 	user.edge = [user.root_edge.global_position,user.point.global_position]
 	user.last_edge = user.edge.duplicate()
-	user.trace.clear()
-	user.streak.clear_surfaces()
+	user.clear_trail()
 
 static func _paint() -> StandardMaterial3D:
 	if not _finish:

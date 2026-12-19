@@ -12,6 +12,7 @@ const Form = preload('res://form.gd')
 const Forest = preload('res://forest.gd')
 const Journey = preload('res://journey.gd')
 const Smith = preload('res://smith.gd')
+const CombatInput = preload('res://controls/combat_input.gd')
 
 const QUARRIES := [
 	{'site':'ruin','title':'Moroi de lut','model':1,'hp':66,'pace':1.94,'wait':.65,'turn':2.4,'hint':'Ridică tăișul','tone':'f4b474'},
@@ -28,10 +29,11 @@ const AGGRO := 4.8
 const LEASH := 7.0
 const SPACE := .77
 const MISS := 'Lovitură în gol'
-const DIRECTION_KEYS := [KEY_W,KEY_A,KEY_S,KEY_D,KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT]
-const ATTACK_KEYS := {KEY_J:Fighter.QUICK,KEY_K:Fighter.COMMITTED,KEY_U:Fighter.HIGH,
-	KEY_O:Fighter.LOW,KEY_I:Fighter.WARD,KEY_SHIFT:Fighter.STEP}
-
+const CUTS := [
+	[Fighter.HIGH,Fighter.COMMITTED,Fighter.QUICK],
+	[Fighter.LOW,Fighter.QUICK,Fighter.HIGH],
+	[Fighter.COMMITTED,Fighter.LOW,Fighter.HIGH],
+]
 class Quarry extends Node3D:
 	var id := 0
 	var rig := Fighter.new()
@@ -84,14 +86,15 @@ var _parts := {}
 var _body_pose := Transform3D.IDENTITY
 var _safe := Vector3.ZERO
 var _step := Vector3.ZERO
-var _queued := 0
-var _queue_time := 0.0
+var controls := CombatInput.new()
 var _notice_time := 0.0
-var _mouse_guard := false
+var _mouse_guard: bool:
+	get: return controls.mouse_guard
 var _sheathed_at := -1
 
 func build(valley: Node3D) -> void:
 	world = valley
+	controls.legacy_u_high = true
 	held = valley.hero.body
 	for i in QUARRIES.size():
 		var entry: Dictionary = QUARRIES[i]
@@ -211,7 +214,7 @@ func target() -> Quarry:
 func set_paused(on: bool) -> void:
 	if paused != on:
 		paused = on
-		_clear_input()
+		clear_combat_input()
 
 func set_drawn(on: bool, data: Dictionary = {}, force := false) -> bool:
 	if not is_instance_valid(held) or drawn == on:
@@ -221,7 +224,7 @@ func set_drawn(on: bool, data: Dictionary = {}, force := false) -> bool:
 	if not on and not force and _in_combat():
 		_report('Îndepărtează-te de fiară înainte să bagi arma în teacă.')
 		return drawn
-	_clear_input()
+	clear_combat_input()
 	drawn = on
 	if on:
 		_draw(data)
@@ -302,73 +305,67 @@ func _sheathe() -> void:
 func _available() -> bool:
 	return is_instance_valid(world) and world.active and not world.portrait and not world.room and not world.conversation.actor
 
-func _clear_input() -> void:
-	_queued = 0
-	_queue_time = 0.0
-	_mouse_guard = false
+func clear_combat_input() -> void:
+	controls.clear()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_clear_input()
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT,
+		NOTIFICATION_PAUSED, NOTIFICATION_DISABLED, NOTIFICATION_EXIT_TREE]:
+		clear_combat_input()
 
-func handle_input(event: InputEvent) -> bool:
+func _input(event: InputEvent) -> void:
+	controls.sync_pointer(Input.mouse_mode)
+	controls.observe_release(event)
+	if event is InputEventKey and event.keycode == KEY_ALT and not event.echo:
+		clear_combat_input()
+
+func handle_combat_event(event: InputEvent, allow_mouse := true) -> bool:
 	if not drawn or paused or not _available():
 		return false
-	if event is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		match event.button_index:
-			MOUSE_BUTTON_RIGHT:
-				_mouse_guard = event.pressed
-				return true
-			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE:
-				if event.pressed:
-					_queue(Fighter.QUICK if event.button_index == MOUSE_BUTTON_LEFT else Fighter.COMMITTED)
-				return true
-	if event is InputEventKey:
-		var key: Key = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-		if key in DIRECTION_KEYS or key == KEY_L:
-			return true
-		if ATTACK_KEYS.has(key):
-			if event.pressed and not event.echo:
-				_queue(ATTACK_KEYS[key])
-			return true
-	return false
+	controls.sync_pointer(Input.mouse_mode)
+	return controls.handle_event(event, allow_mouse)
 
-func _unhandled_input(event: InputEvent) -> void:
-	if handle_input(event):
+func _unhandled_key_input(event: InputEvent) -> void:
+	if handle_combat_event(event):
 		get_viewport().set_input_as_handled()
 
-func _queue(command: int) -> void:
-	_queued = command
-	_queue_time = .22
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventMouseButton or not drawn or paused or not _available():
+		return
+	# Campaign owns mouse routing so the click that requests capture is never a cut.
+	var host := world.get_parent()
+	if host and host.has_method('_direct'): return
+	if handle_combat_event(event):
+		get_viewport().set_input_as_handled()
 
 func tick(dt: float) -> void:
 	if not drawn or paused or not _available():
-		_clear_input()
+		clear_combat_input()
 		return
-	var dx := int(_key(KEY_D,KEY_RIGHT))-int(_key(KEY_A,KEY_LEFT))
-	var dz := int(_key(KEY_S,KEY_DOWN))-int(_key(KEY_W,KEY_UP))
-	var yaw:float=world.yaw
-	var foe:=target() if focused else null
+	controls.sync_pointer(Input.mouse_mode)
+	var axes := controls.movement()
+	var yaw: float = world.yaw
+	var foe := target() if focused else null
 	if foe:
-		var away:Vector3=world.hero.global_position-foe.global_position
-		yaw=atan2(away.x,away.z)
-	var direction := Vector3(dx,0,dz).normalized().rotated(Vector3.UP,yaw)
-	_queue_time = maxf(0.0,_queue_time-dt)
-	if _queue_time == 0.0:
-		_queued = 0
-	var command := 0
-	if _queued != 0 and held.can_act(dt) and (_queued != Fighter.STEP or not direction.is_zero_approx()):
-		command = _queued
-		_queued = 0
-	simulate(dt,direction,command,Input.is_physical_key_pressed(KEY_L) or
-		(_mouse_guard and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED))
-
-static func _key(primary: Key, secondary: Key) -> bool:
-	return Input.is_physical_key_pressed(primary) or Input.is_physical_key_pressed(secondary)
+		var away: Vector3 = world.hero.global_position - foe.global_position
+		yaw = atan2(away.x, away.z)
+	var action := controls.consume(dt, held.can_act(dt))
+	var command := CombatInput.fighter_command(action)
+	if command == Fighter.STEP:
+		axes = controls.step_direction
+	var direction := Vector3(axes.x, 0, axes.y).rotated(Vector3.UP, yaw)
+	if command == Fighter.STEP and direction.is_zero_approx():
+		var threat := _nearest()
+		if threat:
+			direction = _flat(world.hero.global_position - threat.global_position).normalized()
+		if direction.is_zero_approx():
+			direction = -world.hero.global_basis.x * held.facing
+	simulate(dt, direction, command, controls.guarding())
 
 func simulate(dt: float, movement: Vector3, command := 0, guard := false) -> void:
 	if not drawn or paused or not _available() or dt <= 0.0:
 		return
+	var grips := {held: held.sword.global_position}
 	var target := _nearest()
 	if target and (command or guard or target.engaged):
 		_aim(world.hero,_flat(target.global_position-world.hero.global_position),1.0,dt,13.0,held)
@@ -378,22 +375,12 @@ func simulate(dt: float, movement: Vector3, command := 0, guard := false) -> voi
 		_step = movement.normalized()
 	var guard_only := guard and command == 0
 	var was_live := held.live()
-	var hero_moving := _advance(held,world.hero,movement,command,guard_only,dt,target)
-	if held.state == 'ready' and Fighter.is_cut(command):
-		_report('Suflu insuficient')
-	if command == Fighter.WARD:
-		if held.state == 'cast':
-			_report('Pavăză de lumină')
-		elif held.ward_left <= 0.0 and held.mana < held.ward_cost:
-			_report('Mană insuficientă')
-	if not was_live and held.live():
-		cue.emit('blade')
-	if was_live and not held.live() and not held.spent and held.state == 'swing':
-		_report(MISS)
+	var was_recovering := held.cut_recovering()
 	_notice_time = maxf(0.0,_notice_time-dt)
 	if _notice_time == 0.0:
 		notice = ''
 	threat_name = ''
+	var active: Array[Quarry] = []
 	for foe in foes:
 		if not foe.visible:
 			continue
@@ -407,23 +394,66 @@ func simulate(dt: float, movement: Vector3, command := 0, guard := false) -> voi
 		var near := _distance(foe.global_position,world.hero.global_position)
 		if near > 14.0 and not foe.engaged and not foe.returning:
 			continue
+		active.append(foe)
+		grips[foe.rig] = foe.rig.sword.global_position
 		_update_foe(foe,near,dt)
 		if foe.engaged and (not target or foe == target):
 			threat_name = QUARRIES[foe.id].title
-		if near < 3.7 and foe.engaged:
-			var first := Duel.contact(held,foe.rig)
-			var second := Duel.contact(foe.rig,held)
-			if first:
-				_ground_hit(held,foe.rig,first)
-			if second:
-				_ground_hit(foe.rig,held,second)
-			if foe.rig.hp <= 0:
-				_complete(foe)
-		if held.hp == 0:
-			_retreat()
-			return
+	var hero_moving := _advance(held,world.hero,movement,command,guard_only,dt,target)
+	held.pose(dt)
+	for foe in active:
+		foe.rig.pose(dt)
+	if held.state == 'ready' and Fighter.is_cut(command):
+		_report('Suflu insuficient')
+	if command == Fighter.WARD:
+		if held.state == 'cast':
+			_report('Pavăză de lumină')
+		elif held.ward_left <= 0.0 and held.mana < held.ward_cost:
+			_report('Mană insuficientă')
+	if not was_live and held.steel_interval.x >= 0.0:
+		cue.emit('blade')
+	_melee(active,grips)
+	if not was_recovering and held.cut_recovering() and not held.spent:
+		_report(MISS)
+	for foe in active:
+		if foe.hp == 0:
+			_complete(foe)
+	if held.hp == 0:
+		_retreat()
+		return
 	if not _in_combat() and (not target or _distance(target.global_position,world.hero.global_position) > AGGRO+.5) and hero_moving:
 		_safe = world.hero.global_position
+
+func _melee(active: Array[Quarry], grips: Dictionary) -> void:
+	var struck: Quarry
+	var blade := {}
+	var covered: Array[Fighter] = []
+	var contacts: Array[Dictionary] = []
+	for foe in active:
+		if not foe.engaged: continue
+		var hit := Duel.contact(held,foe.rig)
+		if hit:
+			if not _clear_contact(held,hit,grips[held]):
+				if not covered.has(held): covered.append(held)
+			elif not struck or hit.fraction < blade.fraction or (hit.fraction == blade.fraction and foe.id < struck.id):
+				struck = foe
+				blade = hit
+		var counter := Duel.contact(foe.rig,held)
+		if counter:
+			if _clear_contact(foe.rig,counter,grips[foe.rig]):
+				contacts.append({'from':foe.rig,'to':held,'hit':counter,'id':foe.id})
+			else:
+				covered.append(foe.rig)
+	if blade:
+		contacts.append({'from':held,'to':struck.rig,'hit':blade,'id':-1})
+		covered.erase(held)
+	for attacker in covered:
+		attacker.spent = true
+		if attacker == held: _report('Fierul s-a oprit în obstacol.')
+	contacts.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
+		return a.id < b.id if a.hit.fraction == b.hit.fraction else a.hit.fraction < b.hit.fraction)
+	for contact in contacts:
+		_hit(contact.from,contact.to,contact.hit)
 
 func _aim(actor: Node3D, direction: Vector3, facing: float, dt: float, speed: float, rig: Fighter) -> void:
 	if direction.length_squared() < .0001 or not rig.state in ['ready','guard']:
@@ -455,7 +485,6 @@ func _advance(rig: Fighter, actor: Node3D, movement: Vector3, command: int, guar
 	var traveled := _flat(actor.global_position-start)
 	var sign_step := -1.0 if traveled.dot(actor.global_basis.x*rig.facing) < -.001 else 1.0
 	rig.previous_x = local.x-traveled.length()*sign_step*rig.facing
-	rig.pose(dt)
 	return not traveled.is_zero_approx()
 
 func _update_foe(foe: Quarry, near: float, dt: float) -> void:
@@ -477,7 +506,10 @@ func _update_foe(foe: Quarry, near: float, dt: float) -> void:
 	if foe.engaged:
 		_aim(foe,towards,-1.0,dt,entry.turn,rig)
 		var dir := towards.normalized()
-		if near > 1.47:
+		var cuts: Array = CUTS[foe.id]
+		var cut: int = cuts[foe.pattern % cuts.size()]
+		var reach := Duel.cut_distance(rig,cut)-.14
+		if near > minf(1.47,reach-.12):
 			motion = dir
 		elif near < 1.06 or (foe.id == 2 and foe.timer > .16):
 			motion = -dir*.55
@@ -488,10 +520,8 @@ func _update_foe(foe: Quarry, near: float, dt: float) -> void:
 			command = Fighter.POWER
 			foe.pattern += 1
 			foe.timer = 1.64 + entry.wait
-		elif near < 1.69 and facing > .91 and foe.timer == 0.0 and rig.can_act(dt):
-			var cuts: Array = [[Fighter.HIGH,Fighter.COMMITTED,Fighter.QUICK],
-				[Fighter.LOW,Fighter.QUICK,Fighter.HIGH],[Fighter.COMMITTED,Fighter.LOW,Fighter.HIGH]][foe.id]
-			command = cuts[foe.pattern % cuts.size()]
+		elif near < reach and facing > .91 and foe.timer == 0.0 and rig.can_act(dt) and not rig.exhausted and rig.stamina >= rig.cut_cost(cut):
+			command = cut
 			foe.pattern += 1
 			foe.timer = entry.wait + .68 + .11*(foe.pattern%3)
 	else:
@@ -510,7 +540,7 @@ func _update_foe(foe: Quarry, near: float, dt: float) -> void:
 	if foe.id == 1 and command != 0 and rig.state == 'swing':
 		var timing := rig.timing()
 		foe.timer = maxf(foe.timer,timing.x+timing.y+timing.z+.46)
-	if not was_live and rig.live():
+	if not was_live and rig.steel_interval.x >= 0.0:
 		cue.emit('blade')
 	if foe.returning and not moved and rig.state == 'ready':
 		foe.returning = false
@@ -632,9 +662,14 @@ func _clear_view(p: Vector3) -> bool:
 	return world.ground.clear_view(world.to_local(p))
 
 func _clear_strike(from: Fighter, at: Vector3) -> bool:
-	var hand := from.sword.global_position
-	var samples := maxi(1,ceili(hand.distance_to(at)/.14))
-	for i in range(1,samples+1):
+	return _clear_line(from.sword.global_position,at)
+
+func _clear_contact(from: Fighter, hit: Dictionary, previous_grip: Vector3) -> bool:
+	return _clear_line(previous_grip.lerp(from.sword.global_position,hit.fraction),hit.at)
+
+func _clear_line(hand: Vector3, at: Vector3) -> bool:
+	var samples := maxi(1,ceili(hand.distance_to(at)/.08))
+	for i in samples+1:
 		if not _clear_view(hand.lerp(at,float(i)/samples)):
 			return false
 	return true

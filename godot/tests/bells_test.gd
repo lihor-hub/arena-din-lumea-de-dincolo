@@ -65,9 +65,15 @@ func interact(id: String, answer := 0) -> bool:
 		else: press(KEY_E)
 	return check(game.story.data.bells.events.get(id,-1)==answer and game.mode=='walk','resolved '+id)
 
+func wait_for_floor() -> void:
+	for frame in 300:
+		if game.mode!='bell_loading': return
+		await process_frame
+
 func travel(site: String, landing: String) -> bool:
 	if not walk_to(site): return false
 	press(KEY_E)
+	await wait_for_floor()
 	return check(game.mode=='walk' and game.valley.nearby==landing,'enter '+landing)
 
 func winter_board(id: String, result: int) -> bool:
@@ -186,6 +192,7 @@ func run() -> void:
 		return
 	var departure:=game.valley.hero.position
 	press(KEY_E)
+	await wait_for_floor()
 	if not check(game.valley.nearby=='court.entry','enter court.entry'):
 		quit(failures)
 		return
@@ -222,16 +229,16 @@ func run() -> void:
 	check(not Bells.available(game.story.data,'court.guard') and not game.story.data.bells.events.has('court.verdict'),'completed foundation court does not replay or invent a verdict')
 	if sealed:
 		check(Bells.portal(game.story.data,'court.copper').is_empty(),'sealed choice keeps guide road closed')
-		if not travel('court.entry','market'):
+		if not await travel('court.entry','market'):
 			quit(failures)
 			return
 		check(Bells.route_to(game.story.data,'copper.names')=='well','sealed route points to clay well')
-		if not travel('well','copper.well'):
+		if not await travel('well','copper.well'):
 			quit(failures)
 			return
 	else:
 		check(Bells.portal(game.story.data,'well').is_empty(),'open choice uses guide')
-		if not travel('court.copper','copper.entry'):
+		if not await travel('court.copper','copper.entry'):
 			quit(failures)
 			return
 	if not interact('copper.names'):
@@ -260,7 +267,7 @@ func run() -> void:
 		quit(failures)
 		return
 	check(Bells.task(game.story.data).at=='copper.glass','optional evidence leaves the main route independent')
-	if not travel('copper.glass','glass.entry'):
+	if not await travel('copper.glass','glass.entry'):
 		quit(failures)
 		return
 	if not interact('glass.shelter'):
@@ -277,7 +284,7 @@ func run() -> void:
 		if not interact(id,int(sealed) if id=='glass.brothers' else 0):
 			quit(failures)
 			return
-	if not travel('glass.beyond','beyond.entry'):
+	if not await travel('glass.beyond','beyond.entry'):
 		quit(failures)
 		return
 	# The original player had finished the old dialogue at the loom. Reload that
@@ -291,7 +298,7 @@ func run() -> void:
 		if not interact(id,int(sealed)):
 			quit(failures)
 			return
-	if not travel('beyond.home','square'):
+	if not await travel('beyond.home','square'):
 		quit(failures)
 		return
 	check(game.valley.region==null and game.valley.ground.visible,'return restores valley')
@@ -313,14 +320,14 @@ func run() -> void:
 	check(not game.story.resolve_bell('valley.oath',2),'oath requires the Zmeu’s agreement')
 	check(before_parley==game.story.data.bells.events,'blocked oath leaves state untouched')
 	if ending==2:
-		if not travel('square','beyond.home'):
+		if not await travel('square','beyond.home'):
 			quit(failures)
 			return
 		for id in ['beyond.sanziana','beyond.smaranda','beyond.iovan','beyond.fartatul','beyond.nefartatul','beyond.parley']:
 			if not interact(id,pact if id=='beyond.parley' else 0):
 				quit(failures)
 				return
-		if not travel('beyond.home','square'):
+		if not await travel('beyond.home','square'):
 			quit(failures)
 			return
 	if not interact('valley.oath',ending) or not interact('valley.after'):
@@ -332,17 +339,17 @@ func run() -> void:
 	check(Bells.task(game.story.data).title==Bells.Home.ENDS[ending],'completed tracker shows distinct ending')
 	check(game.valley.villagers.child.visible and game.valley.villagers.luca.visible==(ending!=1),'ending updates the village cast')
 	check(game.valley.villagers.costea.visible==not sealed,'Costea honors the choice about his place at the assembly')
-	if travel('square','beyond.home'):
+	if await travel('square','beyond.home'):
 		check(game.valley.region.people.has('Luca')==(ending==1),'Luca moves across the threshold only if he pays the name')
 		if ending==1: check(interact('beyond.lucaafter'),'Death keeps Luca reachable in the forgotten village')
-		check(travel('beyond.home','square'),'shortcut supports later re-entry')
+		check(await travel('beyond.home','square'),'shortcut supports later re-entry')
 	if winter_board('valley.winter',style%2):
 		game._title()
 		game._begin()
 		check(Bells.task(game.story.data).at=='square','partial winter story tracks the portal after reload')
-		if travel('square','beyond.home'):
+		if await travel('square','beyond.home'):
 			if night_watch(ending%2):
-				if travel('beyond.home','square'):
+				if await travel('beyond.home','square'):
 					check(interact('valley.winter_done'),'reports work to Toader')
 					var hearth:=style%2
 					if interact('valley.winter_yard',hearth):
@@ -357,11 +364,11 @@ func run() -> void:
 						check(interact('valley.winter_witness'),'Safta recounts the first watch without the bell')
 	check(read_save().bells.events.get('valley.oath')==ending,'winter honors the oath, including a forgotten Luca')
 	if sealed:
-		if not travel('well','copper.well'):
+		if not await travel('well','copper.well'):
 			quit(failures)
 			return
 	else:
-		if not travel('market','court.entry') or not travel('court.copper','copper.entry'):
+		if not await travel('market','court.entry') or not await travel('court.copper','copper.entry'):
 			quit(failures)
 			return
 	var reentry:=read_save()
@@ -384,9 +391,9 @@ func run() -> void:
 		check(replay.data.bells.events['copper.forge']==reentry.bells.events['copper.forge'],'old forge choice carries over')
 		check(replay.data.choices==reentry.choices and replay.data.decisions==reentry.decisions and replay.data.style==style,'earlier choices and class carry over')
 		check(not replay.data.bells.events.has('valley.oath') and Bells.portal(replay.data,'copper.glass').is_empty(),'copy must finish the expanded chapter before advancing')
-	if travel('copper.glass','glass.entry'):
+	if await travel('copper.glass','glass.entry'):
 		check(not Bells.available(game.story.data,'glass.ruxandra'),'legacy re-entry does not add Glass events after the oath')
-		if travel('glass.beyond','beyond.entry'): check(travel('beyond.entry','glass.beyond'),'legacy Glass and Beyond remain connected after the oath')
+		if await travel('glass.beyond','beyond.entry'): check(await travel('beyond.entry','glass.beyond'),'legacy Glass and Beyond remain connected after the oath')
 	if copied: DirAccess.remove_absolute(fork)
 	print('Bells integration class=%d sealed=%s ending=%s events=%d floor_changes=%d failures=%d'%[style,sealed,Bells.Home.ENDS[ending],resolved.size(),floors.size(),failures])
 	quit(failures)

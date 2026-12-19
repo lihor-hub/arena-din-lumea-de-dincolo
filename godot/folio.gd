@@ -157,7 +157,7 @@ func hunt_hud(weapon:String) -> void:
 		gauges.append(fill)
 		readings.append(text('',x,y-4,310,29,16,BONE,false,true))
 	box(22,637,1236,61,Color('121022df'))
-	text('R · Țintește    J / clic · Taie    K · Greu    U / O · Sus / jos    L / clic dreapta · Gardă    Shift · Eschivă    I · Scut    X · Teacă',33,641,1214,51,17,BONE,false,true)
+	text('Clic / J · Taie     Clic secundar / L · Gardă     Spațiu · Eschivă     X · Teacă     Esc · Popas',33,641,1214,51,17,BONE,false,true)
 	hint=text('',225,515,830,44,22,GOLD,true,true)
 	make_toast()
 
@@ -209,10 +209,9 @@ func track(valley, place: String, near: String, dt:float) -> void:
 	stamina.visible=valley.sprint<valley.endurance-.1
 	age_toast(dt)
 	if not near.is_empty():
-		hint.text='E   •   %s          %s          J   •   Jurnal          M   •   Hartă'%[near,'F   •   Fierărie' if valley.nearby=='forge' else 'I   •   Echipament']
-	elif valley.region and valley.route.is_empty():
-		hint.text='WASD · Mers    Alt · Cursor    Spațiu · Urmează drumul    I · Echipament'
+		hint.text='E · '+near
+		if valley.nearby=='forge': hint.text+='     F · Fierărie'
 	elif not valley.route.is_empty():
-		hint.text='Pe drum   •   WASD pentru a prelua mersul          Shift   •   Aleargă          J   •   Jurnal'
+		hint.text='WASD / săgeți · Preia mersul'
 	else:
-		hint.text='WASD · Mers    Shift · Aleargă    X · Armă    G · Observă    Alt · Cursor    Spațiu · Urmează drumul    I · Echipament'
+		hint.text='WASD / săgeți · Mers     Spațiu · Urmează drumul     Alt · Cursor'

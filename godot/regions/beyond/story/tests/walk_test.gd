@@ -144,6 +144,9 @@ func grid(reg: Node, at: Vector3) -> String:
 func travel(from: String, landing: String) -> bool:
 	if not walk_to(from): return false
 	push(KEY_E)
+	for frame in 300:
+		if game.mode!='bell_loading': break
+		await process_frame
 	return check(game.valley.nearby==landing and game.mode=='walk','through %s to %s (at %s, %s)'%[from,landing,game.valley.nearby,game.mode])
 
 func board_view() -> Control:
@@ -419,7 +422,7 @@ func run():
 	game.bell_resolved.connect(func(id: String,_answer: int): resolved.append(id))
 	game._begin()
 	if not check(game.valley.region!=null and game.valley.nearby=='glass.beyond','load at the northern threshold in Glass'): return finish(index)
-	if not travel('glass.beyond','beyond.entry'): return finish(index)
+	if not await travel('glass.beyond','beyond.entry'): return finish(index)
 	await capture('arrival')
 	push(KEY_M)
 	check(game.mode=='map','M opens the village map')
@@ -477,7 +480,7 @@ func run():
 		check(saved.data[key]==start[key],'prior campaign value retained: '+key)
 	for id in start.bells.events: check(record.get(id)==start.bells.events[id],'earlier answer retained: '+id)
 	# Home: the reunion, Luca, the oath and the morning after, then every homecoming stop.
-	if not travel('beyond.home','square'): return finish(index)
+	if not await travel('beyond.home','square'): return finish(index)
 	var home_answers:={'valley.oath':route[4]}
 	for guard in 12:
 		var next:=''
@@ -498,7 +501,7 @@ func run():
 		game._begin()
 		game.valley.set_physics_process(false)
 		check(game.story.data.bells.events==before and Bells.Home.luca_taken(game.story.data)==took_luca,'reload retains payment and vigil')
-		if not travel('square','beyond.home') or not travel('beyond.home','square'): return finish(index)
+		if not await travel('square','beyond.home') or not await travel('beyond.home','square'): return finish(index)
 		var bridge:=Homecoming.stop('bridge',game.story.data)
 		check(bridge.get('words','').contains('Mâna care a tras de lanț era a mea') if took_luca else bridge.get('words','').contains('Aici l-am pus pe Luca în lanț'),'Costea owns the chains after reload and round trip')
 		check(bridge.get('words','').contains('De acolo îl știu, nu din amintire.')==took_luca,'Costea only relearns Luca from the bowl if Luca paid')
@@ -536,7 +539,7 @@ func run():
 		check(game.mode=='walk','stop at %s closes'%entry.at)
 	check(not Homecoming.closing(game.story.data).is_empty(),'ending has a closing line')
 	# Back to the forgotten village after the oath: the morning there and the brothers.
-	if not travel('square','beyond.home'): return finish(index)
+	if not await travel('square','beyond.home'): return finish(index)
 	for id in ['beyond.dawn','beyond.brothers','beyond.lucaafter']:
 		if Bells.available(game.story.data,id):
 			if not await interact(id,0,{}): return finish(index)

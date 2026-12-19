@@ -42,6 +42,12 @@ func walk_to(site: String) -> bool:
 		game.valley._physics_process(1.0/120.0)
 	return false
 
+func capture(label: String) -> void:
+	var folder := OS.get_environment("COURT_CAPTURES")
+	if folder.is_empty(): return
+	await RenderingServer.frame_post_draw
+	check(root.get_texture().get_image().save_png(folder.path_join(label+".png"))==OK,"save "+label+" capture")
+
 func run() -> void:
 	var initial := Journey.new()
 	initial.data.eve = Journey.Midsummer.STEPS.size()
@@ -73,18 +79,33 @@ func run() -> void:
 	if not check(walk_to(ID),'walk to the production encounter'):
 		quit(failures)
 		return
+	for turn in 32:
+		game.valley.yaw = turn*TAU/32
+		game.valley._update_camera(1)
+		if game.valley.boom_length >= .72 and game.valley.boom_length < 1.65: break
+	check(game.valley.boom_length >= .72 and game.valley.boom_length < 1.65,"approach the ledger along a wall")
 	press(KEY_E)
+	check(not game.valley.hero.body.visible,"short camera boom keeps hero geometry out of the dialogue")
+	await capture("dialogue")
 	check(game.bell_page == ID and game.mode == 'dialogue','approach and interact through normal campaign input')
 	press(KEY_ENTER)
 	var bout := find_bout()
 	if not check(bout != null and game.mode == 'court_combat' and not game.valley.is_inside_tree(),'choice runs the real combat scene'):
 		quit(failures)
 		return
+	bout.begin()
+	check(not bout.screen.feedback.text.contains(bout.spec.objective),"objective appears once")
+	await capture("bout")
 	press(KEY_ESCAPE)
+	check(bout.state == "pause","Escape pauses the encounter before retreat")
+	bout.screen.leave.pressed.emit()
 	await process_frame
 	await process_frame
 	check(answers.is_empty() and game.story.data.gold == balance and game.mode == 'walk','retreat resumes exploration without an award')
 	check(game.valley.is_inside_tree() and game.valley.region != null and game.valley.nearby == ID,'retreat restores the active floor')
+	game.valley._update_camera(1)
+	check(not game.valley.hero.body.visible,"short camera boom keeps hero geometry out of exploration after retreat")
+	await capture("retreat")
 	press(KEY_E)
 	press(KEY_ENTER)
 	bout = find_bout()

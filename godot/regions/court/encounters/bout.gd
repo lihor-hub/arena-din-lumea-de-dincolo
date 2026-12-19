@@ -5,6 +5,7 @@ signal finished(outcome: String, coins: int)
 signal cue(event: String)
 
 const Fighter = preload('res://fighter.gd')
+const CombatInput = preload('res://controls/combat_input.gd')
 const Duel = preload('res://duel.gd')
 const Bow = preload('res://bow.gd')
 const Form = preload('res://form.gd')
@@ -90,11 +91,10 @@ var lane_direction := Vector3.RIGHT
 var wave_distance := 0.0
 var wave_left := 0.0
 var wave_hit := false
+var wave_from := 0.0
 var wave_cooldown := 0.0
 var wave_phase := 1
-var command := 0
-var command_time := 0.0
-var mouse_guard := false
+var controls := CombatInput.new()
 var sent := false
 var spare_latch_key := false
 
@@ -106,6 +106,10 @@ func configure(kind: String, data: Dictionary) -> void:
 	set_meta('equipment', data.duplicate(true))
 
 func _ready() -> void:
+	controls.allow_bow = style == 1
+	controls.legacy_u_high = true
+	controls.allow_gift = true
+	controls.buffer_gift = true
 	var data: Dictionary = get_meta('equipment', {})
 	Stage.build(self, key)
 	hero = _actor('', Vector3(.35, 0, 2.92))
@@ -201,7 +205,6 @@ func _actor(role: String, at: Vector3) -> Combatant:
 func begin() -> void:
 	if state != 'ready': return
 	state = 'play'
-	report(spec.objective, 3.2)
 	screen.refresh()
 
 func restart() -> void:
@@ -232,7 +235,7 @@ func restart() -> void:
 	for mark in marks: mark.show()
 	if handoff: handoff.hide()
 	_clear_input()
-	report(spec.objective, 3.2)
+	report("", 0.0)
 	screen.refresh()
 
 func _reset_actor(unit: Combatant) -> void:
@@ -263,79 +266,63 @@ func _physics_process(dt: float) -> void:
 			unit.rig.clock += dt
 			unit.rig.pose(dt)
 	if state != 'play': return
-	var x := int(_held(KEY_D,KEY_RIGHT))-int(_held(KEY_A,KEY_LEFT))
-	var z := int(_held(KEY_S,KEY_DOWN))-int(_held(KEY_W,KEY_UP))
-	var move := Vector3(x,0,z).normalized()
-	command_time = maxf(0.0, command_time-dt)
-	var action := 0
-	if command_time > 0 and hero.rig.can_act(dt) and (command != Fighter.STEP or not move.is_zero_approx()):
-		action = command
-		command_time = 0
-	simulate(dt,move,action,Input.is_physical_key_pressed(KEY_L) or mouse_guard)
+	controls.sync_pointer(Input.mouse_mode)
+	var axes := controls.movement()
+	var intent := controls.consume(dt,hero.rig.can_act(dt))
+	var action := GIFT if intent == CombatInput.Action.GIFT else CombatInput.fighter_command(intent)
+	if action == Fighter.STEP: axes = controls.step_direction
+	var move := Vector3(axes.x,0,axes.y)
+	if action == Fighter.STEP and move.is_zero_approx():
+		move = (hero.position-focus.position).normalized()
+	simulate(dt,move,action,controls.guarding())
 	screen.refresh()
 
-static func _held(first: Key, other: Key) -> bool:
-	return Input.is_physical_key_pressed(first) or Input.is_physical_key_pressed(other)
-
 func _clear_input() -> void:
-	command_time = 0
-	mouse_guard = false
-
-func _queue(action: int) -> void:
-	command = action
-	command_time = .24
+	controls.clear()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == 'play':
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_WINDOW_FOCUS_OUT] and state == 'play':
 		state = 'pause'
 		_clear_input()
 		screen.refresh()
 
+func _input(event: InputEvent) -> void:
+	controls.sync_pointer(Input.mouse_mode)
+	controls.observe_release(event)
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and state == 'play':
-		match event.button_index:
-			MOUSE_BUTTON_RIGHT: mouse_guard = event.pressed
-			MOUSE_BUTTON_LEFT:
-				if event.pressed: _queue(Fighter.QUICK)
-			MOUSE_BUTTON_MIDDLE:
-				if event.pressed: _queue(Fighter.COMMITTED)
-			_: return
+	if state == 'play' and controls.handle_event(event):
 		get_viewport().set_input_as_handled()
-	if not event is InputEventKey or not event.pressed or event.echo: return
-	var code: Key = event.physical_keycode if event.physical_keycode else event.keycode
-	if code == KEY_F2: return
-	get_viewport().set_input_as_handled()
-	if code == KEY_ESCAPE:
-		match state:
-			'play': state = 'pause'
-			'pause': state = 'play'
-			'ready', 'lost', 'won': exit()
-		_clear_input()
-		screen.refresh()
 		return
-	if code in [KEY_ENTER, KEY_KP_ENTER]:
-		match state:
-			'ready': begin()
-			'pause':
-				state = 'play'
-				screen.refresh()
-			'won', 'lost': exit()
-		return
-	if code == KEY_R and state == 'lost':
-		restart()
-		return
-	if state != 'play': return
+	if not event is InputEventKey or not event.pressed or event.echo or event.is_canceled(): return
+	var code := CombatInput.key_for(event)
 	match code:
-		KEY_J: _queue(Fighter.QUICK)
-		KEY_K: _queue(Fighter.COMMITTED)
-		KEY_U: _queue(Fighter.SHOT if style == 1 else Fighter.HIGH)
-		KEY_Y: _queue(Fighter.HIGH)
-		KEY_O: _queue(Fighter.LOW)
-		KEY_I: _queue(Fighter.WARD)
-		KEY_SHIFT: _queue(Fighter.STEP)
-		KEY_Q: _queue(GIFT)
-		KEY_E: interact()
-		KEY_TAB: _cycle_focus()
+		KEY_ESCAPE:
+			match state:
+				'play': state = 'pause'
+				'pause': state = 'play'
+				'ready', 'lost', 'won': exit()
+			_clear_input()
+			screen.refresh()
+		KEY_ENTER, KEY_KP_ENTER:
+			match state:
+				'ready': begin()
+				'pause':
+					_clear_input()
+					state = 'play'
+					screen.refresh()
+				'won', 'lost': exit()
+		KEY_R:
+			if state != 'lost': return
+			restart()
+		KEY_E:
+			if state != 'play': return
+			interact()
+		KEY_TAB:
+			if state != 'play': return
+			_cycle_focus()
+		_: return
+	get_viewport().set_input_as_handled()
 
 func _cycle_focus() -> void:
 	for offset in range(1, foes.size()+1):
@@ -429,10 +416,14 @@ func simulate(dt: float, movement: Vector3, action := 0, guard := false) -> void
 		_gift()
 		action = 0
 	var drawing := rig.state == 'draw' and rig.clock < Fighter.DRAW_TIME
+	var bow_clock := rig.clock
+	var bow_origin := rig.bow.release_origin() if drawing else Vector3.ZERO
+	var arrow_from := 0.0
 	var was_live := rig.live()
 	_advance(hero, movement, action, guard and action == 0, dt)
 	if drawing and rig.state == 'draw' and rig.clock >= Fighter.DRAW_TIME:
-		_loose_arrow()
+		arrow_from = clampf((Fighter.DRAW_TIME-bow_clock)/dt,0.0,1.0)
+		_loose_arrow(bow_origin.lerp(rig.bow.release_origin(),arrow_from))
 	if not was_live and rig.live(): cue.emit('blade')
 	if was_live and not rig.live() and not rig.spent and rig.state == 'swing':
 		report('Lovitură în gol')
@@ -440,6 +431,7 @@ func simulate(dt: float, movement: Vector3, action := 0, guard := false) -> void
 		report('Mană insuficientă')
 	if rig.state == 'ready' and Fighter.is_cut(action):
 		report('Suflu insuficient')
+	wave_from = 0.0
 	_schedule(dt)
 	for foe in foes:
 		_tick_foe(foe, dt)
@@ -450,14 +442,14 @@ func simulate(dt: float, movement: Vector3, action := 0, guard := false) -> void
 	for foe in foes:
 		if foe.rig.hp <= 0: continue
 		var hit := Duel.contact(rig, foe.rig)
-		if hit and (not struck or foe.position.distance_squared_to(hero.position) < struck.position.distance_squared_to(hero.position)):
+		if hit and (not struck or hit.fraction < blade.fraction):
 			struck = foe
 			blade = hit
 	if attacker and attacker.rig.hp > 0:
 		counter = Duel.contact(attacker.rig, rig)
 	if blade: _hit(hero, struck, blade)
 	if counter: _hit(attacker, hero, counter)
-	_fly_arrow(dt)
+	_fly_arrow(dt,arrow_from)
 	_fly_wave(dt)
 	for foe in foes:
 		if foe.rig.hp == 0 and foe.rig.state != 'dead':
@@ -535,6 +527,7 @@ func _tick_foe(foe: Combatant, dt: float) -> void:
 			foe.wind -= dt
 			if foe.wind <= 0:
 				if foe.cut < 0:
+					wave_from = clampf(1.0+foe.wind/dt,0.0,1.0)
 					_release_wave()
 					rig.begin('cast')
 				else:
@@ -639,8 +632,8 @@ func _gift() -> void:
 	report(Duel.GIFTS[style])
 	cue.emit('guard')
 
-func _loose_arrow() -> void:
-	arrow.global_transform = Transform3D(hero.global_basis, hero.rig.bow.to_global(Bow.FULL_DRAW+Vector3.RIGHT*Bow.ARROW_LENGTH))
+func _loose_arrow(origin: Vector3) -> void:
+	arrow.global_transform = Transform3D(hero.global_basis,origin)
 	arrow_damage = Duel.ARROW_DAMAGE
 	if gift_left > 0.0:
 		arrow_damage += 19
@@ -649,9 +642,10 @@ func _loose_arrow() -> void:
 	arrow.show()
 	cue.emit('blade')
 
-func _fly_arrow(dt: float) -> void:
-	if arrow_left <= 0.0: return
-	var length := minf(12.0*dt,arrow_left)
+func _fly_arrow(dt: float, from: float) -> void:
+	if arrow_left <= 0.0 or from >= 1.0: return
+	var length := minf(12.0*dt*(1.0-from),arrow_left)
+	var interval := Vector2(from,from+length/(12.0*dt))
 	var previous := arrow.global_position
 	var tip := previous + arrow.global_basis.x*length
 	var shaft := arrow.global_basis.x*Bow.ARROW_LENGTH
@@ -661,8 +655,8 @@ func _fly_arrow(dt: float) -> void:
 	var contact := {}
 	for foe in foes:
 		if foe.rig.hp <= 0: continue
-		var hit := Duel._sweep([previous-shaft,previous],[tip-shaft,tip],foe.rig,Duel.ARROW_RADIUS)
-		if hit and (not best or previous.distance_squared_to(hit.at) < previous.distance_squared_to(contact.at)):
+		var hit := Duel._sweep([previous-shaft,previous],[tip-shaft,tip],foe.rig,Duel.ARROW_RADIUS,interval)
+		if hit and (not best or hit.fraction < contact.fraction):
 			best = foe
 			contact = hit
 	if contact:
@@ -699,15 +693,16 @@ func _release_wave() -> void:
 	cue.emit('blade')
 
 func _fly_wave(dt: float) -> void:
-	if wave_left <= 0.0: return
-	var distance := minf((6.2 if wave_phase == 1 else 8.1)*dt,wave_left)
+	if wave_left <= 0.0 or wave_from >= 1.0: return
+	var speed := 6.2 if wave_phase == 1 else 8.1
+	var distance := minf(speed*dt*(1.0-wave_from),wave_left)
 	var old := wave.position
 	var next := old+lane_direction*distance
 	wave.position = next
 	wave_left -= distance
 	var side := lane_direction.cross(Vector3.UP)*WAVE_HALF
 	if not wave_hit:
-		var hit := Duel._sweep([old-side,old+side],[next-side,next+side],hero.rig,.085)
+		var hit := Duel._sweep([old-side,old+side],[next-side,next+side],hero.rig,.085,Vector2(wave_from,wave_from+distance/(speed*dt)))
 		if hit:
 			wave_hit = true
 			_hit(foes[0],hero,hit,26 if wave_phase == 1 else 32)

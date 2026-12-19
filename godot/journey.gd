@@ -11,6 +11,7 @@ const Midsummer = preload('res://midsummer.gd')
 const Threads = preload('res://threads.gd')
 const Secrets = preload('res://secrets.gd')
 const Outfit = preload('res://outfit.gd')
+const Appearance = preload('res://hero_face/appearance.gd')
 const SLOT := 'user://juramant.json'
 const DYES := {'hamlet':4,'market':5,'bailey':6}
 const SITES := {
@@ -244,6 +245,23 @@ func save(p: Vector3, slot := SLOT) -> bool:
 	if file.get_error()!=OK: return false
 	file.close()
 	return DirAccess.rename_absolute(slot+'.new',slot)==OK
+
+func save_appearance(draft: Dictionary, position: Vector3, slot := SLOT) -> bool:
+	var previous := data.duplicate()
+	var coat = draft.get('coat')
+	if coat is int and coat in Outfit.coat_choices(data.dyes): data.coat=coat
+	for key in ['hair','skin']:
+		var value = draft.get(key)
+		if value is int and value>=0 and value<(Outfit.HAIR.size() if key=='hair' else Outfit.SKIN.size()):
+			data[key]=value
+	# Keep legacy saves sparse and preserve unsupported options unless the player changes them.
+	for entry in [['face_shape',Appearance.FACES],['hair_shape',Appearance.HAIR],['beard_shape',Appearance.BEARDS]]:
+		if draft.get(entry[0]) in entry[1]: data[entry[0]]=draft[entry[0]]
+	for key in ['cap_visible','mantle_visible']:
+		if draft.get(key) is bool: data[key]=draft[key]
+	if save(position,slot): return true
+	data.assign(previous)
+	return false
 
 func resume(slot := SLOT) -> bool:
 	if not FileAccess.file_exists(slot): return false

@@ -8,6 +8,7 @@ const Traveler = preload('res://traveler.gd')
 const Folk = preload('res://folk.gd')
 const Tailor = preload('res://tailor.gd')
 const Solstice = preload('res://solstice.gd')
+const Yard = preload('res://living/yard.gd')
 const Homecoming = preload('res://regions/beyond/story/homecoming.gd')
 const Landscape = preload('res://landscape.gd')
 const F = preload('res://form.gd')
@@ -27,6 +28,7 @@ signal footstep
 signal arrival
 var ground := Landscape.new()
 var summer:=Solstice.new()
+var living: Yard
 var hero := Traveler.new()
 var lens := Camera3D.new()
 var villagers := {}
@@ -115,6 +117,9 @@ func build(journey: Journey) -> void:
 	hunt.build(self)
 	ground.add_child(summer)
 	summer.build(self,Tailor.fit)
+	living=Yard.new()
+	ground.add_child(living)
+	living.build(self,Tailor.fit)
 	add_child(marker)
 	for i in 4:
 		var p := Vector3(sin(i*PI/2)*.225,cos(i*PI/2)*.315,0)
@@ -134,14 +139,14 @@ func _add_person(id: String, p: Vector3, key: String = '') -> void:
 	actor.position=ground.surface(p)
 	villagers[id if key.is_empty() else key]=actor
 
-func load_floor(journey: Journey, landing: String) -> void:
+func load_floor(journey: Journey, landing: String, frame_budget_usec := 0) -> void:
 	unload_floor()
 	if journey.data.bells.region=='valley':
 		hero.position=ground.surface(Journey.SITES[landing])
 	else:
 		region=RegionSpace.new()
 		add_child(region)
-		region.build(journey.data)
+		await region.build(journey.data,frame_budget_usec)
 		ground.hide()
 		ground.process_mode=Node.PROCESS_MODE_DISABLED
 		for person in villagers.values():
@@ -235,6 +240,7 @@ func set_task(journey: Journey, bell_task: Dictionary = {}) -> void:
 		villagers.costea.show()
 		villagers.costea.position=ground.surface(Journey.SITES.forge+Vector3(-1.85,0,.70) if forge_meeting else Journey.SITES.square+Vector3(-1.9,0,.9))
 	_restore_homecoming(journey.data)
+	living.restore(summer.phase,bells)
 	ground.celebrate(q>=19 and not bells.active)
 	var boss:int=journey.task().get('boss',-1)
 	if current_boss!=boss:
@@ -423,6 +429,7 @@ func _position_marker() -> void:
 
 func _process(dt: float) -> void:
 	seconds+=dt
+	living.step(dt,hero.position,lens.position,active and not (portrait or room or region or summer.active or conversation.actor or hunt.drawn))
 	if summer.active: return
 	if region:
 		if portrait: hero.walk(Vector3.ZERO,dt)
@@ -514,8 +521,10 @@ func _update_camera(dt: float) -> void:
 	if region: height=1.21+boom_length*tan(pitch)
 	lens.position=p+boom*boom_length+Vector3.UP*height
 	lens.look_at(p+Vector3.UP*1.18-boom*lerpf(.72,.12,tight))
-	# Mesh transparency differs across renderers. Hide only the body while the lens intersects it.
-	hero.body.visible=boom_length>=.72 or height>=2.25
+	# Hide the body in close view across renderers. Regional walls keep the
+	# lens at shoulder height, where the mantle fills the frame sooner.
+	var body_clearance := 1.65 if region else .72
+	hero.body.visible=boom_length>=body_clearance or height>=2.25
 
 func _physics_process(dt: float) -> void:
 	if not active or portrait: return
