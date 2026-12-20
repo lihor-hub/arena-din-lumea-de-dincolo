@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "lina",
+  "story": {
+    "title": "Bagheta cu var din buzunarul peticit",
+    "after": [
+      "Varul proaspăt a albit gura buzunarului. Lina lasă bagheta cu vârful în sus, la îndemână pentru semnul de după ploaie.",
+      "Lina își pune bagheta în buzunar. Pe lavița străjii lasă cârpa împăturită, cu un colț afară pentru mâna care o va ridica."
+    ]
+  },
+  "visual": {
+    "copper": {
+      "head": "tample-si-impletitura.glb",
+      "torso": "pelerina-si-bagheta.glb"
+    }
+  }
+}

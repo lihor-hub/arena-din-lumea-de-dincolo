@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "floarea",
+  "story": {
+    "title": "Nodul de lângă tiv",
+    "after": [
+      "Cu ochii închiși, Floarea urmează tivul cu degetul până la nod. Lasă marginea pânzei la vedere.",
+      "Floarea împăturește pânza, lăsând firul lung afară. Tudosia îl va putea apuca de capăt, fără să desfacă nodul."
+    ]
+  },
+  "visual": {
+    "beyond": {
+      "head": "basma_si_chip.glb",
+      "torso": "panza_cu_nod.glb",
+      "hips": "sort_de_lucru.glb",
+      "elbow_l": "manseta.glb",
+      "elbow_r": "manseta.glb"
+    }
+  }
+}

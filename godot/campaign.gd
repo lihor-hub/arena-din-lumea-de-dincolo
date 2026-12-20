@@ -651,6 +651,7 @@ func _commit_bell_save(before: Dictionary, position: Vector3, retry: Callable) -
 func _restore_bell_floor() -> void:
 	if not valley.region: return
 	valley.region.restore(story.data)
+	PersonalEncounters.stage_traces(valley, story.data, valley.region)
 	if not valley.can_walk(valley.hero.position):
 		var anchor: Vector3 = valley.region.point(story.data.bells.anchor)
 		valley.hero.position=valley.region.recover_position(valley.hero.position,anchor)
@@ -771,7 +772,9 @@ func _personal_scene(page: Dictionary, follow_index := 0, message := '') -> void
 	var choice := PersonalEncounters.answer(story.data,page.id)
 	var lines: Array[String] = [row[2]]
 	if choice>=0: lines=PersonalEncounters.follow_up(story.data,page.id,choice)
-	var words := lines[follow_index]
+	var observation := PersonalEncounters.observation(page.id, choice)
+	var observing := not observation.is_empty() and follow_index == lines.size()
+	var words := observation if observing else lines[follow_index]
 	ui.box(143,364,994,319)
 	ui.text(page.speaker,181,383,911,41,32,ui.GOLD,true)
 	ui.text(row[1],181,429,911,34,19,ui.AQUA)
@@ -780,13 +783,13 @@ func _personal_scene(page: Dictionary, follow_index := 0, message := '') -> void
 		for i in 2:
 			personal_actions.append(ui.button('%d   %s'%[i+1,row[3+i][0]],
 				181+i*461,591,451,_choose_personal.bind(page,i),i==0))
-	elif follow_index+1<lines.size():
+	elif follow_index+1<lines.size() or (not observing and not observation.is_empty()):
 		personal_actions.append(ui.button('Continuă   ·   Enter',181,591,451,
 			_personal_scene.bind(page,follow_index+1),true))
 	ui.button('Esc · Înapoi',181,646,200,_close_personal,false,31)
 	if not message.is_empty(): ui.text(message,395,646,697,31,17,ui.GOLD)
 	# The save key identifies the person even when this scene uses a different caption.
-	_read_aloud(row[0],words)
+	if not observing: _read_aloud(row[0],words)
 
 func _choose_personal(page: Dictionary, answer: int) -> void:
 	var before := story.data.duplicate(true)

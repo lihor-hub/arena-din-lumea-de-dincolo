@@ -1,0 +1,21 @@
+# Ilinca — Fir roșu la dosul filelor
+
+> **Notă de arhivă (21.12.2026).** Fișierele locale citate aici la predare nu au fost păstrate odată cu sursele, așa că trimiterile spre ele au fost scoase; restul textului rămâne cel predat. Nepăstrate: `preview.png`, `probe/comparatie.jpg`, `probe/in-scena.jpg`, `probe/detalii.jpg`, `probe/oferta.jpg`, `probe/alegerea0.jpg`, `probe/alegerea1.jpg`. `tools/cast_house.py preview <cheie>` face o randare nouă, nu imaginea originală. Vezi [PROVENANCE.md](../../PROVENANCE.md).
+
+**Ilinca** este fiica voievodului Mircea, nepoata lui Stroe, martoră și copistă. Accesul la slove, hârtie și curte e canonic; nu am dedus avere personală, titlu propriu, stare matrimonială sau vârstă exactă. În Târg spune de la cine a învățat slovele și că se duce singură la bresle (`regions/court/people.gd`, `court.watch`); în Munți poartă copiile, apoi le duce în vale (`regions/glass/story/canon.gd`, `regions/beyond/story/canon.gd`).
+
+## Vizual și poveste
+
+- **Cap:** tâmplele pieptănate încadrează obrajii fără să acopere sprâncenele; la ceafă se citește lateral împletitura joasă, întoarsă și legată cu lână. Masele urmăresc tâmpla, bolta capului și ceafa, nu sunt o perucă așezată deasupra rigului. Rămân sculptul expresiv, șuvițele din față, nuanțarea și cununa din vale. Capul e descoperit la drum, fără însemne noi de rang.
+- **Trunchi:** clin scurt de lână deasă cu muchia întoarsă și întărită; buzunar moale de piele, cusut pe clin ca să nu atârne peste priza filelor de lucru. Clapă oblică cu muchia lustruită de degete. Colțul unei file pliate și firul roșu se văd în portret. E locul filei personale, nu condica de mână și nu recuzită de quest. Pânza și vesta bune spun acces la lucru îngrijit, nu lux. Cununa rămâne pentru Valea de Sânziene; mantia și culoarea ei de la veghe sunt cele canonice, potrivite drumului răcoros. Nu introduc anotimpuri noi sau straie obligatorii de rang.
+- **Întâlnirea:** alții iau orice filă a ei drept act. Ilinca își apără desenul pragului, văzut de jos. La alegerea 0, îl pune între mărturii și lasă capătul firului la îndemână; la 1, păstrează umbra celuilalt spre deschizătură. După răspunsul rostit, observația mută arată ce va găsi prima dată când desface teancul. Se redă din alegerea salvată sub `ilinca`, nu dintr-un quest nou; modelul static nu se schimbă la răspuns.
+
+## Repere și limite
+
+Am folosit sintezele și trimiterile din `history/ilinca.md` și `history/guide.md`. [Ia ASTRA 151-P din Muscel](https://clasate.cimec.ro/Detaliu.asp?k=6EFB2EC214334AA4A632916F87751643) oferă analogia constructivă a laților și fâșiei; nu am transplantat broderia, iar piesa etnografică e târzie. [Tabloul votiv de la Hurezi, discutat în *Litua* XVII](https://biblioteca-digitala.ro/reviste/Litua/17-LITUA-studii-si-cercetari-2015-XVII.pdf#page=196) este un reper muntenesc pentru prezentarea publică a rangului, nu pentru o uniformă de copistă. Împletitura, buzunarul și amplasarea firului sunt interpretări originale compatibile cu ficțiunea, nu o reconstituire documentată a portului din 1650–1700. Nicio imagine de referință nu a intrat în GLB.
+
+## Probe (copie privată, Godot 4.5.1)
+
+- `cast_house.py check ilinca` și `preview ilinca --software`: două modele GLB importate. Piesele izolate, comparația montată, scenele și gesturile de lucru, detaliile.
+- `proba.gd`: 0 erori; Valea și Târgul, cele două stări ale veghii în Câmpie și absența dinaintea ei, condica veche și bolnița în Munți, absența după frați, Tărâmul vechi și absența în traseul actual. Au fost verificate montarea, păstrarea obiectelor ținute și mișcarea canalelor de clipit, privire și vorbire în Vale și Câmpie. Pentru reluare: copiază `proba.gd` la `res://proba_ilinca.gd` în copia asamblată, apoi rulează `--headless --script res://proba_ilinca.gd` cu XDG izolat.
+- Oferta, observația 0 și observația 1 sunt capturi din interfața jocului. Testul a verificat apropierea, H, Esc fără scriere, ambele decizii și redarea lor după reîncărcare. `portraits_test`: 71 întâlniri, 0 erori. Nu am ascultat banca audio și nu am parcurs manual toate combinațiile de poziții, lumină sau progres. La unele capturi Mesa a refăcut cache-ul shaderelor; nu au apărut erori de import ale pieselor.

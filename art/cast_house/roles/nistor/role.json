@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "nistor",
+  "story": {
+    "title": "Pana cu buza bătută",
+    "after": [
+      "La prag, unul dintre cei doi încearcă pana lăsată pentru semnal. Nistor își lasă mâna jos și așteaptă să-și audă numele.",
+      "În galerie, Nistor ține pana nemișcată în palmă. Când fata bate în lemn, el mută un pas mai în dos și semnul tot se aude."
+    ]
+  },
+  "visual": {
+    "glass": {
+      "head": "caciula-si-tample.glb",
+      "torso": "port-de-schimb.glb"
+    }
+  }
+}

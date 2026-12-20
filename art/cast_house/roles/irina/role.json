@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "irina",
+  "story": {
+    "title": "Nodul alb de la marginea vălului",
+    "after": [
+      "A doua zi, Irina strânge nodul alb și lasă cana lângă omul de pe laviță. Se trage spre ușă. Omul nu ridică ochii.",
+      "Mai târziu, ușa rămâne la o palmă de toc. Când scârțâie lemnul, Irina își ia degetele de pe nodul alb și face loc în prag."
+    ]
+  },
+  "visual": {
+    "vale": {
+      "head": "val.glb",
+      "torso": "panou.glb"
+    }
+  }
+}

@@ -71,6 +71,7 @@ func _actor(role: String, at: Vector3) -> Combatant:
 		'cost':17, 'cooldown':2.6, 'damage':unit.profile.damage.y, 'guard':30.,
 		'color':'b7f4f3', 'lunge':4.45, 'retreat':.22})
 	GlassStage.dress(rig, role)
+	if role == "keeper": CastHouse.fighter(rig, "paznic_cioburi", "glass_bout")
 	unit.tell = Trim.signpost(unit, Vector3.UP*2.08, unit.profile.name, 'fff3d4', 21, true)
 	unit.ring = Trim.ring(unit, Vector3.UP*.036, .52, 'ffb569')
 	return unit

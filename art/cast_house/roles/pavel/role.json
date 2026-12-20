@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "pavel",
+  "story": {
+    "title": "Banul pe muchie și punga cusută",
+    "after": [
+      "Banul stă culcat lângă cântar. Când omul ridică ochii din traistă, copilul lui se așază pe lavița pe care Pavel a tras-o lângă ei.",
+      "Pavel strânge șnurul de la gura pungii peticite. Omul de lângă cântar își sprijină amândouă coatele pe locul lăsat liber."
+    ]
+  },
+  "visual": {
+    "copper": {
+      "head": "pasla-si-perciuni.glb",
+      "torso": "postav-si-punga.glb",
+      "elbow_r": "manseta.glb"
+    }
+  }
+}

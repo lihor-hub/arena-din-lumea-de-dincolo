@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "achim",
+  "story": {
+    "title": "Cârligul și gaica roasă",
+    "after": [
+      "Achim agață cârligul în gaica roasă. Așază spița cu semnul în sus și se dă într-o parte ca să încapă încă un om.",
+      "Achim ține gaica goală. Întinde cârligul cu mânerul înainte, apoi caută cu palma liberă locul unde să sprijine roata."
+    ]
+  },
+  "visual": {
+    "folk": {
+      "head": "chip.glb",
+      "torso": "vesta.glb"
+    }
+  }
+}

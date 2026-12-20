@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "zmeu_batran",
+  "story": {
+    "title": "Nodul păstrat la piept",
+    "after": [
+      "Bucla pe care Șoimu n-a strâns-o a rămas largă. Capătul ros al funiei stă la vedere.",
+      "Pe lemn rămâne funia. Lângă ea, între două crestături, e loc neted cât capul unui cui."
+    ]
+  },
+  "visual": {
+    "beyond": {"head": "tample.glb", "torso": "guler-de-ocna.glb"},
+    "duel": {"head": "obraz-de-carapace.glb", "chest": "platosa-cu-funie.glb"},
+    "beyond_bout": {"head": "obraz-de-scaun.glb", "chest": "prindere-de-fier.glb"},
+    "trace": {"ground": "funie-pe-lemn.glb"}
+  }
+}

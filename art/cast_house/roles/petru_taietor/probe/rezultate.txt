@@ -1,0 +1,10 @@
+Godot 4.5.1.stable.official.f62fdbde1, copie privată a instantaneului src/godot, XDG izolat, numai pachetul petru_taietor montat.
+tools/cast_house.py routes petru_taietor -> trace ground
+tools/cast_house.py check petru_taietor -> Validat în Godot: 1 modele, 1 identități.
+tools/cast_house.py preview petru_taietor --software -> preview.png (Mesa llvmpipe)
+tests/petru_taietor_test.gd (proba.gd), headless -> petru_taietor: 105 verificări, 0 erori.
+tests/petru_taietor_test.gd -- probe, Compatibility, Intel RPL-S, flock -w 30 gpu.lock timeout 90 -> 113 verificări, 0 erori.
+tests/portraits_test.gd -> portraits_test: 71 encounters, 0 failures
+tests/voice_test.gd -> Voice failures: 5 (Mihai x4, „Petru, tăietorul speaks at his station”)
+tests/voice_test.gd, control cu index.gd gol din instantaneu -> aceleași 5 eșecuri. Indexul băncii capturate nu are replicile lui Petru, tăietorul; problema precede pachetul.
+cobelita.glb: GLB 2.0 static, 10 plase, 16 primitive, 20.032 triunghiuri, 14 materiale fără imagini, sha256 b96c4164855e1d009fac47096594572fb18f985a0f84dd71afcad586c1e4cf27

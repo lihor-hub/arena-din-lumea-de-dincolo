@@ -1,0 +1,8 @@
+Godot 4.5.1 · Blender 4.5.3 LTS
+Importul atelierului: 3 modele GLB, 1 identitate.
+paznic_cioburi: 43 verificări, 0 erori.
+paznic_cioburi (Forward+, cu capturi): 57 verificări, 0 erori.
+portraits_test: 71 encounters, 0 failures
+Glass encounters checks=113 failures=0
+Glass ridge, class 0: 4480 checks, 0 failures
+Glass story: events=24 bank=151 bank_words=5725 walks=21912 steps=85675 longest=16 endings=216 bouts_ready=true checks=1783143 failures=0

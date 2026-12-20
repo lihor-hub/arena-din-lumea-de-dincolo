@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "ruxandra",
+  "story": {
+    "title": "Peticul pentru oglinda de semnal",
+    "after": [
+      "Ruxandra scoate peticul de lână de sub punte și îl ține peste oglindă cât omul de jos trage aer. Apoi îi mai dă o sclipire.",
+      "Peticul rămâne prins la piept. Ruxandra își așază degetul lângă colțul mat; omul de la piciorul potecii îi răspunde cu o singură lumină."
+    ]
+  },
+  "visual": {
+    "glass": {
+      "head": "pieptanatura.glb",
+      "torso": "haina.glb"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "ionut",
+  "story": {
+    "title": "Cârpa de făină cu trei împunsături",
+    "after": [
+      "Safta șterge scândura cu cârpa lui Ionuț. Când pornește roata, îi lasă loc lângă ea, să-i dea el semnul.",
+      "Cârpa cu trei împunsături rămâne lângă cerc. Când Safta mătură făina, se oprește la linie."
+    ]
+  },
+  "visual": {
+    "vale": {"head": "crestet.glb", "torso": "sort.glb"},
+    "trace": {"ground": "carpa.glb"}
+  }
+}

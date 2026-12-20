@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "petru_taietor",
+  "story": {
+    "title": "Cobelița culcată, cu pânza lângă urma umărului",
+    "after": [
+      "Seara, cobelița stă proptită de tăblia patului. Când Petru o culcă sub pat, cine vine de la fântână lasă găleata lângă căpătâi, cu toarta culcată, să nu sune.",
+      "Pe pervaz, cana stă cu gura în jos. Iana trece de două ori pe lângă ea și n-o întoarce. Petru doarme cu pânza de cânepă împăturită sub obraz."
+    ]
+  },
+  "visual": {"trace": {"ground": "cobelita.glb"}}
+}

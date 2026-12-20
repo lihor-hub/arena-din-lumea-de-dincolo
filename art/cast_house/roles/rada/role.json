@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "rada",
+  "story": {
+    "title": "Muchia păstrată pentru mâna celuilalt",
+    "after": [
+      "Rada șterge pilitura cu pânza din buzunar. Întoarce răbojul cu muchia albă spre cei care își așteaptă rândul.",
+      "Rada lasă lemnul cu tăietura în sus, departe de jumătatea ei. Împinge scaunul liber spre masă, la îndemâna celui care va potrivi bucățile."
+    ]
+  },
+  "visual": {
+    "copper": {"head": "basma_si_tample.glb", "torso": "vesta_cu_buzunar.glb"}
+  }
+}

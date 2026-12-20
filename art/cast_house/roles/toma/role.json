@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "toma",
+  "story": {
+    "title": "Fâșie albă înnodată deasupra încheieturii",
+    "after": [
+      "Toma bate de două ori în lemn, rar, numai cu două degete. Ține palma lipită de scândură până se stinge a doua bătaie.",
+      "Toma scoate cârpa de sub brâu și o întinde lângă el. Lasă fierul pe ea fără zgomot, apoi strânge nodul fâșiei albe de la încheietură."
+    ]
+  },
+  "visual": {
+    "beyond": {
+      "head": "scufie.glb",
+      "torso": "sort_mostenit.glb",
+      "elbow_r": "fasie_alba.glb"
+    }
+  }
+}

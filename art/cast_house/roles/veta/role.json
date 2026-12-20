@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "veta",
+  "story": {
+    "title": "Semnul cheii pe o tăbliță de fag",
+    "after": [
+      "Veta întoarce tăblița de la piept și zgârie pe dos cotul potecii. Mai lasă loc pentru un cot, dacă va fi nevoie.",
+      "Veta trece degetele de pe tăblița de la piept pe lemnul pragului. Din crestătura proaspătă scoate o așchie cât un fir de păr."
+    ]
+  },
+  "visual": {
+    "beyond": {
+      "head": "tample.glb",
+      "torso": "sal_si_semn.glb"
+    }
+  }
+}

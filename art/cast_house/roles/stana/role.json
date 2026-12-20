@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "stana",
+  "story": {
+    "title": "Colțul cârpit al basmalei roșii",
+    "after": [
+      "La strungă, Stana își îndeasă colțul cârpit sub nod și coboară iar lângă bâtă. Așteaptă să se așeze puiul înainte să deschidă trecerea.",
+      "La strungă, Stana își îndeasă colțul cârpit sub nod și ridică palma spre pui. Fluieră doar câinilor mari; pe el îl trece cu semnul."
+    ]
+  },
+  "visual": {
+    "vale": {
+      "head": "basma.glb",
+      "torso": "haina.glb"
+    }
+  }
+}

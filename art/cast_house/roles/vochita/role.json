@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "vochita",
+  "story": {
+    "title": "Floarea de lângă firul desfăcut",
+    "after": [
+      "Când vine Dinu, colțul cu floarea rămâne la vedere. Vochița își lasă palma deschisă lângă tiv și îi face loc pe laviță.",
+      "Când vine Dinu, Vochița îi arată ultima împunsătură. Dinu se apleacă; ea lasă pânza întinsă și îi arată de unde încep florile."
+    ]
+  },
+  "visual": {
+    "court": {"head": "basma.glb", "torso": "sal-cu-scutec.glb"}
+  }
+}

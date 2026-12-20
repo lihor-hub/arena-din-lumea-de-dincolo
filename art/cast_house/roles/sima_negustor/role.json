@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "sima_negustor",
+  "story": {
+    "title": "Năframa albăstrită prinsă la brâu",
+    "after": [
+      "Sima își îndeasă năframa la loc și bate cu degetul în eticheta prinsă jos. Prețul rămâne la vedere și cât e plecat după marfă.",
+      "Fetița își ține panglica lângă colțul albăstrit al năframei, să le compare. Sima răsfiră din nou mostrele pe scândură, pentru mâna care vine după ea."
+    ]
+  },
+  "visual": {
+    "vale": {
+      "head": "cap.glb",
+      "torso": "vesta-si-naframa.glb"
+    }
+  }
+}

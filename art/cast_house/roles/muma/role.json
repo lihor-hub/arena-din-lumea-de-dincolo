@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "muma",
+  "story": {
+    "title": "Coajă de brad rămasă pe piatră",
+    "after": [
+      "Coaja stă lângă cei doi puieți, cu miezul deschis spre drum. Făgașul cel proaspăt trece la o palmă de acele lor.",
+      "Pe ocol, urma roții intră între două dâre de frunze. Pământul dintre puieți nu mai poartă nicio urmă proaspătă."
+    ]
+  },
+  "visual": {
+    "duel": {"head": "chip.glb", "chest": "scoarta.glb"},
+    "trace": {"ground": "urma.glb"}
+  }
+}

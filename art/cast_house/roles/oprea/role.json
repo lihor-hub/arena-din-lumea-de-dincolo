@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "oprea",
+  "story": {
+    "title": "Cusătura de la schimbul de seară",
+    "after": [
+      "Cu manșeta albă la vedere, Oprea lasă mâna jos. Câinele de la poartă îi caută palma cu botul.",
+      "Oprea trage firul de sub guler. Copilul îl salută pe nume și-i ține poarta până trece."
+    ]
+  },
+  "visual": {
+    "vale": {
+      "head": "coif-si-obraz.glb",
+      "torso": "piept-si-guler.glb",
+      "elbow_l": "manseta-intoarsa.glb"
+    }
+  }
+}

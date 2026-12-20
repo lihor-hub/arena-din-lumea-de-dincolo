@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "manea",
+  "story": {
+    "title": "Coada ciocanului, netedă sub palmă",
+    "after": [
+      "Manea mătură pilitura cu dosul palmei. Lasă semnul alb pe nicovală și așază ciocanul cu coada spre ucenic.",
+      "Bucata tăiată rămâne lângă nicovală. La lucrul mărunt, Manea mută palma pe capătul scurt și bate rar."
+    ]
+  },
+  "visual": {
+    "folk": {
+      "head": "par.glb",
+      "torso": "baveta.glb",
+      "wrist_r": "coada.glb"
+    }
+  }
+}

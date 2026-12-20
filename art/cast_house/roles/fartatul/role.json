@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "fartatul",
+  "story": {
+    "title": "Firul cu plumb și lemnul care joacă",
+    "after": [
+      "Dalta rămâne între cele două crestături. La schimb, omul coboară plumbul lângă fiecare crestătură și vede singur cât s-a tras lemnul.",
+      "La schimb, omul găsește crestătura scurtă dintr-o privire. Vârful daltei intră acolo, sub capătul care joacă, iar celălalt rămâne prins."
+    ]
+  },
+  "visual": {
+    "folk": {
+      "head": "tample.glb",
+      "torso": "haina.glb"
+    },
+    "trace": {
+      "ground": "cumpana.glb"
+    }
+  }
+}

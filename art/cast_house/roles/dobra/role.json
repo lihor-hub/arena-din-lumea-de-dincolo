@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "dobra",
+  "story": {
+    "title": "Fașa curată cu dunga cenușie, pe umărul ei",
+    "after": [
+      "Din buzunarul șorțului atârnă un colț cu dungă cenușie. Un om de pe laviță îl trage singur și i-l pune Dobrei pe umărul care o doare.",
+      "Dobra ține palma deschisă lângă vatră. Omul din patul de lângă ușă îi pune fașa în ea, cu dunga în sus. Ea își lasă umărul jos și nu mai strânge din dinți."
+    ]
+  },
+  "visual": {
+    "glass": {
+      "head": "naframa.glb",
+      "torso": "broboada.glb",
+      "hips": "buzunar.glb",
+      "elbow_l": "manseta.glb",
+      "elbow_r": "manseta.glb"
+    }
+  }
+}

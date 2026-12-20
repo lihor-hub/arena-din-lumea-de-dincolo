@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "mihai",
+  "story": {
+    "after": [
+      "Lângă opinca lui Mihai, cea a lui Petru are acum același capăt scurt scos într-o parte.",
+      "Dimineața, Mihai trece pragul cu nodul făcut. Din ușă, Petru îi arată trei degete, fără să se aplece."
+    ]
+  },
+  "visual": {
+    "folk": {
+      "head": "suvite.glb",
+      "ankle_l": "opinca_stanga.glb",
+      "ankle_r": "opinca_dreapta.glb"
+    }
+  }
+}

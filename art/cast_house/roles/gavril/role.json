@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "gavril",
+  "story": {
+    "title": "Nodul mare de apucat și nodul mic de măsură",
+    "after": [
+      "Gavril își trece degetul mare peste nodul gros de la capătul funiei prinse la brâu. Îl mai strânge o dată, să-l simtă și prin mănușă.",
+      "Gavril întinde funia pe podeaua bolniței până la nodul mic. Locul lui de pe poliță încape între vatră și pragul ușii."
+    ]
+  },
+  "visual": {
+    "glass": {
+      "head": "gluga.glb",
+      "torso": "piept.glb",
+      "elbow_l": "cot.glb"
+    }
+  }
+}

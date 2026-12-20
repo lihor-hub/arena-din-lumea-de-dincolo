@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "petru",
+  "story": {
+    "title": "Săgeată scurtă, pană verde",
+    "after": [
+      "Pe lemn, crestătura izvorului e lată. Lângă ea e una cât unghia: izvorul găsit de Mihai. Din cusătura hainei iese un vârf de pană verde.",
+      "Săgeata de pe prag arată înăuntru. Petru netezește pana prinsă de petic, apoi își potrivește pasul după pașii lui Mihai."
+    ]
+  },
+  "visual": {
+    "folk": {
+      "head": "palaria_si_tamplele.glb",
+      "torso": "haina_de_codru.glb",
+      "elbow_l": "manseta_stransa.glb"
+    },
+    "glass": {
+      "torso": "haina_de_creasta.glb"
+    }
+  }
+}

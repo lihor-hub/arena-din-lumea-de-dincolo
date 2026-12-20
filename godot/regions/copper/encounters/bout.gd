@@ -1,4 +1,6 @@
 extends Node3D
+
+const CastHouse = preload("res://atelier/cast_house/layers.gd")
 ## Separate encounter space, with the campaign's articulated weapons and contact tests.
 
 signal finished(outcome: String, coins: int)
@@ -126,6 +128,7 @@ func _actor(role: String, at: Vector3) -> Combatant:
 		'cost':17,'cooldown':2.8,'damage':unit.profile.damage.y,'guard':32.,
 		'color':'ffc17b','lunge':4.8,'retreat':.48})
 	Stage.dress(rig, role)
+	if role == "mother": CastHouse.fighter(rig, "maica", "copper_bout")
 	unit.tell = Trim.signpost(unit, Vector3.UP*2.13, unit.profile.name, 'fff3d4', 21, true)
 	unit.ring = Trim.ring(unit, Vector3.UP*.028, .52, 'ffb569')
 	return unit

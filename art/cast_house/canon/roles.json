@@ -1,0 +1,2998 @@
+{
+  "schema": 1,
+  "baza": "Sursele Godot din copia inspectată: HEAD 5b51210 și fișierele locale existente ale atelierului; inventar static, nu rezultat de rulare.",
+  "scope": "71 chei personal_encounters; numele, recuzita din text, ancorele de fișier și cazurile de scenă sunt separate de recomandările din director.md.",
+  "refs": {
+    "rezolvare": "godot/atelier/portraits/encounters.gd#nearby",
+    "aliasuri": "godot/atelier/portraits/encounters.gd#ALIASES",
+    "salvare": "godot/atelier/portraits/encounters.gd#func record",
+    "voci": "godot/atelier/portraits/encounters.gd#collect_voice_lines",
+    "cadru": "godot/campaign.gd#func _personal_scene",
+    "distribuție_regională": "godot/regions/region_space.gd#actors.create_actor",
+    "rig_comun": "godot/folk.gd#const LOOKS"
+  },
+  "runtime_aliases": {
+    "Vătaful Costea": "costea",
+    "Toader": "toader",
+    "Manea": "manea",
+    "Luca, ucenicul": "luca",
+    "Dinu": "dinu",
+    "Vânătorul Petru": "petru",
+    "Omul fără nume": "achim",
+    "Paznicul stăvilarului": "lazar"
+  },
+  "runtime_outdoors": {
+    "child": "marioara",
+    "forge": "manea",
+    "toader": "toader",
+    "villager": "clopotar_vale",
+    "luca": "luca",
+    "mill": "safta",
+    "ionut": "ionut",
+    "spring": "neagu",
+    "shrine": "ana",
+    "watch": "dinu",
+    "sanziana_father": "dinu",
+    "costea": "costea",
+    "manor": "radu",
+    "fort": "mircea",
+    "ilinca": "ilinca",
+    "hamlet": "dochia",
+    "market": "sima_negustor",
+    "bailey": "oprea",
+    "sheep": "stana",
+    "hermit": "onufrie",
+    "abbey": "irina",
+    "lodge": "petru",
+    "dance": "ileana",
+    "bells_sanziana": "sanziana"
+  },
+  "runtime_outdoors_override": {
+    "villager": {
+      "when_task_speaker": "Grăjdarul conacului",
+      "key": "grajdar"
+    }
+  },
+  "absenți_din_registru": [
+    {
+      "name": "Balaurul cu Trei Capete",
+      "type": "adversar cu nume propriu, fără ofertă personală",
+      "notes": "Boss 3 (Prăpastia Focului), în capitolul 3 din poveste; Ilinca vorbește la intrare. Corpul de balaur este pus peste rigul Fighter. Nu Zmeul cel Tânăr sau cel Bătrân.",
+      "refs": [
+        "godot/duel.gd#Balaurul cu Trei Capete",
+        "godot/tale.gd#\"boss\": 3",
+        "godot/enemies/looks.gd#_dragon"
+      ]
+    },
+    {
+      "name": "Mara",
+      "type": "nume documentar",
+      "notes": "Intrare (Pește) în condica bolniței; fără corp, glas, rang sau cheie personală atestate.",
+      "refs": [
+        "godot/regions/glass/story/ledger.gd#Mara"
+      ]
+    },
+    {
+      "name": "Oprea (condică; relație neconfirmată)",
+      "type": "nume documentar",
+      "notes": "Intrare (Furcă) în condică. Există oprea pentru străjerul din vale; jocul nu stabilește că intrarea este a lui ori că este sigur alt om.",
+      "refs": [
+        "godot/regions/glass/story/ledger.gd#Oprea",
+        "godot/campaign.gd#Oprea"
+      ]
+    },
+    {
+      "name": "Sfântul Ilie",
+      "type": "eponim",
+      "notes": "Numele bolniței, nu personaj pus în scenă și nu Ilie cizmarul.",
+      "refs": [
+        "godot/regions/glass/story/canon.gd#Bolnița Sfântului Ilie"
+      ]
+    },
+    {
+      "name": "Călătorul",
+      "type": "avatar cu nume ales",
+      "notes": "Protagonist controlabil cu nume, stil și haină din salvare; nu primește propria ofertă personală. Actor de explorare și Fighter de luptă.",
+      "refs": [
+        "godot/journey.gd#func create",
+        "godot/traveler.gd",
+        "godot/duel.gd#Fighter.new"
+      ]
+    },
+    {
+      "name": "Moroii de lut",
+      "type": "adversar de vânătoare; titlu de specie",
+      "notes": "Are model de luptă reutilizat, nu identitate de actor civil și nu cheie personală.",
+      "refs": [
+        "godot/oath_tale.gd#Moroi",
+        "godot/skirmish.gd#Moroi"
+      ]
+    },
+    {
+      "name": "Pricoliciul",
+      "type": "adversar de vânătoare; titlu de specie",
+      "notes": "Are model de luptă reutilizat, nu identitate de actor civil și nu cheie personală.",
+      "refs": [
+        "godot/oath_tale.gd#Pricolici",
+        "godot/skirmish.gd#Pricolici"
+      ]
+    },
+    {
+      "name": "Vârcolacul",
+      "type": "adversar de vânătoare; titlu de specie",
+      "notes": "Are model de luptă reutilizat, nu identitate de actor civil și nu cheie personală.",
+      "refs": [
+        "godot/oath_tale.gd#Vârcolac",
+        "godot/skirmish.gd#Vârcolac"
+      ]
+    }
+  ],
+  "alte_roluri_fara_nume": [
+    {
+      "label": "Pristavul răgușit, soția decedată a lui Mircea și pârgarii",
+      "note": "Evocări/rol colectiv, nu extracție de nume sau cheie independentă.",
+      "refs": [
+        "godot/regions/court/story/canon.gd"
+      ]
+    },
+    {
+      "label": "Schimbul celor doisprezece, inclusiv tatăl lui Nistor; tatăl lui Toma",
+      "note": "Relatări ori amintiri fără identitate completă; nu inventa portrete individuale.",
+      "refs": [
+        "godot/regions/glass/story/canon.gd",
+        "godot/regions/beyond/story/scenes.gd"
+      ]
+    },
+    {
+      "label": "Străji, pândari și paznici generici",
+      "note": "Roluri de bout. Un titlu din HUD nu dovedește o persoană nouă; verifică scena și canonul înaintea oricărei echivalări.",
+      "refs": [
+        "godot/regions/court/encounters.gd",
+        "godot/regions/copper/encounters/cases.gd",
+        "godot/regions/glass/encounters/cases.gd",
+        "godot/regions/beyond/encounters/cases.gd"
+      ]
+    }
+  ],
+  "repere_vizuale_Folk": {
+    "hamlet": {
+      "shirt": "f3dbb9",
+      "stitch": "ae472a",
+      "vest": "ac522b",
+      "trim": "ecbb79",
+      "hat": "marama",
+      "hat_color": "daa453",
+      "hair": "624931",
+      "beard": "none",
+      "prop": "basket",
+      "apron": "34494b",
+      "skirt_color": "903d2b"
+    },
+    "market": {
+      "shirt": "f2e7cb",
+      "stitch": "2d716c",
+      "vest": "258389",
+      "trim": "fad086",
+      "hat": "palarie",
+      "hat_color": "412e2b",
+      "hair": "573522",
+      "beard": "goatee",
+      "prop": "scroll"
+    },
+    "bailey": {
+      "shirt": "dfcea8",
+      "stitch": "694446",
+      "vest": "414160",
+      "trim": "bfb9ab",
+      "hat": "helm",
+      "hat_color": "736b67",
+      "hair": "44291d",
+      "beard": "full",
+      "prop": "spear",
+      "cloak": "454164"
+    },
+    "toader": {
+      "shirt": "f3ead6",
+      "stitch": "a3172b",
+      "vest": "4a2f22",
+      "trim": "e9dcc0",
+      "hat": "caciula",
+      "hat_color": "24201f",
+      "hair": "e6e2d9",
+      "beard": "long",
+      "prop": "staff"
+    },
+    "forge": {
+      "shirt": "d9cdb4",
+      "stitch": "7d1b1b",
+      "vest": "5b3a22",
+      "trim": "3b261a",
+      "hat": "none",
+      "hair": "1d1513",
+      "beard": "full",
+      "prop": "hammer",
+      "apron": "6b4429"
+    },
+    "luca": {
+      "shirt": "f4eedf",
+      "stitch": "c2272d",
+      "vest": "7a4b2a",
+      "trim": "d3a64f",
+      "hat": "palarie",
+      "hat_color": "3a2a20",
+      "hair": "9b5a2c",
+      "beard": "none",
+      "prop": "tongs"
+    },
+    "manor": {
+      "shirt": "efe6d2",
+      "stitch": "c99a2e",
+      "vest": "6e1430",
+      "trim": "cfa14a",
+      "hat": "boyar",
+      "hat_color": "3b2a24",
+      "hair": "2a1c17",
+      "beard": "mustache",
+      "prop": "scroll"
+    },
+    "fort": {
+      "shirt": "e7decb",
+      "stitch": "9b1c22",
+      "vest": "3c4a5e",
+      "trim": "b7b9c0",
+      "hat": "helm",
+      "hat_color": "8c919c",
+      "hair": "2f2219",
+      "beard": "mustache",
+      "prop": "spear",
+      "cloak": "7d1621"
+    },
+    "ilinca": {
+      "shirt": "fbf5e8",
+      "stitch": "d1243a",
+      "vest": "20263d",
+      "trim": "e6b13b",
+      "hat": "flowers",
+      "hat_color": "e8394b",
+      "hair": "3a2116",
+      "beard": "none",
+      "prop": "basket",
+      "apron": "1e2033"
+    },
+    "villager": {
+      "shirt": "eee5d0",
+      "stitch": "2b4f8f",
+      "vest": "8a6a48",
+      "trim": "f1e6cc",
+      "hat": "caciula",
+      "hat_color": "3d332b",
+      "hair": "4a3220",
+      "beard": "mustache",
+      "prop": "none"
+    },
+    "ionut": {
+      "shirt": "f5ead6",
+      "stitch": "39667a",
+      "vest": "546e79",
+      "trim": "efd499",
+      "hat": "none",
+      "hair": "814734",
+      "beard": "none",
+      "prop": "none"
+    },
+    "costea": {
+      "shirt": "635456",
+      "stitch": "aa482b",
+      "vest": "362c37",
+      "trim": "bc8141",
+      "hat": "hood",
+      "hat_color": "68616a",
+      "hair": "291f23",
+      "beard": "goatee",
+      "prop": "scroll",
+      "cloak": "514f5d"
+    },
+    "scribe": {
+      "shirt": "d8e6e3",
+      "stitch": "49738b",
+      "vest": "445775",
+      "trim": "a5bcb1",
+      "hat": "none",
+      "hair": "754b35",
+      "beard": "none",
+      "prop": "scroll"
+    },
+    "steward": {
+      "shirt": "e9d8b8",
+      "stitch": "a57c49",
+      "vest": "38304f",
+      "trim": "d9b477",
+      "hat": "boyar",
+      "hat_color": "3c2b3c",
+      "hair": "beb5a4",
+      "beard": "long",
+      "prop": "scroll"
+    },
+    "child": {
+      "shirt": "fbf6ea",
+      "stitch": "e1343e",
+      "vest": "c63a2b",
+      "trim": "f6d65a",
+      "hat": "none",
+      "hair": "b77834",
+      "beard": "none",
+      "prop": "none"
+    },
+    "mill": {
+      "shirt": "f3e4bf",
+      "stitch": "a63d33",
+      "vest": "784233",
+      "trim": "e0af69",
+      "hat": "marama",
+      "hat_color": "edc067",
+      "hair": "34211e",
+      "beard": "none",
+      "prop": "sieve",
+      "apron": "37686a",
+      "skirt_color": "a04d38"
+    },
+    "spring": {
+      "shirt": "c8c0ac",
+      "stitch": "59796f",
+      "vest": "45425e",
+      "trim": "bca47d",
+      "hat": "hood",
+      "hat_color": "414460",
+      "hair": "cdc7b7",
+      "beard": "goatee",
+      "prop": "flask",
+      "cloak": "32364d"
+    },
+    "shrine": {
+      "shirt": "f4ebd0",
+      "stitch": "637d47",
+      "vest": "69734b",
+      "trim": "e3bd78",
+      "hat": "wreath",
+      "hair": "623622",
+      "beard": "none",
+      "prop": "crook",
+      "apron": "4c5c45",
+      "skirt_color": "ddd1a9"
+    },
+    "sheep": {
+      "shirt": "beab8c",
+      "stitch": "845052",
+      "vest": "806044",
+      "trim": "d4b68a",
+      "hat": "kerchief",
+      "hat_color": "923f4e",
+      "hair": "756864",
+      "beard": "none",
+      "prop": "crook",
+      "apron": "455b52",
+      "skirt_color": "63524a"
+    },
+    "hermit": {
+      "shirt": "665a50",
+      "stitch": "8d7154",
+      "vest": "5a5048",
+      "trim": "a08a6d",
+      "hat": "woolhood",
+      "hat_color": "665950",
+      "hair": "9b9187",
+      "beard": "long",
+      "prop": "none",
+      "apron": "5a5048",
+      "cloak": "514942"
+    },
+    "abbey": {
+      "shirt": "35303f",
+      "stitch": "65516b",
+      "vest": "2c2735",
+      "trim": "9a794f",
+      "hat": "veil",
+      "hat_color": "332d3f",
+      "hair": "b5aba1",
+      "beard": "none",
+      "prop": "none",
+      "apron": "373045",
+      "cloak": "282735"
+    },
+    "watch": {
+      "shirt": "9babae",
+      "stitch": "ad543d",
+      "vest": "34495c",
+      "trim": "c89961",
+      "hat": "strajer",
+      "hat_color": "3d343a",
+      "hair": "543c2e",
+      "beard": "mustache",
+      "prop": "lantern"
+    },
+    "lodge": {
+      "shirt": "e8dcc2",
+      "stitch": "9b2a24",
+      "vest": "3f5a3a",
+      "trim": "c9a15c",
+      "hat": "hunter",
+      "hat_color": "334a33",
+      "hair": "4a3424",
+      "beard": "full",
+      "prop": "bow"
+    },
+    "dance": {
+      "shirt": "f6f8f4",
+      "stitch": "3aa6a0",
+      "vest": "2b7f86",
+      "trim": "e6f2ee",
+      "hat": "moonwreath",
+      "hat_color": "dff4f0",
+      "hair": "d9dde6",
+      "beard": "none",
+      "prop": "none",
+      "apron": "2b7f86",
+      "skirt_color": "eaf4f2",
+      "cloak": "9fd8d2"
+    },
+    "bells_sanziana": {
+      "shirt": "eee0ba",
+      "stitch": "607d5b",
+      "vest": "586e5c",
+      "trim": "d9bb81",
+      "hat": "none",
+      "hair": "47362c",
+      "beard": "none",
+      "prop": "none"
+    },
+    "bells_fartat": {
+      "shirt": "eee0bb",
+      "stitch": "8e4a39",
+      "vest": "906349",
+      "trim": "dbc080",
+      "hat": "none",
+      "hair": "b5a592",
+      "beard": "full",
+      "prop": "none"
+    },
+    "bells_nefartat": {
+      "shirt": "bfc3ad",
+      "stitch": "42605d",
+      "vest": "394c4c",
+      "trim": "9ca093",
+      "hat": "woolhood",
+      "hat_color": "39434a",
+      "hair": "403736",
+      "beard": "goatee",
+      "prop": "none",
+      "cloak": "414955"
+    },
+    "bells_zmeu": {
+      "shirt": "a89d79",
+      "stitch": "733e30",
+      "vest": "3a343d",
+      "trim": "bf835c",
+      "hat": "none",
+      "hair": "d0c0a3",
+      "beard": "long",
+      "prop": "none"
+    }
+  },
+  "roles": {
+    "marioara": {
+      "nume": "Mărioara",
+      "rol_rang": "Copilă, fiica Sandei, învață cusutul; nu are rang.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor în vale (child), la horă/fierărie și după reuniune; copilă luată la a treia bătaie, la război sau însoțitoare în Tărâm, apoi acasă. Aceeași fată, nu un duplicat.",
+      "construcție": [
+        "godot/valley.gd#_add_person",
+        "godot/atelier/portraits/encounters.gd#dress_children",
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Mărioara\""
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:5-8",
+        "titlu": "Un M strâmb, cusut cu roșu",
+        "subiect": "Tivul cu M: păstrează prima încercare sau mai coase un M.",
+        "scene": [
+          "godot/midsummer.gd",
+          "godot/regions/opening.gd",
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/beyond/story/homecoming.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "child"
+      ],
+      "baze_Folk_vale": [
+        "child"
+      ],
+      "profiluri_Folk_regionale": {
+        "beyond": {
+          "base": "child",
+          "tool": "shuttle",
+          "modificări_vizuale": {
+            "hair": "3e2c29",
+            "vest": "334f61",
+            "shirt": "e7dbc8",
+            "stitch": "4f7180",
+            "trim": "c9ac85"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Mărioara"
+        }
+      }
+    },
+    "manea": {
+      "nume": "Fierarul Manea",
+      "rol_rang": "Meșter fierar al văii, dascălul lui Luca; nu este Șerban sau Toma.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor la forjă și înăuntru; Folk forge, nu costum/copiere literală pentru ceilalți fierari.",
+      "construcție": [
+        "godot/valley.gd#_add_person",
+        "godot/valley.gd#_host",
+        "godot/folk.gd#'forge'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:9-12",
+        "titlu": "Ciocan cu coada lustruită de palmă",
+        "subiect": "Ciocanul și mâna care nu mai ține: arată-i ucenicului limita meșterului.",
+        "scene": [
+          "godot/midsummer.gd",
+          "godot/regions/opening.gd",
+          "godot/regions/beyond/story/homecoming.gd"
+        ]
+      },
+      "aliasuri_runtime": [
+        "Manea"
+      ],
+      "sloturi_outdoor": [
+        "forge"
+      ],
+      "baze_Folk_vale": [
+        "forge"
+      ]
+    },
+    "toader": {
+      "nume": "Judele Toader",
+      "rol_rang": "Judele văii; așază judecata și rândul străjii.",
+      "oferta": "actor",
+      "apariții_și_stări": "Prispă și interiorul judelui; Folk toader; caz de comparație cu Ignat, Lazăr și Fârtatul, care reutilizează baza/sculptura.",
+      "construcție": [
+        "godot/valley.gd#_add_person",
+        "godot/valley.gd#_host",
+        "godot/folk.gd#'toader'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:13-16",
+        "titlu": "Toiag cu o crestătură sub mâner",
+        "subiect": "Mută lavița ca să poată vorbi omul care se teme de scaunul judelui.",
+        "scene": [
+          "godot/midsummer.gd",
+          "godot/threads.gd",
+          "godot/tale.gd",
+          "godot/regions/opening.gd",
+          "godot/regions/beyond/story/homecoming.gd"
+        ]
+      },
+      "aliasuri_runtime": [
+        "Toader"
+      ],
+      "sloturi_outdoor": [
+        "toader"
+      ],
+      "baze_Folk_vale": [
+        "toader"
+      ]
+    },
+    "ignat": {
+      "nume": "Clopotarul",
+      "rol_rang": "Clopotar vechi, luat de bătaia trasă chiar de el cu 49 de ani în urmă; nu clopotarul de la ospăț.",
+      "oferta": "actor",
+      "apariții_și_stări": "Tărâm: vatră/prag, clopotniță; rând vechi pe scândură; numele se reface pe ramura potrivită. Rând de scenă villager, actor regional construit efectiv pe toader, cu funie.",
+      "construcție": [
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Clopotarul\"",
+        "godot/regions/beyond/story/wall.gd"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:17-20",
+        "titlu": "Un fir de cânepă înfășurat pe deget",
+        "subiect": "Firul de cânepă: își caută o amintire care nu ține de bătaie.",
+        "scene": [
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/beyond/people/voices.gd"
+        ]
+      },
+      "etichete_narative_nu_aliasuri_runtime": [
+        "Ignat"
+      ],
+      "profiluri_Folk_regionale": {
+        "beyond": {
+          "base": "toader",
+          "tool": "bell_rope",
+          "modificări_vizuale": {
+            "hair": "c6c0aa",
+            "hat": "none",
+            "hat_color": "55524a",
+            "beard": "full",
+            "vest": "625949",
+            "shirt": "beaf8e",
+            "stitch": "886349",
+            "trim": "a79575"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Clopotarul"
+        }
+      }
+    },
+    "clopotar_vale": {
+      "nume": "Bătrânul clopotar",
+      "rol_rang": "Clopotarul bătrân din vale la Sânziene; nume propriu neconfirmat.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor la piață, Folk villager; același slot vizual se mută în rolul grăjdarului când scena îl cere. Nu este dovadă că e Ignat ori grăjdarul.",
+      "construcție": [
+        "godot/valley.gd#villagers.villager",
+        "godot/folk.gd#'villager'",
+        "godot/atelier/portraits/encounters.gd#clopotar_vale"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:21-24",
+        "titlu": "Petec de pâslă la urechea căciulii",
+        "subiect": "Simte bătaia în lemn și caută s-o audă de jos.",
+        "scene": [
+          "godot/midsummer.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "villager"
+      ],
+      "baze_Folk_vale": [
+        "villager"
+      ]
+    },
+    "luca": {
+      "nume": "Luca",
+      "rol_rang": "Ucenicul lui Manea în vale și al lui Șerban la aramă; meșter în formare.",
+      "oferta": "actor",
+      "apariții_și_stări": "Pod, forjă și piață (luca); în Câmpie șorț/urmă, nu actor în cast-ul local; captiv în oglindă, salvat apoi martor în Munți; în Tărâm sau acasă după ramură. Costumul regional nu schimbă identitatea.",
+      "construcție": [
+        "godot/valley.gd#villagers.luca",
+        "godot/regions/copper/story/canon.gd",
+        "godot/regions/glass/people.gd",
+        "godot/regions/glass/people/profiles.gd#\"Luca\"",
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Luca\""
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:25-28",
+        "titlu": "Două locuri netede pe brațele cleștelui",
+        "subiect": "Cleștele lucrat pe o mână: îl face folositor și altcuiva.",
+        "scene": [
+          "godot/tale.gd",
+          "godot/regions/opening.gd",
+          "godot/regions/copper/story/scenes.gd",
+          "godot/regions/glass/story/scenes.gd",
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/beyond/story/homecoming.gd"
+        ]
+      },
+      "aliasuri_runtime": [
+        "Luca, ucenicul"
+      ],
+      "sloturi_outdoor": [
+        "luca"
+      ],
+      "baze_Folk_vale": [
+        "luca"
+      ],
+      "profiluri_Folk_regionale": {
+        "glass": {
+          "base": "luca",
+          "tool": "hinge",
+          "modificări_vizuale": {
+            "vest": "775446",
+            "shirt": "d6c6af"
+          },
+          "ref": "godot/regions/glass/people/profiles.gd#Luca"
+        },
+        "beyond": {
+          "base": "luca",
+          "tool": "hinge",
+          "modificări_vizuale": {
+            "shirt": "c5b49d",
+            "vest": "795244"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Luca"
+        }
+      }
+    },
+    "safta": {
+      "nume": "Morărița Safta",
+      "rol_rang": "Morăriță și îndrumătoarea lui Ionuț.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor mill la moară, schimbat cu prezența lui Ionuț; la carul de iarnă prin repoziționare, nu identitate nouă.",
+      "construcție": [
+        "godot/valley.gd#villagers.mill",
+        "godot/valley.gd#_stage_safta",
+        "godot/folk.gd#'mill'",
+        "godot/atelier/portraits/encounters.gd#CALLBACKS"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:29-32",
+        "titlu": "Sită prinsă cu sârmă pe o margine",
+        "subiect": "Sita cârpită și felul în care deprinzi mâna altuia; replică de urmărire condiționată de Ionuț.",
+        "scene": [
+          "godot/threads.gd",
+          "godot/regions/winter.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "mill"
+      ],
+      "baze_Folk_vale": [
+        "mill"
+      ]
+    },
+    "ionut": {
+      "nume": "Ionuț, ucenicul morii",
+      "rol_rang": "Ucenicul morii, al Saftei; siluetă juvenilă distinctă, vârstă exactă nefixată aici.",
+      "oferta": "actor/urmă",
+      "apariții_și_stări": "Actor ionut la moară când vorbește; urmă fără actor la moară dacă nu e vizibil și q ≥ 2. Baza lui Marin și sculptură refolosită pentru Sânziana în Tărâm; nu același copil.",
+      "construcție": [
+        "godot/valley.gd#villagers.ionut",
+        "godot/folk.gd#'ionut'",
+        "godot/atelier/portraits/encounters.gd#_valley_traces"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:33-36",
+        "titlu": "Dâră de făină sub nas",
+        "subiect": "Ascultă mersul roții cu talpa, nu cu urechea.",
+        "scene": [
+          "godot/threads.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "ionut"
+      ],
+      "baze_Folk_vale": [
+        "ionut"
+      ]
+    },
+    "neagu": {
+      "nume": "Vraciul Neagu",
+      "rol_rang": "Vraciul de la Izvorul Tămăduirii; fără rang civil atestat.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor spring la izvor; remediul merge la Petru tăietorul sau la bradul Mumei, nu la Petru vânătorul.",
+      "construcție": [
+        "godot/valley.gd#_add_person",
+        "godot/folk.gd#'spring'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:37-40",
+        "titlu": "Dop de ulcior învelit în in",
+        "subiect": "Dopul în pânză și un semn pentru apa a cărei măsură nu o știe încă.",
+        "scene": [
+          "godot/threads.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "spring"
+      ],
+      "baze_Folk_vale": [
+        "spring"
+      ]
+    },
+    "ana": {
+      "nume": "Păstorița Ana",
+      "rol_rang": "Păstorița de la troiță, păzește turma și transmite scrisoarea.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor shrine în vale; profilul de bază revine la Maica de Aramă fără relație de identitate.",
+      "construcție": [
+        "godot/valley.gd#_add_person",
+        "godot/folk.gd#'shrine'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:41-44",
+        "titlu": "Fir verde înnodat la fluier",
+        "subiect": "Două sunete pentru turmă; al treilea e pentru ea.",
+        "scene": [
+          "godot/threads.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "shrine"
+      ],
+      "baze_Folk_vale": [
+        "shrine"
+      ]
+    },
+    "dinu": {
+      "nume": "Străjerul Dinu",
+      "rol_rang": "Străjer de vale și de Târg, soțul Vochiței, tatăl Sânzianei.",
+      "oferta": "actor",
+      "apariții_și_stări": "watch la turn și sanziana_father la răscruce (aceeași bază watch, nod separat), profil regional la straja/temnița din Târg. Reîntâlnirea de acasă e condiționată.",
+      "construcție": [
+        "godot/valley.gd#sanziana_father",
+        "godot/folk.gd#'watch'",
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Străjerul Dinu'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:45-48",
+        "titlu": "A patra crestătură de pe felinar",
+        "subiect": "A patra crestătură: luminează pașii celui de schimb, nu ochii.",
+        "scene": [
+          "godot/threads.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd",
+          "godot/regions/beyond/story/homecoming.gd"
+        ]
+      },
+      "aliasuri_runtime": [
+        "Dinu"
+      ],
+      "sloturi_outdoor": [
+        "watch",
+        "sanziana_father"
+      ],
+      "baze_Folk_vale": [
+        "watch"
+      ],
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "watch",
+          "modificări_vizuale": {
+            "hat_color": "3f444c",
+            "vest": "424a4c",
+            "trim": "9c825d",
+            "shirt": "a29e8d",
+            "stitch": "844637",
+            "prop": "keys"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Străjerul Dinu"
+        }
+      }
+    },
+    "costea": {
+      "nume": "Costea",
+      "rol_rang": "Vătaful lui Radu, apoi fost vătaf, deținut/martor condiționat; fiul Smarandei.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor costea în vale, la conac/pe traseul misiunii; Târg (custodie/martor), Câmpie și Munți doar pe stările admise, Tărâm la priveghi sau alt loc atribuit. Ban, lanț, mărturie și hotărârea despre mamă nu sunt răscumpărare automată.",
+      "construcție": [
+        "godot/valley.gd#villagers.costea",
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Costea'",
+        "godot/regions/copper/people.gd",
+        "godot/regions/copper/people/profiles.gd#'Costea'",
+        "godot/regions/glass/people.gd",
+        "godot/regions/glass/people/profiles.gd#\"Costea\"",
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Costea\""
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:49-52",
+        "titlu": "Ban tocit pe muchie",
+        "subiect": "Banul învârtit: învață să asculte fără a pune preț.",
+        "scene": [
+          "godot/threads.gd",
+          "godot/regions/opening.gd",
+          "godot/regions/court/story/scenes.gd",
+          "godot/regions/copper/story/scenes.gd",
+          "godot/regions/glass/story/scenes.gd",
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/beyond/story/homecoming.gd"
+        ]
+      },
+      "aliasuri_runtime": [
+        "Vătaful Costea"
+      ],
+      "sloturi_outdoor": [
+        "costea"
+      ],
+      "baze_Folk_vale": [
+        "costea"
+      ],
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "costea",
+          "modificări_vizuale": {
+            "prop": "coin",
+            "cloak": "454653"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Costea"
+        },
+        "copper": {
+          "base": "costea",
+          "tool": "coin",
+          "modificări_vizuale": {
+            "hat": "none",
+            "shirt": "a59882",
+            "vest": "575350"
+          },
+          "ref": "godot/regions/copper/people/profiles.gd#Costea"
+        },
+        "glass": {
+          "base": "costea",
+          "tool": "toll_coin",
+          "modificări_vizuale": {
+            "shirt": "a59882",
+            "vest": "575350"
+          },
+          "ref": "godot/regions/glass/people/profiles.gd#Costea"
+        },
+        "beyond": {
+          "base": "costea",
+          "tool": "clay_handle",
+          "modificări_vizuale": {
+            "vest": "51484b",
+            "shirt": "9b8170",
+            "cloak": "625256"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Costea"
+        }
+      }
+    },
+    "grajdar": {
+      "nume": "Grăjdarul conacului",
+      "rol_rang": "Grăjdar fără nume al conacului lui Radu; nu logofătul.",
+      "oferta": "actor/urmă",
+      "apariții_și_stări": "Actor comun villager mutat la conac strict când sarcina îl numește; urmă separată la conac dacă q ≥ 6 și actorul lui Radu e vizibil. Fără unificare cu clopotarul.",
+      "construcție": [
+        "godot/valley.gd#villagers.villager",
+        "godot/folk.gd#'villager'",
+        "godot/atelier/portraits/encounters.gd#_valley_traces"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:53-56",
+        "titlu": "Ac de ham trecut prin mânecă",
+        "subiect": "Acul de ham: semn de meșter, nu stema stăpânului.",
+        "scene": [
+          "godot/threads.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "villager (doar pentru sarcina grăjdarului)"
+      ],
+      "baze_Folk_vale": [
+        "villager"
+      ]
+    },
+    "radu": {
+      "nume": "Boierul Radu",
+      "rol_rang": "Boierul și stăpânul conacului; mai presus de vătaful, logofătul și grăjdarul său, nu voievod.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor manor afară și în conac; apariția depinde de înlocuitorii din misiune.",
+      "construcție": [
+        "godot/valley.gd#villagers.manor",
+        "godot/valley.gd#_host",
+        "godot/folk.gd#'manor'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:57-60",
+        "titlu": "Pecete pe un șnur auriu",
+        "subiect": "Pecetea: invită la masă fără a porunci omului să vină.",
+        "scene": [
+          "godot/tale.gd",
+          "godot/threads.gd",
+          "godot/regions/beyond/story/homecoming.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "manor"
+      ],
+      "baze_Folk_vale": [
+        "manor"
+      ]
+    },
+    "mircea": {
+      "nume": "Voievodul Mircea",
+      "rol_rang": "Voievod, tatăl Ilincăi, cumnatul lui Stroe; scriitorul Pomelnicului tăcut.",
+      "oferta": "actor",
+      "apariții_și_stări": "fort în vale, în Târg pridvor/scara clopotniței și, în ramura sentinței, uşa celulei. Își păstrează fața, răspunderea și relația cu pana, chiar fără însemne.",
+      "construcție": [
+        "godot/valley.gd#_add_person",
+        "godot/folk.gd#'fort'",
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Voievodul Mircea'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:61-64",
+        "titlu": "O scrisoare cu un colț îndoit",
+        "subiect": "Îi scrie fiicei fără să sune a poruncă.",
+        "scene": [
+          "godot/tale.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "fort"
+      ],
+      "baze_Folk_vale": [
+        "fort"
+      ],
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "fort",
+          "modificări_vizuale": {
+            "hat": "boyar",
+            "hat_color": "332932",
+            "shirt": "cabda6",
+            "vest": "353d55",
+            "cloak": "6b2434",
+            "trim": "af8a59",
+            "prop": "seal"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Voievodul Mircea"
+        }
+      }
+    },
+    "ilinca": {
+      "nume": "Ilinca",
+      "rol_rang": "Fiica voievodului, nepoata lui Stroe; însoțitoare, martoră și copistă independentă, nu succesoare de drept jucată implicit.",
+      "oferta": "actor",
+      "apariții_și_stări": "ilinca mobilă în vale; Târg la masa copiștilor/veghe, Câmpie la foi, Munți la condică și pe traseu; Tărâm (profil și stări vechi), staging-ul narativ o scoate până la jurământ. Fața rămâne a ei.",
+      "construcție": [
+        "godot/valley.gd#villagers.ilinca",
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Ilinca'",
+        "godot/regions/copper/people.gd",
+        "godot/regions/copper/people/profiles.gd#'Ilinca'",
+        "godot/regions/glass/people.gd",
+        "godot/regions/glass/people/profiles.gd#\"Ilinca\"",
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Ilinca\""
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:65-68",
+        "titlu": "Fir roșu la dosul filelor",
+        "subiect": "Fila desenată la înălțimea unui copil, fără îndreptare cu rigla.",
+        "scene": [
+          "godot/tale.gd",
+          "godot/threads.gd",
+          "godot/regions/court/story/scenes.gd",
+          "godot/regions/copper/story/scenes.gd",
+          "godot/regions/glass/story/scenes.gd",
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/beyond/story/homecoming.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "ilinca"
+      ],
+      "baze_Folk_vale": [
+        "ilinca"
+      ],
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "ilinca",
+          "modificări_vizuale": {
+            "hat": "none",
+            "shirt": "e7decb",
+            "stitch": "a84437",
+            "vest": "34364f",
+            "cloak": "54666f",
+            "trim": "bd8b51",
+            "prop": "folio"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Ilinca"
+        },
+        "copper": {
+          "base": "ilinca",
+          "tool": "papers",
+          "modificări_vizuale": {
+            "hat": "none",
+            "cloak": "54666f",
+            "trim": "bd8b51"
+          },
+          "ref": "godot/regions/copper/people/profiles.gd#Ilinca"
+        },
+        "glass": {
+          "base": "ilinca",
+          "tool": "folio",
+          "modificări_vizuale": {
+            "hat": "none",
+            "cloak": "54666f",
+            "trim": "bd8b51"
+          },
+          "ref": "godot/regions/glass/people/profiles.gd#Ilinca"
+        },
+        "beyond": {
+          "base": "ilinca",
+          "tool": "folio",
+          "modificări_vizuale": {
+            "hat": "none",
+            "cloak": "526971",
+            "trim": "c4a06d"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Ilinca"
+        }
+      }
+    },
+    "dochia": {
+      "nume": "Dochia, țesătoarea",
+      "rol_rang": "Țesătoarea din cătun, meșteră în vopsirea lânii; nu identificată cu Baba Dochia din folclor.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor outdoor hamlet, cu coș; vorbele și tenta deschisă prin târg rămân. Sanda are ofertă la urmă în același loc, nu e aliasul Dochiei.",
+      "construcție": [
+        "godot/valley.gd#_add_person",
+        "godot/folk.gd#'hamlet'",
+        "godot/atelier/portraits/encounters.gd#'hamlet':'dochia'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:69-72",
+        "titlu": "Ghem arămiu vopsit în foi de ceapă",
+        "subiect": "Ghemul vopsit cu foi de ceapă își schimbă culoarea cu lumina.",
+        "scene": [
+          "godot/campaign.gd#Dochia"
+        ]
+      },
+      "sloturi_outdoor": [
+        "hamlet"
+      ],
+      "baze_Folk_vale": [
+        "hamlet"
+      ]
+    },
+    "sanda": {
+      "nume": "Sanda",
+      "rol_rang": "Mama Mărioarei; lucrează/croitorește pânză pentru breaslă; nu țesătoarea Dochia.",
+      "oferta": "urmă",
+      "apariții_și_stări": "Oferta personală este urmă fără actor la hamlet; conversația veche indexează hamlet ca proxy pentru Sanda, dar acolo harta personală o găsește pe Dochia. Nu rezultă un model dedicat.",
+      "construcție": [
+        "godot/atelier/portraits/encounters.gd#_valley_traces",
+        "godot/atelier/portraits/encounters.gd#CALLBACKS",
+        "godot/conversation.gd#'Sanda':'hamlet'",
+        "godot/valley.gd#_add_person"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:73-76",
+        "titlu": "Degetar de aramă ținut lângă gherghef",
+        "subiect": "Degetarul și pauza de la cusut; răspunde la alegerea Mărioarei dacă starea o permite.",
+        "scene": [
+          "godot/regions/opening.gd",
+          "godot/regions/return_home.gd",
+          "godot/regions/beyond/story/homecoming.gd",
+          "godot/regions/court/story/canon.gd"
+        ]
+      }
+    },
+    "sima_negustor": {
+      "nume": "Sima, negustorul",
+      "rol_rang": "Negustorul din piața văii, aduce vopsea de la Dunăre; nu identificat cu fratele uitat al lui Gavril.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor market în vale; stilul market reapare la mai multe corpuri regionale, inclusiv Sima din Tărâm.",
+      "construcție": [
+        "godot/valley.gd#_add_person",
+        "godot/folk.gd#'market'",
+        "godot/atelier/portraits/encounters.gd#sima_negustor"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:77-80",
+        "titlu": "Năframă albăstrită la colț",
+        "subiect": "Prețul panglicii văzut și de oamenii scunzi.",
+        "scene": [
+          "godot/campaign.gd#Sima, negustorul"
+        ]
+      },
+      "sloturi_outdoor": [
+        "market"
+      ],
+      "baze_Folk_vale": [
+        "market"
+      ]
+    },
+    "oprea": {
+      "nume": "Oprea, străjerul",
+      "rol_rang": "Străjerul de la zid, schimb de seară și schimb de vopsea; „Oprea” din condică nu este identificat.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor bailey în vale. Mențiune omonimă în condică, nu dovadă de prezență la bolniță.",
+      "construcție": [
+        "godot/valley.gd#_add_person",
+        "godot/folk.gd#'bailey'",
+        "godot/regions/glass/story/ledger.gd#Oprea"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:81-84",
+        "titlu": "Cusătură neagră, vopsită cu soc",
+        "subiect": "Cusătura de soc: semn de recunoscut la ieșirea din schimb.",
+        "scene": [
+          "godot/campaign.gd#Oprea"
+        ]
+      },
+      "sloturi_outdoor": [
+        "bailey"
+      ],
+      "baze_Folk_vale": [
+        "bailey"
+      ]
+    },
+    "grigore": {
+      "nume": "Grigore, grămăticul",
+      "rol_rang": "Grămăticul judelui Toader, copist în slujbă; soarta slujbei depinde de datoria celor patru saci.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor scribe în casa judelui. Meseria și statutul se citesc din scaun/masă și taina răbojului, nu din armură.",
+      "construcție": [
+        "godot/valley.gd#Grigore, grămăticul",
+        "godot/folk.gd#'scribe'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:85-88",
+        "titlu": "Cerneală uscată sub unghie",
+        "subiect": "Pata de cerneală și rândul pe care se răzgândește.",
+        "scene": [
+          "godot/secrets.gd"
+        ]
+      },
+      "baze_Folk_vale": [
+        "scribe"
+      ]
+    },
+    "logofat": {
+      "nume": "Logofătul conacului",
+      "rol_rang": "Logofătul fără nume al conacului; ține socoteli, nu straja sau grajdul.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor steward în interiorul conacului, distinct de Radu și grăjdar.",
+      "construcție": [
+        "godot/valley.gd#Logofătul conacului",
+        "godot/folk.gd#'steward'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:89-92",
+        "titlu": "Nasture de alamă în chip de talger",
+        "subiect": "Nasturele-talgere: dă acces la socoteală și celuilalt.",
+        "scene": [
+          "godot/secrets.gd"
+        ]
+      },
+      "baze_Folk_vale": [
+        "steward"
+      ]
+    },
+    "stana": {
+      "nume": "Ciobănița Stana",
+      "rol_rang": "Ciobănița de la stână, îngrijește turma și câinii; distinctă de Ana și Tecla.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor sheep la stână. Tecla și alte profiluri regionale refolosesc baza sheep, cu alte semne de meserie.",
+      "construcție": [
+        "godot/valley.gd#_add_person",
+        "godot/folk.gd#'sheep'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:93-96",
+        "titlu": "Basma roșie și bâtă cu mâner ros",
+        "subiect": "Basma și bâta: puiul de câine o învață să aștepte.",
+        "scene": [
+          "godot/mountain_tale.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "sheep"
+      ],
+      "baze_Folk_vale": [
+        "sheep"
+      ]
+    },
+    "onufrie": {
+      "nume": "Pustnicul Onufrie",
+      "rol_rang": "Pustnic pe muntele din vale; nici funcție de stareț, nici relație cu ocnașii Sticlei.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor hermit la chilia de munte. Baza revine la Sava ca actor distinct.",
+      "construcție": [
+        "godot/valley.gd#_add_person",
+        "godot/folk.gd#'hermit'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:97-100",
+        "titlu": "Pietricele albe pe muchia pragului",
+        "subiect": "Pietricelele de la prag: să-l găsești fără să-i vezi lumina.",
+        "scene": [
+          "godot/mountain_tale.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "hermit"
+      ],
+      "baze_Folk_vale": [
+        "hermit"
+      ]
+    },
+    "irina": {
+      "nume": "Stareța Irina",
+      "rol_rang": "Stareța mănăstirii din munte, autoritate monahală.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor abbey în vale; Dobra și Veta folosesc aceeași bază fără a fi starețe.",
+      "construcție": [
+        "godot/valley.gd#_add_person",
+        "godot/folk.gd#'abbey'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:101-104",
+        "titlu": "Nod alb în marginea vălului",
+        "subiect": "Nodul din văl; un loc de vorbit și unul de tăcut.",
+        "scene": [
+          "godot/mountain_tale.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "abbey"
+      ],
+      "baze_Folk_vale": [
+        "abbey"
+      ]
+    },
+    "petru": {
+      "nume": "Petru, vânătorul",
+      "rol_rang": "Vânător/om al codrului, tatăl lui Mihai; pază opțională la vad și semne la întoarcere. Nu e tăietorul.",
+      "oferta": "actor",
+      "apariții_și_stări": "lodge în Codru; actor opțional la vad/obște, sub streașină în Munți, la prag/priveghi în Tărâm. Cântecul dat sau numele rostit schimbă legătura cu ielele; ramura cuiului îi schimbă răspunderea, nu identitatea.",
+      "construcție": [
+        "godot/valley.gd#_add_person",
+        "godot/folk.gd#'lodge'",
+        "godot/regions/copper/people.gd",
+        "godot/regions/copper/people/profiles.gd#PETRU",
+        "godot/regions/glass/people.gd",
+        "godot/regions/glass/people/profiles.gd#PETRU",
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#PETRU"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:105-108",
+        "titlu": "Săgeată scurtă cu pană verde",
+        "subiect": "Săgeata scurtă: îi arată fiului și popasurile, nu doar urmele.",
+        "scene": [
+          "godot/forest_tale.gd",
+          "godot/oath_tale.gd",
+          "godot/regions/copper/story/scenes.gd",
+          "godot/regions/glass/story/scenes.gd",
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/beyond/story/homecoming.gd"
+        ]
+      },
+      "aliasuri_runtime": [
+        "Vânătorul Petru"
+      ],
+      "sloturi_outdoor": [
+        "lodge"
+      ],
+      "baze_Folk_vale": [
+        "lodge"
+      ],
+      "profiluri_Folk_regionale": {
+        "copper": {
+          "base": "lodge",
+          "tool": "bow",
+          "ref": "godot/regions/copper/people/profiles.gd#PETRU"
+        },
+        "glass": {
+          "base": "lodge",
+          "tool": "bow",
+          "ref": "godot/regions/glass/people/profiles.gd#PETRU"
+        },
+        "beyond": {
+          "base": "lodge",
+          "tool": "none",
+          "ref": "godot/regions/beyond/people/profiles.gd#PETRU"
+        }
+      }
+    },
+    "mihai": {
+      "nume": "Mihai",
+      "rol_rang": "Copil, fiul vânătorului Petru; fără slujbă ori rang de paznic.",
+      "oferta": "actor",
+      "apariții_și_stări": "legend.Mihai: bază child, sculptură mihai și Tailor.MIHAI. Adormit la lac, escortat, apoi la cabană; oferta personală doar după finalul poveștii Codrului.",
+      "construcție": [
+        "godot/legend.gd#class Mihai",
+        "godot/legend.gd#func restore",
+        "godot/legend.gd#func follow",
+        "godot/atelier/portraits/encounters.gd#scene('mihai'",
+        "godot/tailor.gd#MIHAI"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:109-112",
+        "titlu": "O opincă legată pe dos",
+        "subiect": "Opinca și nodul propriu, încercat fără ca tata să-l facă.",
+        "scene": [
+          "godot/forest_tale.gd",
+          "godot/oath_tale.gd",
+          "godot/regions/beyond/story/homecoming.gd"
+        ]
+      },
+      "baze_Folk_vale": [
+        "child"
+      ]
+    },
+    "ileana": {
+      "nume": "Ileana Ielelor",
+      "rol_rang": "Ileana Ielelor, vocea cercului și a lacului; ființă supranaturală, nu curteancă sau copilă.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor Folk dance se mută între cerc și lac; însemnare în Câmpie, nu actor regional nou. Vocea/cântecul și alegerea de la lac rămân distincte de ecourile clopotelor.",
+      "construcție": [
+        "godot/valley.gd#villagers.dance",
+        "godot/folk.gd#'dance'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:113-116",
+        "titlu": "Cunună albă cu un loc gol",
+        "subiect": "Cununa cu loc gol: hora trebuie să lase o ieșire.",
+        "scene": [
+          "godot/forest_tale.gd",
+          "godot/oath_tale.gd",
+          "godot/regions/copper/interactions.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "dance"
+      ],
+      "baze_Folk_vale": [
+        "dance"
+      ]
+    },
+    "fartatul": {
+      "nume": "Fârtatul",
+      "rol_rang": "Fratele mitic care a bătut cuiul Învoielii și cuiele stăvilarului; apără satele și pragul închis.",
+      "oferta": "actor/glas/urmă",
+      "apariții_și_stări": "Urmă fără actor la roots de la forest ≥ 7; în Târg zugrăvit, în Câmpie piatră/urmă, în Munți pâclă, reflexie și actor la frați; actor sau foaie în Tărâm după răspuns. Baza bells_fartat; în Tărâm sculptură toader, nu judele.",
+      "construcție": [
+        "godot/atelier/portraits/encounters.gd#_valley_traces",
+        "godot/regions/glass/story/canon.gd",
+        "godot/regions/glass/people.gd",
+        "godot/regions/glass/people/profiles.gd#\"Fârtatul\"",
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Fârtatul\""
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:117-120",
+        "titlu": "Cui drept lângă firul cu plumb",
+        "subiect": "Firul cu plumb: cine mai poate ridica pragul când se strânge lemnul?",
+        "scene": [
+          "godot/forest_tale.gd",
+          "godot/oath_tale.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/copper/story/scenes.gd",
+          "godot/regions/glass/story/scenes.gd",
+          "godot/regions/beyond/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "glass": {
+          "base": "bells_fartat",
+          "tool": "plumb",
+          "modificări_vizuale": {
+            "cloak": "687070"
+          },
+          "ref": "godot/regions/glass/people/profiles.gd#Fârtatul"
+        },
+        "beyond": {
+          "base": "bells_fartat",
+          "sculpt": "toader",
+          "tool": "plumb",
+          "modificări_vizuale": {
+            "cloak": "888978",
+            "vest": "775743",
+            "shirt": "d6c6a9"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Fârtatul"
+        }
+      }
+    },
+    "nefartatul": {
+      "nume": "Nefârtatul",
+      "rol_rang": "Fratele mitic care a ținut cuiul și a tăcut; a scris numele, a săpat gârla și vrea prag deschis o noapte.",
+      "oferta": "actor/glas/urmă",
+      "apariții_și_stări": "Urmă fără actor la well de la forest ≥ 4; în Târg zugrăvit, în Câmpie urmă, în Munți vânt/reflexie și actor la frați; în Tărâm foaie sau actor bells_nefartat cu sculptură spring. Fântâna și lutul nu sunt un corp uman.",
+      "construcție": [
+        "godot/atelier/portraits/encounters.gd#_valley_traces",
+        "godot/regions/glass/story/canon.gd",
+        "godot/regions/glass/people.gd",
+        "godot/regions/glass/people/profiles.gd#\"Nefârtatul\"",
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Nefârtatul\"",
+        "godot/oath_art.gd"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:121-124",
+        "titlu": "Tăbliță ținută cu scrisul spre piept",
+        "subiect": "Tăblița întoarsă: lasă cuiva puterea de a o ridica.",
+        "scene": [
+          "godot/forest_tale.gd",
+          "godot/oath_tale.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/copper/story/scenes.gd",
+          "godot/regions/glass/story/scenes.gd",
+          "godot/regions/beyond/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "glass": {
+          "base": "bells_nefartat",
+          "tool": "tablet",
+          "modificări_vizuale": {
+            "cloak": "3e5157"
+          },
+          "ref": "godot/regions/glass/people/profiles.gd#Nefârtatul"
+        },
+        "beyond": {
+          "base": "bells_nefartat",
+          "sculpt": "spring",
+          "tool": "tablet",
+          "modificări_vizuale": {
+            "cloak": "3e5157",
+            "vest": "4f6561",
+            "shirt": "a0aaa4"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Nefârtatul"
+        }
+      }
+    },
+    "apa": {
+      "nume": "Glasul Apei Umbrelor",
+      "rol_rang": "Glasul Apei Umbrelor, putere a vadului; nu persoană umană și nu o Iele.",
+      "oferta": "glas/urmă",
+      "apariții_și_stări": "Numai voce de loc și ofertă fără actor la ford după q ≥ 16. Nicio față sau apariție umană confirmată.",
+      "construcție": [
+        "godot/tale.gd#Glasul Apei Umbrelor",
+        "godot/atelier/portraits/encounters.gd#_valley_traces"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:125-128",
+        "titlu": "O piatră albă rămasă uscată",
+        "subiect": "Piatra dintre curenți; aude pe cine vine fără cerere.",
+        "scene": [
+          "godot/tale.gd"
+        ]
+      }
+    },
+    "zmeu_tanar": {
+      "nume": "Zmeul cel Tânăr",
+      "rol_rang": "Zmeul cel Tânăr, adversarul care ține Podul de Piatră; rudenie cu ceilalți zmei neconfirmată aici.",
+      "oferta": "duel/urmă",
+      "apariții_și_stări": "Duel boss 0: Fighter de bază, fără strat Bestiary 1–5; urmă fără actor la pod după q ≥ 2. Nu deduce anatomia din rigul de rezervă sau din modelul Zmeului Bătrân.",
+      "construcție": [
+        "godot/duel.gd#BOSSES",
+        "godot/enemies.gd#var dressed",
+        "godot/atelier/portraits/encounters.gd#_valley_traces"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:129-132",
+        "titlu": "Solz crăpat, prins în parapet",
+        "subiect": "Salutul peste pod, fără strigăt care să umple singur locul.",
+        "scene": [
+          "godot/tale.gd"
+        ]
+      }
+    },
+    "strigoi": {
+      "nume": "Strigoiul",
+      "rol_rang": "Strigoiul din cimitir, revenit dintre morți; numele de om neconfirmat.",
+      "oferta": "duel/urmă",
+      "apariții_și_stări": "Duel boss 1, înfățișarea de strigoi pe Fighter, apoi urmă fără actor la grave de la q ≥ 5.",
+      "construcție": [
+        "godot/duel.gd#BOSSES",
+        "godot/enemies/looks.gd#_strigoi",
+        "godot/atelier/portraits/encounters.gd#_valley_traces"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:133-136",
+        "titlu": "Urma unei palme în brumă",
+        "subiect": "Palma în brumă își amintește căldura pâinii.",
+        "scene": [
+          "godot/tale.gd"
+        ]
+      }
+    },
+    "muma": {
+      "nume": "Muma Pădurii",
+      "rol_rang": "Muma Pădurii, stăpână/apărătoare a codrului; spirit, nu bătrână de sat.",
+      "oferta": "duel/urmă",
+      "apariții_și_stări": "Duel boss 2, chip de lemn/coajă; după q ≥ 8, urmă la cart. Bradul poate primi apa vie sau rămâne nevindecat după alegerea veche.",
+      "construcție": [
+        "godot/duel.gd#BOSSES",
+        "godot/enemies/looks.gd#_muma",
+        "godot/atelier/portraits/encounters.gd#_valley_traces"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:137-140",
+        "titlu": "Coajă de brad rămasă pe piatră",
+        "subiect": "Coaja de brad și locul lăsat puieților.",
+        "scene": [
+          "godot/tale.gd",
+          "godot/threads.gd"
+        ]
+      }
+    },
+    "zgrip": {
+      "nume": "Zgripțuroaica",
+      "rol_rang": "Zgripțuroaica, pasăre fantastică ce își apără cuibul și ouăle; nu femeie cu rang.",
+      "oferta": "duel/urmă",
+      "apariții_și_stări": "Duel boss 4, cap de pasăre pe rig de luptă; după q ≥ 13, urmă fără actor la nest.",
+      "construcție": [
+        "godot/duel.gd#BOSSES",
+        "godot/enemies/looks.gd#_bird",
+        "godot/atelier/portraits/encounters.gd#_valley_traces"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:141-144",
+        "titlu": "Pană aurie cu vârful ars",
+        "subiect": "Pana arsă: coborârea și vântul de sub stâncă.",
+        "scene": [
+          "godot/tale.gd"
+        ]
+      }
+    },
+    "zmeu_batran": {
+      "nume": "Zmeul cel Bătrân",
+      "rol_rang": "Stăpânul vechii ocne și bunicul lui Șoimu; a ținut funia celor doisprezece.",
+      "oferta": "actor/duel/urmă",
+      "apariții_și_stări": "Duel boss 5; urmă la throne q ≥ 17, solz în Câmpie și glas din sticlă în Munți; actor bells_zmeu (sculpt steward) la clopotniță/masa de hotar, plus bout zmeu. Tranziția monstru–reprezentare regională e atestată ca două reprezentări, nu ca metamorfoză diegetică explicată.",
+      "construcție": [
+        "godot/duel.gd#BOSSES",
+        "godot/enemies/looks.gd#_dragon",
+        "godot/atelier/portraits/encounters.gd#_valley_traces",
+        "godot/regions/copper/story/canon.gd",
+        "godot/regions/glass/story/canon.gd",
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Zmeul cel Bătrân\"",
+        "godot/regions/beyond/encounters/cases.gd",
+        "godot/regions/beyond/encounters/bout.gd"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/valley.gd:145-148",
+        "titlu": "Nodul funiei care a tocit solzii",
+        "subiect": "Funia și palma desfăcută: ce poate învăța nepotul când bunicul lasă strânsoarea?",
+        "scene": [
+          "godot/tale.gd",
+          "godot/regions/copper/story/scenes.gd",
+          "godot/regions/glass/story/scenes.gd",
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/beyond/encounters.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "beyond": {
+          "base": "bells_zmeu",
+          "sculpt": "steward",
+          "tool": "rule",
+          "modificări_vizuale": {
+            "hair": "c0ae94",
+            "shirt": "aa9a81",
+            "vest": "49484c",
+            "stitch": "66574c",
+            "trim": "b59770"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Zmeul cel Bătrân"
+        }
+      }
+    },
+    "anica": {
+      "nume": "Anica, brutăreasa",
+      "rol_rang": "Brutăreasă și nașa Sânzianei; fără rang civic.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor în piața Târgului, profil mill cu semne de brutărie, la tarabă sau stația de intrare; amintirea imposibilă a Sânzianei nu e întâlnire cu încă un exemplar.",
+      "construcție": [
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Anica, brutăreasa'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:4-7",
+        "titlu": "O dungă de făină pe basma",
+        "subiect": "Plăcinta de vișine pregătită pentru cel care nu ajunge la ceas.",
+        "scene": [
+          "godot/regions/court/people.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "mill",
+          "modificări_vizuale": {
+            "hair": "3f2a22",
+            "hat_color": "cfac77",
+            "vest": "725045",
+            "skirt_color": "5f3d37",
+            "apron": "4b5c5a",
+            "shirt": "e2caaa",
+            "stitch": "9a5a43",
+            "prop": "loaves"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Anica, brutăreasa"
+        }
+      }
+    },
+    "marin": {
+      "nume": "Marin, băiatul de poartă",
+      "rol_rang": "Băiat de poartă, crainic în locul pristavului răgușit; subaltern, nu boier sau străjer cu rang.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor la Poarta de Jos / court.marin, bază ionut și profil separat; vârsta exactă nefixată aici, prezentare juvenilă.",
+      "construcție": [
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Marin, băiatul de poartă'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:8-11",
+        "titlu": "Tăbliță scrisă până la muchie",
+        "subiect": "Glasul și tăblița care trebuie înțelese înainte să treacă roata.",
+        "scene": [
+          "godot/regions/court/people.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "ionut",
+          "modificări_vizuale": {
+            "hair": "7a5837",
+            "vest": "676047",
+            "shirt": "d6bc96",
+            "stitch": "4e6673",
+            "trim": "c6a066",
+            "prop": "tally"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Marin, băiatul de poartă"
+        }
+      }
+    },
+    "iana": {
+      "nume": "Iana, de la bolniță",
+      "rol_rang": "Îngrijitoarea bolniței din Târg; nu Dobra sau Veta de la bolnița din Munți.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor la bolniță (dialog și la paturi/spălătorie), bază sheep; tăietorul are urmă la aceeași stație, nu același actor.",
+      "construcție": [
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Iana, de la bolniță'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:12-15",
+        "titlu": "Fașă împăturită de patru ori",
+        "subiect": "Fașa, scaunul și locul liber pentru al patrulea bolnav.",
+        "scene": [
+          "godot/regions/court/people.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "sheep",
+          "modificări_vizuale": {
+            "hair": "b5a196",
+            "hat_color": "61585f",
+            "vest": "5f6352",
+            "apron": "7a7064",
+            "skirt_color": "584d47",
+            "shirt": "c0b49a",
+            "stitch": "894e3a",
+            "prop": "dressings"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Iana, de la bolniță"
+        }
+      }
+    },
+    "sava": {
+      "nume": "Dascălul Sava",
+      "rol_rang": "Dascăl de biserică la strană, păstrează crestăturile pomenirii; nu pustnic.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor la strană/pridvor, bază hermit; nu Onufrie. Crestătura ține loc de nume, nu de identitate.",
+      "construcție": [
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Dascălul Sava'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:16-19",
+        "titlu": "Crestătură fără literă în lemnul stranei",
+        "subiect": "O tăcere care ține cât un nume.",
+        "scene": [
+          "godot/regions/court/people.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "hermit",
+          "modificări_vizuale": {
+            "hair": "d0c8b3",
+            "hat": "caciula",
+            "hat_color": "534748",
+            "vest": "505059",
+            "cloak": "454958",
+            "trim": "aa967e",
+            "apron": "605850",
+            "prop": "tally"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Dascălul Sava"
+        }
+      }
+    },
+    "stanca": {
+      "nume": "Jupâneasa Stanca",
+      "rol_rang": "Jupâneasă și starostea breslelor, reprezintă cei doisprezece pârgari; nu voievod.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor court.stanca/bench, profil steward, nu logofătul. Pânza din probă vine de la Sanda cu ajutorul Mărioarei.",
+      "construcție": [
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Jupâneasa Stanca'",
+        "godot/regions/court/interactions/hearing.gd"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:20-23",
+        "titlu": "Broșă greu de desfăcut de la gât",
+        "subiect": "Broșa și banca: ascultă primul omul care stă lângă ușă.",
+        "scene": [
+          "godot/regions/court/people.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "steward",
+          "modificări_vizuale": {
+            "hair": "54413a",
+            "beard": "none",
+            "hat": "marama",
+            "hat_color": "cfb284",
+            "apron": "394c4c",
+            "skirt_color": "4d272d",
+            "shirt": "e3ceaa",
+            "vest": "683141",
+            "trim": "c2a277",
+            "prop": "tablet"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Jupâneasa Stanca"
+        }
+      }
+    },
+    "tudosia": {
+      "nume": "Femeia cu fusul",
+      "rol_rang": "Torcătoarea din piață și sora Floarei, nu plătita cu semnul fusului.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor la fus/pomelnic, bază hamlet, etichetă canonică la vorbire Femeia cu fusul. Semnul și gestul le leagă pe surori; cei 28 de ani aparțin Floarei.",
+      "construcție": [
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Femeia cu fusul'",
+        "godot/atelier/portraits/encounters.gd#CALLBACKS"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:24-27",
+        "titlu": "Lemn albit de degete la mijlocul fusului",
+        "subiect": "Sculul lucrat fără mâna care îi ținea capătul.",
+        "scene": [
+          "godot/regions/court/people.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd",
+          "godot/regions/beyond/story/canon.gd",
+          "godot/regions/beyond/story/scenes.gd"
+        ]
+      },
+      "etichete_narative_nu_aliasuri_runtime": [
+        "Tudosia"
+      ],
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "hamlet",
+          "modificări_vizuale": {
+            "hair": "47362c",
+            "hat": "kerchief",
+            "hat_color": "7c626d",
+            "vest": "66626b",
+            "apron": "6a6875",
+            "skirt_color": "5f555b",
+            "shirt": "bdb2a4",
+            "trim": "9d9281",
+            "stitch": "817485",
+            "prop": "spindle"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Femeia cu fusul"
+        }
+      }
+    },
+    "stroe": {
+      "nume": "Banul Stroe",
+      "rol_rang": "Banul, comandantul porților, cumnatul lui Mircea și unchiul Ilincăi; pretendent la jilț.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor fort cu profil propriu, la scara sfatului și locul martorilor; nu simplă recolorare a voievodului sau a lui Pavel.",
+      "construcție": [
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Banul Stroe'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:28-31",
+        "titlu": "Ceară crăpată de pe pecete",
+        "subiect": "Pecetea care a oprit lucrul: porunca trebuie ținută minte și în ploaie.",
+        "scene": [
+          "godot/regions/court/people.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "fort",
+          "modificări_vizuale": {
+            "hair": "4c3933",
+            "beard": "mustache",
+            "hat": "strajer",
+            "hat_color": "5d4034",
+            "shirt": "beac92",
+            "vest": "5d4540",
+            "cloak": "4e292d",
+            "trim": "d5a467",
+            "prop": "seal"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Banul Stroe"
+        }
+      }
+    },
+    "vochita": {
+      "nume": "Vochița",
+      "rol_rang": "Soția străjerului Dinu, mama Sânzianei; pacientă cu dor fără chip, meserie neprecizată.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor hamlet cu profil la paturile bolniței din Târg; mama își poate rosti fiica. Acasă, scena de familie nu atestă un nod outdoor separat pentru Vochița.",
+      "construcție": [
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Vochița'",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/valley.gd#sanziana_father"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:32-35",
+        "titlu": "Un fir liber la tivul scutecului",
+        "subiect": "Tivul scutecului păstrat chiar dacă nu-și amintește de ce.",
+        "scene": [
+          "godot/regions/court/people.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd",
+          "godot/regions/beyond/story/homecoming.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "hamlet",
+          "modificări_vizuale": {
+            "hair": "684c44",
+            "hat": "kerchief",
+            "hat_color": "84777a",
+            "vest": "4f5462",
+            "apron": "786b62",
+            "skirt_color": "464555",
+            "shirt": "c4b8a5",
+            "stitch": "92573b",
+            "prop": "dressings"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Vochița"
+        }
+      }
+    },
+    "nae": {
+      "nume": "Nae, temnicerul",
+      "rol_rang": "Temnicer din Târg, la masa cheilor; nu comandant al porților.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor watch la court.keys, profil curtat de povestea plăcintei; distinct de Dinu, Iovan și Lazăr.",
+      "construcție": [
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Nae, temnicerul'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:36-39",
+        "titlu": "Cheie fără dinți în mănunchi",
+        "subiect": "Cheia fără dinți: separă casa de cheile închisorii.",
+        "scene": [
+          "godot/regions/court/people.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "watch",
+          "modificări_vizuale": {
+            "hair": "403028",
+            "beard": "mustache",
+            "hat": "none",
+            "shirt": "aa9979",
+            "vest": "5a4b41",
+            "trim": "6d6551",
+            "prop": "keys"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Nae, temnicerul"
+        }
+      }
+    },
+    "iovan": {
+      "nume": "Iovan",
+      "rol_rang": "Turnătorul Clopotului Morții, întâia plată a acestuia; străjer fără chip și apoi din nou meșter.",
+      "oferta": "actor/bout",
+      "apariții_și_stări": "Clopotnița Târgului: rol fără chip și confruntare, recunoaște numele din buza clopotului; actor regional la bell_guardian condiționat. În Tărâm actor watch cu limbă de clopot la piatra turnătorului și la funie; aceeași persoană, nu Lazăr sau Paznicul din cioburi.",
+      "construcție": [
+        "godot/regions/court/people.gd",
+        "godot/regions/court/story/canon.gd",
+        "godot/regions/court/people/profiles.gd#'Iovan'",
+        "godot/regions/court/encounters.gd",
+        "godot/regions/court/encounters/bout.gd#Straja clopotului",
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Iovan\""
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:40-43",
+        "titlu": "Arsură în chip de semilună",
+        "subiect": "Arsura în semilună: semn pe care ucenicul să-l vadă și cu ochii la jar.",
+        "scene": [
+          "godot/regions/court/people.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd",
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/winter.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "watch",
+          "modificări_vizuale": {
+            "hat": "none",
+            "shirt": "80614b",
+            "vest": "634936",
+            "cloak": "342532",
+            "trim": "ad8055",
+            "prop": "tally"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Iovan"
+        },
+        "beyond": {
+          "base": "watch",
+          "tool": "clapper",
+          "modificări_vizuale": {
+            "hair": "705448",
+            "beard": "mustache",
+            "hat": "none",
+            "vest": "465b61",
+            "shirt": "898e82",
+            "apron": "615040",
+            "stitch": "845548",
+            "trim": "ae8f68"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Iovan"
+        }
+      }
+    },
+    "ilie": {
+      "nume": "Ilie, cizmarul",
+      "rol_rang": "Cizmar din Târg; nu sfântul eponim al bolniței din Sticlă.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor spring cu profil propriu, la casă/stația cizmarului, alternativ lângă intrare.",
+      "construcție": [
+        "godot/regions/court/people.gd",
+        "godot/regions/court/people/profiles.gd#'Ilie, cizmarul'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:44-47",
+        "titlu": "Calapod mic, ros la vârf",
+        "subiect": "Calapodul ros trebuie să lase loc piciorului care crește.",
+        "scene": [
+          "godot/regions/court/people.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "court": {
+          "base": "spring",
+          "modificări_vizuale": {
+            "hair": "ada68f",
+            "hat": "palarie",
+            "hat_color": "35332b",
+            "beard": "mustache",
+            "vest": "575d48",
+            "cloak": "4c5444",
+            "shirt": "bcb397",
+            "apron": "704e3a",
+            "prop": "awl"
+          },
+          "ref": "godot/regions/court/people/profiles.gd#Ilie, cizmarul"
+        }
+      }
+    },
+    "petru_taietor": {
+      "nume": "Petru, tăietorul",
+      "rol_rang": "Tăietor al lui Radu, cu friguri, mai târziu cărător de apă la bolniță; nu tatăl lui Mihai.",
+      "oferta": "urmă",
+      "apariții_și_stări": "În vale e relatat de Neagu/Costea și afectat de alegerea apei; la bolniță Iana îl descrie, iar oferta la court.iana sau court.infirmary nu are actor. Nu atribui modelul lodge.",
+      "construcție": [
+        "godot/regions/court/people.gd",
+        "godot/atelier/portraits/encounters.gd#_region_traces",
+        "godot/regions/court/story/canon.gd"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:48-51",
+        "titlu": "Cobeliță cu urma umărului în lemn",
+        "subiect": "Cobelița și găleata lăsată jos între două drumuri.",
+        "scene": [
+          "godot/threads.gd",
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd"
+        ]
+      }
+    },
+    "rada": {
+      "nume": "Rada, păstrătoarea răbojurilor",
+      "rol_rang": "Păstrătoarea răbojurilor și a socotelii arămarilor; autoritate de obște, nu vameș.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor steward cu răboj; la vamă, stăvilar sau obște după stare.",
+      "construcție": [
+        "godot/regions/copper/people.gd",
+        "godot/regions/copper/people/profiles.gd#RADA"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:52-55",
+        "titlu": "Muchia netăiată a răbojului",
+        "subiect": "Muchia netăiată: să se vadă cine nu a pus mâna pe răboj.",
+        "scene": [
+          "godot/regions/copper/people.gd",
+          "godot/regions/copper/story/canon.gd",
+          "godot/regions/copper/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "copper": {
+          "base": "steward",
+          "tool": "tally",
+          "modificări_vizuale": {
+            "hair": "bead99",
+            "beard": "none",
+            "hat": "kerchief",
+            "hat_color": "62574b",
+            "apron": "4b5354",
+            "skirt_color": "503d48",
+            "vest": "5d4552",
+            "shirt": "c0b59b",
+            "trim": "af9a74",
+            "stitch": "7d4d55"
+          },
+          "ref": "godot/regions/copper/people/profiles.gd#RADA"
+        }
+      }
+    },
+    "serban": {
+      "nume": "Șerban, turnătorul",
+      "rol_rang": "Turnător, meșterul lui Luca la aramă; nu Manea, Toma sau Iovan.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor forge cu clește la vatra din Câmpie; dreptul de a turna placa rămâne în ramura existentă.",
+      "construcție": [
+        "godot/regions/copper/people.gd",
+        "godot/regions/copper/people/profiles.gd#SERBAN"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:56-59",
+        "titlu": "Clește cu o falcă îndoită",
+        "subiect": "Cleștele strâmb lângă cel bun ca dovadă pentru ucenici.",
+        "scene": [
+          "godot/regions/copper/people.gd",
+          "godot/regions/copper/story/canon.gd",
+          "godot/regions/copper/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "copper": {
+          "base": "forge",
+          "tool": "tongs",
+          "modificări_vizuale": {
+            "hair": "513b32",
+            "beard": "mustache",
+            "shirt": "b4a189",
+            "vest": "493936",
+            "apron": "49302a",
+            "trim": "aa7b59",
+            "stitch": "644239"
+          },
+          "ref": "godot/regions/copper/people/profiles.gd#SERBAN"
+        }
+      }
+    },
+    "lina": {
+      "nume": "Lina de la stăvilar",
+      "rol_rang": "Ține stăvilarul și cotele apei, cunoaște infrastructura din Câmpie; autoritate tehnică.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor scribe la stăvilar/roată sau la ruptură; voci de intervenție în scenarii, nu Lazăr de dincolo.",
+      "construcție": [
+        "godot/regions/copper/people.gd",
+        "godot/regions/copper/people/profiles.gd#LINA"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:60-63",
+        "titlu": "Baghetă cu linii albe de var",
+        "subiect": "Bagheta cu var: avertismentul trebuie citit și de jos, din barcă.",
+        "scene": [
+          "godot/regions/copper/people.gd",
+          "godot/regions/copper/story/canon.gd",
+          "godot/regions/copper/story/scenes.gd",
+          "godot/regions/copper/encounters/cases.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "copper": {
+          "base": "scribe",
+          "tool": "gauge",
+          "modificări_vizuale": {
+            "hair": "5b3928",
+            "hat": "none",
+            "shirt": "d8cbb1",
+            "vest": "2f5754",
+            "trim": "bb9363",
+            "stitch": "47736c"
+          },
+          "ref": "godot/regions/copper/people/profiles.gd#LINA"
+        }
+      }
+    },
+    "sandu": {
+      "nume": "Sandu, păzitorul convoiului",
+      "rol_rang": "Păzitorul convoiului și frânei; nu vameșul Pavel.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor market cu cârlig, de la convoi la straja vadului; voce în lupta convoiului, nu același rol cu omul cu ciocanul.",
+      "construcție": [
+        "godot/regions/copper/people.gd",
+        "godot/regions/copper/people/profiles.gd#SANDU"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:64-67",
+        "titlu": "Cârlig tocit de la frână",
+        "subiect": "Cârligul și semnul de la roata din urmă.",
+        "scene": [
+          "godot/regions/copper/people.gd",
+          "godot/regions/copper/story/canon.gd",
+          "godot/regions/copper/story/scenes.gd",
+          "godot/regions/copper/encounters/cases.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "copper": {
+          "base": "market",
+          "tool": "hook",
+          "modificări_vizuale": {
+            "hair": "302923",
+            "beard": "goatee",
+            "hat": "palarie",
+            "hat_color": "584e3d",
+            "cloak": "4e554f",
+            "shirt": "c1b19b",
+            "vest": "556253",
+            "trim": "9d8260",
+            "stitch": "8d6048"
+          },
+          "ref": "godot/regions/copper/people/profiles.gd#SANDU"
+        }
+      }
+    },
+    "tudora": {
+      "nume": "Tudora, luntrașa",
+      "rol_rang": "Luntrașa, stăpâna stufului și reprezentantă a interesului obștii.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor hamlet la pridvor sau ogoare mâlite; proprietatea/folosința stufului nu o face torcătoare ori aceeași persoană cu Tudosia.",
+      "construcție": [
+        "godot/regions/copper/people.gd",
+        "godot/regions/copper/people/profiles.gd#TUDORA"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:68-71",
+        "titlu": "Suveică pentru împletit stuful",
+        "subiect": "Suveica și tăierea stufului cu copiii în locul potrivit.",
+        "scene": [
+          "godot/regions/copper/people.gd",
+          "godot/regions/copper/story/canon.gd",
+          "godot/regions/copper/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "copper": {
+          "base": "hamlet",
+          "tool": "shuttle",
+          "modificări_vizuale": {
+            "hair": "664839",
+            "hat": "none",
+            "apron": "73866b",
+            "skirt_color": "494d40",
+            "shirt": "dbbd83",
+            "vest": "5c342d",
+            "trim": "b8a074",
+            "stitch": "976247"
+          },
+          "ref": "godot/regions/copper/people/profiles.gd#TUDORA"
+        }
+      }
+    },
+    "oana": {
+      "nume": "Oana din stuf",
+      "rol_rang": "Bătrână din stuf, primește oameni scoși din apă; mama lui Achim.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor sheep cu cană la adăpost sau obște; memoria fiului e condiționată. Fără a înlocui actul recunoașterii cu dialog personal.",
+      "construcție": [
+        "godot/regions/copper/people.gd",
+        "godot/regions/copper/people/profiles.gd#OANA"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:72-75",
+        "titlu": "Cană cu toarta spre ușă",
+        "subiect": "Cana cu toarta spre ușă: cui îi e îngăduit să bea din ea?",
+        "scene": [
+          "godot/regions/copper/people.gd",
+          "godot/regions/copper/story/canon.gd",
+          "godot/regions/copper/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "copper": {
+          "base": "sheep",
+          "tool": "cup",
+          "modificări_vizuale": {
+            "hair": "b5a69c",
+            "hat": "marama",
+            "hat_color": "b8b2a1",
+            "cloak": "615a6b",
+            "shirt": "bdc1b0",
+            "vest": "5c5b6b",
+            "apron": "656d6a",
+            "skirt_color": "534451",
+            "trim": "a9a791",
+            "stitch": "5a7470"
+          },
+          "ref": "godot/regions/copper/people/profiles.gd#OANA"
+        }
+      }
+    },
+    "achim": {
+      "nume": "Achim",
+      "rol_rang": "Căruțaș al convoiului, fiul Oanei, pe jumătate luat de a treia bătaie; fără rang de strajă.",
+      "oferta": "actor",
+      "apariții_și_stări": "Omul fără nume → Achim după alegerea numelui (o singură cheie), la adăpost/obște sau în Tărâm dacă a fost luat. Profil ACHIM comun, inclusiv delegarea actorului din Tărâm la Câmpie.",
+      "construcție": [
+        "godot/regions/copper/story/canon.gd",
+        "godot/regions/copper/people/profiles.gd#const ACHIM",
+        "godot/regions/beyond/people.gd#CopperPeople.create_actor",
+        "godot/atelier/portraits/encounters.gd#'Omul fără nume':'achim'"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:76-79",
+        "titlu": "Cârlig de la brâu lustruit pe dinăuntru",
+        "subiect": "Mâna caută cârligul când omul fără nume e întrebat cine e.",
+        "scene": [
+          "godot/regions/copper/people.gd",
+          "godot/regions/copper/story/canon.gd",
+          "godot/regions/copper/story/scenes.gd",
+          "godot/regions/beyond/people.gd",
+          "godot/regions/beyond/story/scenes.gd"
+        ]
+      },
+      "aliasuri_runtime": [
+        "Omul fără nume"
+      ],
+      "profiluri_Folk_regionale": {
+        "copper": {
+          "base": "villager",
+          "tool": "hook",
+          "ref": "godot/regions/copper/people/profiles.gd#const ACHIM"
+        },
+        "beyond": {
+          "base": "villager",
+          "tool": "hook",
+          "ref": "godot/regions/beyond/people.gd#CopperPeople.create_actor"
+        }
+      }
+    },
+    "maica": {
+      "nume": "Maica de Aramă",
+      "rol_rang": "Prima plată a Clopotului Învoielii, prinsă în mantaua/matrița de aramă; Maica este epitet, nu dovadă de rang monahal.",
+      "oferta": "actor/bout",
+      "apariții_și_stări": "Gardian mother sub roată, cămașă de aramă și placă întoarsă; după bout, actor shrine cu profil de martor numai pe ramura admisă. Numele rămâne necunoscut; o placă ori un gol la masă nu face o femeie vie nouă.",
+      "construcție": [
+        "godot/regions/copper/story/canon.gd",
+        "godot/regions/copper/people/profiles.gd#'Maica de Aramă'",
+        "godot/regions/copper/encounters/cases.gd",
+        "godot/regions/copper/encounters/bout.gd"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:80-83",
+        "titlu": "Mărgică de aramă în năframă",
+        "subiect": "Mărgica de aramă și vorbe rostite fără să atragă întâi atenția sunetului.",
+        "scene": [
+          "godot/regions/copper/story/canon.gd",
+          "godot/regions/copper/story/scenes.gd",
+          "godot/regions/copper/encounters/cases.gd",
+          "godot/regions/beyond/story/canon.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "copper": {
+          "base": "shrine",
+          "tool": "none",
+          "modificări_vizuale": {
+            "shirt": "ae8056",
+            "vest": "477668",
+            "hat": "marama",
+            "hat_color": "8f7d61",
+            "skirt_color": "445753",
+            "trim": "dea36c"
+          },
+          "ref": "godot/regions/copper/people/profiles.gd#Maica de Aramă"
+        }
+      }
+    },
+    "pavel": {
+      "nume": "Pavel, omul vămii",
+      "rol_rang": "Vameș de la Poarta de Sus, om al frânei cu ciocan; are familie sub zidul Târgului.",
+      "oferta": "actor",
+      "apariții_și_stări": "Omul cu ciocanul din convoi e legat de Pavel prin canonul Câmpiei; după rezolvare martor fort cu profil propriu la strajă/obște. Nu Sandu și nu Banul Stroe.",
+      "construcție": [
+        "godot/regions/copper/story/canon.gd#Pavel, omul vămii",
+        "godot/regions/copper/people/profiles.gd#'Pavel, omul vămii'",
+        "godot/regions/copper/encounters/cases.gd",
+        "godot/regions/copper/encounters/bout.gd"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:84-87",
+        "titlu": "Ban ținut de muchie",
+        "subiect": "Banul pe muchie nu trebuie să hotărască răgazul altuia.",
+        "scene": [
+          "godot/regions/copper/story/canon.gd",
+          "godot/regions/copper/story/scenes.gd",
+          "godot/regions/copper/encounters/cases.gd"
+        ]
+      },
+      "etichete_narative_nu_aliasuri_runtime": [
+        "Omul cu ciocanul"
+      ],
+      "profiluri_Folk_regionale": {
+        "copper": {
+          "base": "fort",
+          "tool": "coin",
+          "modificări_vizuale": {
+            "hair": "5f493e",
+            "hat": "palarie",
+            "hat_color": "665049",
+            "cloak": "59464b",
+            "vest": "77564e",
+            "shirt": "b2a08a",
+            "beard": "mustache"
+          },
+          "ref": "godot/regions/copper/people/profiles.gd#Pavel, omul vămii"
+        }
+      }
+    },
+    "ruxandra": {
+      "nume": "Ruxandra",
+      "rol_rang": "Călăuza de la Șaua Spartă, ține calea întoarcerii și semnalizarea; independentă de alegerea eroului.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor scribe cu oglindă, adăpost/reflexie/corn/semnal după traseu. Urcă și fără s-o alegi; profilul nu este Grigore sau Lina.",
+      "construcție": [
+        "godot/regions/glass/people.gd",
+        "godot/regions/glass/people/profiles.gd#GUIDE"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:88-91",
+        "titlu": "Oglindă de semnal mată la colț",
+        "subiect": "Predă întâi semnalul de întoarcere, nu plecarea.",
+        "scene": [
+          "godot/regions/glass/people.gd",
+          "godot/regions/glass/story/canon.gd",
+          "godot/regions/glass/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "glass": {
+          "base": "scribe",
+          "tool": "sighting_mirror",
+          "modificări_vizuale": {
+            "hair": "27221e",
+            "hat": "none",
+            "cloak": "405b65",
+            "vest": "794a42",
+            "shirt": "acb8b2",
+            "trim": "c6aa76",
+            "stitch": "576e73"
+          },
+          "ref": "godot/regions/glass/people/profiles.gd#GUIDE"
+        }
+      }
+    },
+    "dobra": {
+      "nume": "Dobra",
+      "rol_rang": "Responsabila bolniței Sfântului Ilie de patruzeci de ani; colegă a Vetei, nu stareță.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor abbey cu fașă între vatră și paturi; a șaptea strachină păstrează lipsa Vetei.",
+      "construcție": [
+        "godot/regions/glass/people.gd",
+        "godot/regions/glass/people/profiles.gd#KEEPER"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:92-95",
+        "titlu": "Fașă curată cu o dungă cenușie",
+        "subiect": "Fașă împăturită la întuneric; să aibă cine s-o ajute și pe ea.",
+        "scene": [
+          "godot/regions/glass/people.gd",
+          "godot/regions/glass/story/canon.gd",
+          "godot/regions/glass/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "glass": {
+          "base": "abbey",
+          "tool": "bandage",
+          "modificări_vizuale": {
+            "hair": "c6b8a8",
+            "hat": "marama",
+            "hat_color": "99907e",
+            "cloak": "4f5050",
+            "shirt": "c8bba5",
+            "vest": "564346",
+            "apron": "716755",
+            "skirt_color": "665051",
+            "trim": "c7ad88",
+            "stitch": "80554d"
+          },
+          "ref": "godot/regions/glass/people/profiles.gd#KEEPER"
+        }
+      }
+    },
+    "nistor": {
+      "nume": "Nistor",
+      "rol_rang": "Ocnaș, fiu al unui om din schimbul de doisprezece pierduți; cere plată și numărătoare.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor forge cu pană, gura ocnei/troliu/răsuflătoare după etapă. Tatăl e evocat, nu actor identificat aici.",
+      "construcție": [
+        "godot/regions/glass/people.gd",
+        "godot/regions/glass/people/profiles.gd#MINER"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:96-99",
+        "titlu": "Pană de ocnă cu capul turtit",
+        "subiect": "Cine bate semnalul din afară dacă el intră în mină?",
+        "scene": [
+          "godot/regions/glass/people.gd",
+          "godot/regions/glass/story/canon.gd",
+          "godot/regions/glass/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "glass": {
+          "base": "forge",
+          "tool": "wedge",
+          "modificări_vizuale": {
+            "hair": "3e342d",
+            "beard": "mustache",
+            "hat": "caciula",
+            "hat_color": "5f5048",
+            "vest": "515b53",
+            "shirt": "b4a28a",
+            "trim": "a48767",
+            "stitch": "5e6452"
+          },
+          "ref": "godot/regions/glass/people/profiles.gd#MINER"
+        }
+      }
+    },
+    "gavril": {
+      "nume": "Gavril",
+      "rol_rang": "Negustor din Târg, fratele lui Sima din Tărâm; captiv din teamă pe poliță, apoi salvat.",
+      "oferta": "actor",
+      "apariții_și_stări": "Omul de pe poliță înaintea salvării, apoi actor market cu funie la vatră; oferta personală cere Facts.gavril să nu întoarcă un șir gol. Numele descriptiv nu este alias în ALIASES și nu deschide oferta înainte de salvare.",
+      "construcție": [
+        "godot/regions/glass/people.gd",
+        "godot/regions/glass/people/profiles.gd#RESCUED",
+        "godot/regions/glass/encounters/cases.gd#Omul de pe poliță",
+        "godot/atelier/portraits/encounters.gd#GlassFacts.gavril"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:100-103",
+        "titlu": "Funie cu două noduri inegale",
+        "subiect": "Funia și datoria care nu încape într-o coloană de catastif.",
+        "scene": [
+          "godot/regions/glass/people.gd",
+          "godot/regions/glass/story/canon.gd",
+          "godot/regions/glass/story/scenes.gd",
+          "godot/regions/beyond/people/voices.gd"
+        ]
+      },
+      "etichete_narative_nu_aliasuri_runtime": [
+        "Omul de pe poliță"
+      ],
+      "profiluri_Folk_regionale": {
+        "glass": {
+          "base": "market",
+          "tool": "rescue_rope",
+          "modificări_vizuale": {
+            "hair": "514038",
+            "beard": "goatee",
+            "hat": "hood",
+            "hat_color": "686752",
+            "vest": "627060",
+            "cloak": "5c5b4c",
+            "shirt": "b5a791",
+            "trim": "c09d74",
+            "stitch": "4f6263"
+          },
+          "ref": "godot/regions/glass/people/profiles.gd#RESCUED"
+        }
+      }
+    },
+    "paznic_cioburi": {
+      "nume": "Paznicul din cioburi",
+      "rol_rang": "Urma străjerului ușii bolniței Sfântului Ilie din noaptea Vetei, nu Lazăr sau Iovan.",
+      "oferta": "manifestare/urmă",
+      "apariții_și_stări": "Manifestare de luptă keeper la glass.signal, apoi urmă fără actor numai după glass.guardian. Fără profil Folk și fără revenire ca străjer viu.",
+      "construcție": [
+        "godot/regions/glass/encounters/cases.gd",
+        "godot/regions/glass/encounters/bout.gd",
+        "godot/atelier/portraits/encounters.gd#_region_traces"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:104-107",
+        "titlu": "Ciob opac în dreptul gurii",
+        "subiect": "Ciobul/tăcerea la ușă și numele pe care nu l-a auzit.",
+        "scene": [
+          "godot/regions/glass/story/canon.gd",
+          "godot/regions/glass/story/scenes.gd",
+          "godot/regions/glass/encounters/cases.gd"
+        ]
+      }
+    },
+    "sanziana": {
+      "nume": "Sânziana",
+      "rol_rang": "Copilă, fiica lui Dinu și a Vochiței, fina Anicăi; luată la trei zile după botez, acum șapte ani.",
+      "oferta": "actor",
+      "apariții_și_stări": "Prispa din Tărâm și clopotnița; întoarcere condiționată de vocea mamei, la moară/răscruce în vale. bells_sanziana cu înfățișare copil, profil de Tărâm cu sculpt ionut. Nu Mărioara și nu personificarea sărbătorii.",
+      "construcție": [
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Sânziana\"",
+        "godot/valley.gd#villagers.bells_sanziana",
+        "godot/atelier/portraits/encounters.gd#dress_children"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:108-111",
+        "titlu": "O pară și trei pietre pe prispă",
+        "subiect": "Para și trei pietre pe prispă: face loc unui oaspete fără să le dea jos.",
+        "scene": [
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/court/story/scenes.gd",
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/beyond/people/voices.gd",
+          "godot/regions/beyond/story/homecoming.gd"
+        ]
+      },
+      "sloturi_outdoor": [
+        "bells_sanziana"
+      ],
+      "baze_Folk_vale": [
+        "bells_sanziana"
+      ],
+      "profiluri_Folk_regionale": {
+        "beyond": {
+          "base": "bells_sanziana",
+          "sculpt": "ionut",
+          "tool": "pear",
+          "modificări_vizuale": {
+            "vest": "566247",
+            "shirt": "ddd3aa",
+            "stitch": "657f61",
+            "trim": "dbb67a"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Sânziana"
+        }
+      }
+    },
+    "lazar": {
+      "nume": "Lazăr",
+      "rol_rang": "Străjer de stăvilar luat la post cu 42 de ani în urmă; nu Iovan sau Lina.",
+      "oferta": "actor/bout",
+      "apariții_și_stări": "Paznicul stăvilarului în confruntarea sluice, apoi Lazăr după recunoaștere; ambele etichete aceeași cheie/profil. Rând watch, sculpt toader; stăvilarul uscat.",
+      "construcție": [
+        "godot/regions/beyond/people.gd#Paznicul stăvilarului",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Lazăr\"",
+        "godot/regions/beyond/encounters/cases.gd",
+        "godot/regions/beyond/encounters/bout.gd"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:112-115",
+        "titlu": "Nasture ros pe mâneca de strajă",
+        "subiect": "Nasturele și încercarea de a lăsa pe altul să facă schimbul.",
+        "scene": [
+          "godot/regions/beyond/story/canon.gd",
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/beyond/encounters/cases.gd"
+        ]
+      },
+      "aliasuri_runtime": [
+        "Paznicul stăvilarului"
+      ],
+      "profiluri_Folk_regionale": {
+        "beyond": {
+          "base": "watch",
+          "sculpt": "toader",
+          "tool": "none",
+          "modificări_vizuale": {
+            "hair": "bdb4a0",
+            "vest": "414e49",
+            "shirt": "a09076",
+            "stitch": "7f734e"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Lazăr"
+        }
+      }
+    },
+    "floarea": {
+      "nume": "Floarea",
+      "rol_rang": "Torcătoare și sora Tudosiei; plata fusului, acum 28 de ani.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor mill la beyond.spindle, nu torcătoarea din piață; legătură de familie confirmată și condiție de dialog personal Floarea ← Tudosia.",
+      "construcție": [
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Floarea\"",
+        "godot/atelier/portraits/encounters.gd#CALLBACKS"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:116-119",
+        "titlu": "Fir înnodat lângă un capăt",
+        "subiect": "Nodul de la capătul firului: arată-i surorii ce a învățat fără ea.",
+        "scene": [
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/beyond/story/canon.gd",
+          "godot/regions/beyond/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "beyond": {
+          "base": "mill",
+          "tool": "none",
+          "modificări_vizuale": {
+            "hair": "cbbca6",
+            "hat_color": "525766",
+            "vest": "685b72",
+            "shirt": "ccc4aa",
+            "apron": "777757",
+            "stitch": "8b826f"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Floarea"
+        }
+      }
+    },
+    "toma": {
+      "nume": "Toma",
+      "rol_rang": "Fierarul din Târg, plata ciocanului cu 21 de ani în urmă; stă temporar la ușile străjii.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor forge, de la file la nicovala lui Iovan. Filele îi dezvăluie numele; luptele folosesc roluri generice straja, nu se schimbă ID-urile de gameplay în Toma și Șoimu.",
+      "construcție": [
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Toma\"",
+        "godot/regions/beyond/encounters/cases.gd",
+        "godot/regions/beyond/encounters/bout.gd"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:120-123",
+        "titlu": "Dâră albă la încheietura mâinii",
+        "subiect": "Bate ca tatăl său la ușă, de două ori rar și o dată repede.",
+        "scene": [
+          "godot/regions/beyond/story/canon.gd",
+          "godot/regions/beyond/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "beyond": {
+          "base": "forge",
+          "tool": "none",
+          "modificări_vizuale": {
+            "hair": "766756",
+            "vest": "594134",
+            "shirt": "82775f",
+            "stitch": "95674c"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Toma"
+        }
+      }
+    },
+    "soimu": {
+      "nume": "Șoimu",
+      "rol_rang": "Nepotul Zmeului cel Bătrân, străjerul cu sabie scurtă; numit băiat, vârstă exactă neconfirmată.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor bells_zmeu cu sculpt steward: uși/clopotniță/masa de hotar, nu rig de copil uman sau Zmeul Bătrân la scară redusă. Straja folosește slot de luptă generic, dezvăluirea numelui e în scena cu file.",
+      "construcție": [
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Șoimu\"",
+        "godot/regions/beyond/encounters/cases.gd",
+        "godot/regions/beyond/encounters/bout.gd"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:124-127",
+        "titlu": "Teacă învelită cu pânză",
+        "subiect": "Teaca tace destul cât să audă ce spune bunicul.",
+        "scene": [
+          "godot/regions/beyond/story/canon.gd",
+          "godot/regions/beyond/story/scenes.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "beyond": {
+          "base": "bells_zmeu",
+          "sculpt": "steward",
+          "tool": "none",
+          "modificări_vizuale": {
+            "hair": "67584a",
+            "vest": "52605d",
+            "shirt": "a4936d",
+            "stitch": "7f624e"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Șoimu"
+        }
+      }
+    },
+    "smaranda": {
+      "nume": "Smaranda",
+      "rol_rang": "Olăriță și mama lui Costea, plata ulciorului cu 35 de ani în urmă.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor mill la roată, clopotniță sau priveghi; fiul avea cinci ani la plată. Numele trebuie recunoscut de ea, nu conferit prin portret; scenariul de familie rămâne condiționat.",
+      "construcție": [
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/story/canon.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Smaranda\""
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:128-131",
+        "titlu": "Toartă de lut netezită pe jumătate",
+        "subiect": "Toarta păstrează urma unei mâini de copil.",
+        "scene": [
+          "godot/regions/court/story/canon.gd",
+          "godot/regions/beyond/story/canon.gd",
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/beyond/people/voices.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "beyond": {
+          "base": "mill",
+          "tool": "bowl",
+          "modificări_vizuale": {
+            "hair": "413736",
+            "beard": "none",
+            "hat": "kerchief",
+            "hat_color": "7e5549",
+            "vest": "5b4741",
+            "shirt": "c7b3a5",
+            "apron": "866355",
+            "skirt_color": "4e6260",
+            "stitch": "905e51",
+            "trim": "c29c77"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Smaranda"
+        }
+      }
+    },
+    "veta": {
+      "nume": "Veta",
+      "rol_rang": "Îngrijitoare la bolnița Sfântului Ilie alături de Dobra; plata cheii cu 14 ani în urmă.",
+      "oferta": "actor",
+      "apariții_și_stări": "În Munți doar condică, semn și amintire; actor în Tărâm la beyond.veta după glass.ledger, profil abbey chiar dacă rândul de staging zice mill.",
+      "construcție": [
+        "godot/regions/glass/people.gd",
+        "godot/regions/glass/story/canon.gd",
+        "godot/regions/glass/story/ledger.gd#VETA",
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Veta\""
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:132-135",
+        "titlu": "O cheie zgâriată în lemn",
+        "subiect": "Cheia săpată în scândură: urmă pentru omul care se rătăcește la întuneric.",
+        "scene": [
+          "godot/regions/glass/story/canon.gd",
+          "godot/regions/glass/story/scenes.gd",
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/beyond/people/voices.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "beyond": {
+          "base": "abbey",
+          "tool": "key",
+          "modificări_vizuale": {
+            "hair": "b9b6aa",
+            "hat": "none",
+            "cloak": "354f60",
+            "vest": "47485a",
+            "shirt": "c2b9ae",
+            "apron": "746775",
+            "skirt_color": "414456",
+            "stitch": "625973",
+            "trim": "b4a296"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Veta"
+        }
+      }
+    },
+    "sima": {
+      "nume": "Sima",
+      "rol_rang": "Fratele uitat al lui Gavril, socotea împreună cu el; nu negustorul din piața văii.",
+      "oferta": "actor",
+      "apariții_și_stări": "Menționat în Munți prin scris și vis; actor în Tărâm la beyond.sima după glass.gavril. Rând villager, profil market cu covrigi. Fără fuziune cu sima_negustor.",
+      "construcție": [
+        "godot/regions/glass/story/canon.gd",
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/people/profiles.gd#\"Sima\"",
+        "godot/atelier/portraits/encounters.gd#CALLBACKS"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:136-139",
+        "titlu": "Covrig strâmb pus deoparte",
+        "subiect": "Covrigul și socoteala lăsată baltă; reacționează la alegerea lui Gavril.",
+        "scene": [
+          "godot/regions/glass/story/canon.gd",
+          "godot/regions/glass/story/scenes.gd",
+          "godot/regions/beyond/people.gd",
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/beyond/people/voices.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "beyond": {
+          "base": "market",
+          "tool": "pretzels",
+          "modificări_vizuale": {
+            "hair": "50312d",
+            "hat": "palarie",
+            "hat_color": "494741",
+            "beard": "goatee",
+            "vest": "6b6f48",
+            "shirt": "c3aa82",
+            "stitch": "866650",
+            "trim": "cca182"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#Sima"
+        }
+      }
+    },
+    "tecla": {
+      "nume": "Tecla",
+      "rol_rang": "Împletitoare de rogojini în Tărâm și vecina care are grijă de Sânziana; rang și anul trecerii neprecizate.",
+      "oferta": "actor",
+      "apariții_și_stări": "Actor sheep, cu rogojină la prispa Sânzianei, apoi la prag după jurământ. Nu atribui automat istoria Stanei sau o plată din pomelnic.",
+      "construcție": [
+        "godot/regions/beyond/people.gd",
+        "godot/regions/beyond/people/profiles.gd#TECLA"
+      ],
+      "dialog": {
+        "personal": "godot/atelier/portraits/regions.gd:140-143",
+        "titlu": "Rogojină cu marginea răsucită",
+        "subiect": "Rogojina care trebuie încercată și îndoită, nu doar păstrată dreaptă.",
+        "scene": [
+          "godot/regions/beyond/people.gd",
+          "godot/regions/beyond/story/scenes.gd",
+          "godot/regions/beyond/people/voices.gd"
+        ]
+      },
+      "profiluri_Folk_regionale": {
+        "beyond": {
+          "base": "sheep",
+          "tool": "reed_mat",
+          "modificări_vizuale": {
+            "hair": "282a29",
+            "hat": "none",
+            "vest": "364b45",
+            "shirt": "beaf9c",
+            "apron": "684f40",
+            "skirt_color": "6c514e",
+            "stitch": "536a5c",
+            "trim": "c2a277"
+          },
+          "ref": "godot/regions/beyond/people/profiles.gd#TECLA"
+        }
+      }
+    }
+  }
+}

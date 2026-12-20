@@ -1,0 +1,27 @@
+Contract și triunghiuri importate
+Validat în Godot: 2 modele, 1 identități.
+
+Proba Onufrie cu banca instantaneului
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+Înregistrări personale absente în banca testată: 3/3.
+Onufrie: 0 erori. Maxime mandibulă 0.850, clipit 1.000, privire 0.634.
+
+Proba Onufrie cu banca actuală din checkout, citită din copia privată
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+Înregistrări personale absente în banca testată: 0/3.
+Onufrie: 0 erori. Maxime mandibulă 0.850, clipit 1.000, privire 0.650.
+
+Traseele din Fagul despicat
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+Mountain failures: 0
+
+Regresia portretelor
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+portraits_test: 71 encounters, 0 failures
+
+Geometrie exportată
+Glugă și barbă: 7 100 triunghiuri. Săculeț: 2 241 triunghiuri.

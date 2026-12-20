@@ -1,5 +1,6 @@
 extends RefCounted
 
+const CastHouse = preload('res://atelier/cast_house/layers.gd')
 const ValleyStories = preload('res://atelier/portraits/valley.gd')
 const RegionStories = preload('res://atelier/portraits/regions.gd')
 const Journey = preload('res://journey.gd')
@@ -40,7 +41,23 @@ static func catalog() -> Dictionary:
 	return ValleyStories.STORIES.merged(RegionStories.STORIES)
 
 static func entry(id: String) -> Array:
-	return ValleyStories.STORIES.get(id, RegionStories.STORIES.get(id, []))
+	var row: Array = ValleyStories.STORIES.get(id, RegionStories.STORIES.get(id, []))
+	var title: String = CastHouse.story(id).get("title", "")
+	if title.is_empty() or row.is_empty(): return row
+	row = row.duplicate()
+	row[1] = title
+	return row
+
+static func observation(id: String, choice: int) -> String:
+	if choice not in [0, 1]: return ""
+	return CastHouse.story(id).get("after", ["", ""])[choice]
+
+static func speaker_id(speaker: String) -> String:
+	return SPEAKERS.get(Voice.role(speaker), "")
+
+static func outdoor_id(slot: String, task_speaker: String) -> String:
+	if slot == "villager" and task_speaker == "Grăjdarul conacului": return "grajdar"
+	return OUTDOORS.get(slot, "")
 
 static func answer(data: Dictionary, id: String) -> int:
 	var saved: Variant = data.get(STATE)
@@ -84,10 +101,9 @@ static func nearby(world, journey) -> Array[Dictionary]:
 	for key in cast:
 		var actor: Node3D = cast[key]
 		if not actor.visible: continue
-		var id: String = SPEAKERS.get(Voice.role(key), '') if by_speaker else OUTDOORS.get(key, '')
-		if key == 'villager' and journey.task().get('speaker') == 'Grăjdarul conacului':
-			id = 'grajdar'
+		var id := speaker_id(key) if by_speaker else outdoor_id(key, journey.task().get('speaker', ''))
 		if id.is_empty(): continue
+		if world.region and not _identity_known(id, world.region.region, journey.data.bells.events): continue
 		if world.region and world.region.region == 'glass':
 			var events: Dictionary = journey.data.bells.events
 			if id == 'gavril' and GlassFacts.gavril(events).is_empty(): continue
@@ -95,15 +111,19 @@ static func nearby(world, journey) -> Array[Dictionary]:
 		var speaker: String = key if by_speaker else _outdoor_speaker(key, id, journey)
 		_offer(results, world, actor.position, scene(id, speaker, actor, '' if by_speaker else key))
 	if not world.room:
-		if world.region:
-			_region_traces(results, world, journey.data)
-		else:
-			if journey.data.forest >= Journey.ForestTale.STEPS.size():
-				var child: Node3D = world.legend.mihai
-				if child.visible: _offer(results, world, child.position, scene('mihai', '', child))
-			_valley_traces(results, world, journey.data)
+		if not world.region and journey.data.forest >= Journey.ForestTale.STEPS.size():
+			var child: Node3D = world.legend.mihai
+			if child.visible: _offer(results, world, child.position, scene('mihai', '', child))
+		var traces := _trace_points(world, journey.data)
+		for id in traces:
+			_offer(results, world, traces[id], scene(id))
 	results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.gap < b.gap)
 	return results
+
+static func _identity_known(id: String, region: String, events: Dictionary) -> bool:
+	if id == 'achim' and region == 'copper': return events.has('copper.achim')
+	if id in ['soimu', 'toma'] and region == 'beyond': return events.has('beyond.pages')
+	return true
 
 static func _outdoor_speaker(key: String, id: String, journey) -> String:
 	match id:
@@ -117,35 +137,50 @@ static func _outdoor_speaker(key: String, id: String, journey) -> String:
 
 # Small belongings at existing stations give offstage characters and voices a
 # playable scene. Completed duels keep their original availability and effects.
-static func _valley_traces(out: Array[Dictionary], world, data: Dictionary) -> void:
-	_valley_trace(out, world, 'sanda', 'hamlet')
-	if data.q >= 2 and not world.villagers.ionut.visible:
-		_valley_trace(out, world, 'ionut', 'mill')
-	if data.q >= 6 and world.villagers.manor.visible:
-		_valley_trace(out, world, 'grajdar', 'manor')
-	if data.q >= 2: _valley_trace(out, world, 'zmeu_tanar', 'bridge')
-	if data.q >= 5: _valley_trace(out, world, 'strigoi', 'grave')
-	if data.q >= 8: _valley_trace(out, world, 'muma', 'cart')
-	if data.q >= 13: _valley_trace(out, world, 'zgrip', 'nest')
-	if data.q >= 16: _valley_trace(out, world, 'apa', 'ford')
-	if data.q >= 17: _valley_trace(out, world, 'zmeu_batran', 'throne')
-	if data.forest >= 4: _valley_trace(out, world, 'nefartatul', 'well')
-	if data.forest >= 7: _valley_trace(out, world, 'fartatul', 'roots')
+static func _trace_points(world, data: Dictionary) -> Dictionary:
+	var sites := {}
+	if world.region:
+		var region = world.region
+		if region.region == 'court':
+			sites.petru_taietor = 'court.iana' if region.sites.has('court.iana') else 'court.infirmary'
+		elif region.region == 'glass' and data.bells.events.has('glass.guardian'):
+			sites.paznic_cioburi = 'glass.signal'
+		var points := {}
+		for id in sites:
+			if region.sites.has(sites[id]): points[id] = region.point(sites[id])
+		return points
+	sites.sanda = 'hamlet'
+	if data.q >= 2 and not world.villagers.ionut.visible: sites.ionut = 'mill'
+	if data.q >= 6 and world.villagers.manor.visible: sites.grajdar = 'manor'
+	if data.q >= 2: sites.zmeu_tanar = 'bridge'
+	if data.q >= 5: sites.strigoi = 'grave'
+	if data.q >= 8: sites.muma = 'cart'
+	if data.q >= 13: sites.zgrip = 'nest'
+	if data.q >= 16: sites.apa = 'ford'
+	if data.q >= 17: sites.zmeu_batran = 'throne'
+	if data.forest >= 4: sites.nefartatul = 'well'
+	if data.forest >= 7: sites.fartatul = 'roots'
+	for id in sites:
+		sites[id] = world.ground.surface(Journey.SITES[sites[id]])
+	return sites
 
-static func _valley_trace(out: Array[Dictionary], world, id: String, site: String) -> void:
-	_offer(out, world, world.ground.surface(Journey.SITES[site]), scene(id))
-
-static func _region_traces(out: Array[Dictionary], world, data: Dictionary) -> void:
-	var events: Dictionary = data.bells.events
-	if world.region.region == 'court':
-		var station := 'court.iana' if world.region.sites.has('court.iana') else 'court.infirmary'
-		_region_trace(out, world, 'petru_taietor', station)
-	elif world.region.region == 'glass' and events.has('glass.guardian'):
-		_region_trace(out, world, 'paznic_cioburi', 'glass.signal')
-
-static func _region_trace(out: Array[Dictionary], world, id: String, site: String) -> void:
-	if world.region.sites.has(site):
-		_offer(out, world, world.region.point(site), scene(id))
+static func stage_traces(world, data: Dictionary, parent: Node3D) -> void:
+	var points := _trace_points(world, data)
+	var group := parent.get_node_or_null("CastHouseTraces") as Node3D
+	if group:
+		if group.get_meta("points") == points: return
+		group.free()
+	group = Node3D.new()
+	group.name = "CastHouseTraces"
+	group.set_meta("points", points)
+	for id in points:
+		var layer := CastHouse.trace(id)
+		if layer:
+			layer.name = id
+			group.add_child(layer)
+			layer.position = points[id]
+	if group.get_child_count() > 0: parent.add_child(group)
+	else: group.free()
 
 static func _offer(out: Array[Dictionary], world, point: Vector3, page: Dictionary) -> void:
 	var from: Vector3 = world.hero.position

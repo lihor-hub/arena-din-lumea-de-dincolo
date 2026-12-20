@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "mircea",
+  "story": {
+    "title": "Scrisoarea fără pecete",
+    "after": [
+      "Colțul îndoit rămâne afară din buzunar. Foaia se poate scoate fără să se rupă, iar sub rândul lui încape încă unul.",
+      "A întors colțul îndoit către cusătură. Când își ridică mâna de pe buzunar, rămâne la vedere numai muchia albă."
+    ]
+  },
+  "visual": {
+    "vale": {"head": "coif.glb", "torso": "zid.glb"},
+    "court": {"head": "caciula.glb", "torso": "pridvor.glb"}
+  }
+}

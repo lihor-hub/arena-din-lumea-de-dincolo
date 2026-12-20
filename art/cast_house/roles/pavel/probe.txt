@@ -1,0 +1,8 @@
+Godot 4.5.1.stable.official.f62fdbde1
+cast_house.py check pavel: 3 modele GLB importate și verificate.
+Pavel: alegerea 0 verificată.
+Copper walk: events=37 exchange_pages=36 words=3082 walked_sim_s=199.2 board_keys=69 bouts_opened=2 combat_sim_s=36.97 failures=0
+Pavel: alegerea 1 verificată.
+Copper walk: events=38 exchange_pages=51 words=3544 walked_sim_s=287.2 board_keys=77 bouts_opened=0 combat_sim_s=0.00 failures=0
+portraits_test: 71 encounters, 0 failures
+Randări montate revizuite: înainte, după, Straja vadului, comparație în gri.

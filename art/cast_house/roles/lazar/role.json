@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "lazar",
+  "story": {
+    "title": "Un nasture de corn între nasturii de cositor",
+    "after": [
+      "Paznicul merge până la capătul stâlpului și înapoi. Pe mal rămân urmele opincilor, iar degetul mare îi stă pe nasturele de corn fără să-l mai frece.",
+      "Paznicul trece nasturele ros prin butoniera manșetei. În crăpătura stâlpului rămâne o adâncitură rotundă, cât o unghie."
+    ]
+  },
+  "visual": {
+    "beyond": {
+      "head": "legatura.glb",
+      "torso": "pelerina.glb",
+      "elbow_l": "manseta-nasture.glb",
+      "elbow_r": "manseta.glb"
+    },
+    "beyond_bout": {
+      "head": "caciula-lupta.glb",
+      "chest": "pelerina-lupta.glb",
+      "elbow_l": "manseta-lupta.glb"
+    }
+  }
+}

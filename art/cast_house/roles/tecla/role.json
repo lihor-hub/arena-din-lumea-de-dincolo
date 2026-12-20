@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "tecla",
+  "story": {
+    "title": "Muchia răsucită a rogojinii",
+    "after": [
+      "Tecla apasă cu degetul cele trei fire noi. Se așază acolo unde ai stat tu, cu călcâiul pe scândură.",
+      "Tecla netezește dosul cu palma, apoi trage muchia lăsată liberă peste vârfurile opincilor."
+    ]
+  },
+  "visual": {
+    "beyond": {
+      "head": "cap.glb",
+      "hips": "sort.glb",
+      "elbow_l": "manseta_stanga.glb",
+      "elbow_r": "manseta_dreapta.glb",
+      "wrist_r": "muchie.glb"
+    }
+  }
+}

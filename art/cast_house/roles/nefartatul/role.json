@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "nefartatul",
+  "story": {
+    "title": "Colțul tăbliței prins cu fir de in",
+    "after": [
+      "Colțul cusut rămâne deasupra crăpăturii. Dinspre potecă se poate prinde cu două degete.",
+      "Pe fața tăbliței praful de cretă se oprește la petec. Dedesubt, un rând alb rămâne pentru altă mână."
+    ]
+  },
+  "visual": {
+    "folk": {"head": "gluga.glb", "torso": "umerez.glb"},
+    "trace": {"ground": "tablia.glb"}
+  }
+}

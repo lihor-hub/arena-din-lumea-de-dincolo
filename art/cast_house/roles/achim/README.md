@@ -1,0 +1,25 @@
+# Achim · Omul fără nume
+
+> **Notă de arhivă (21.12.2026).** Fișierele locale citate aici la predare nu au fost păstrate odată cu sursele, așa că trimiterile spre ele au fost scoase; restul textului rămâne cel predat. Nepăstrate: `chip.glb`, `vesta.glb`, `montaj.png`, `odaie.png`, `obste.png`, `taram.png`, `preview.png`. GLB-urile livrate se identifică prin `formă/soclu` din [`role.json`](role.json); numele din `godot/atelier/cast_house/generated/` se schimbă la regenerare. `tools/cast_house.py preview <cheie>` face o randare nouă, nu imaginea originală. Vezi [PROVENANCE.md](../../PROVENANCE.md).
+
+Căruțașul convoiului și fiul Oanei. Registrul îl așază la adăpost sau între oamenii obștii și îl arată în Tărâm dacă a fost luat. Rangul, aliasul și priza cârligului se citesc în `regions/copper/story/canon.gd`, `regions/copper/people/profiles.gd` și `regions/copper/people/actor.gd`. `regions/beyond/people.gd` apelează același constructor. Averea și vârsta exactă rămân necunoscute. Trăsăturile și firele sure sugerează un adult trecut prin ani de muncă.
+
+## Croi și chip
+
+Fruntea încadrată de șuvița pieptănată peste tâmplă, puntea înaltă a nasului și mustața tunsă cu vârfurile căzute rămân recognoscibile din profil. Chipul nou se montează pe articulația capului, peste zonele fixe ale feței modulate de joc. Ochii, sprâncenele și buzele își păstrează rigul. La lucru, Achim ridică și întoarce cârligul cu gestul existent al căruțașului.
+
+Haina fără mâneci vine peste pânza canonică, cu foi de lână petrecute în față, margini întoarse, răscroieli largi și tiv scurt. Întăritura asimetrică de la brâu preia frecarea cârligului. Se văd marginea tocită, gaica deschisă și firul tras deasupra ei. Cămașa, brâul, opincile și cârligul vechi rămân în uz. Am ales un strat ușor pentru lucru în luncă în perioada Sânzienelor, potrivit și la obște. Aceeași urmă de uzură îl însoțește când i se spune Achim și dacă trece pragul Tărâmului.
+
+Fișa ASTRA 232 P descrie foi, clini și o broască sub braț într-o cămașă de la sfârșitul secolului XIX sau începutul secolului XX. Am folosit logica de croire ca analogie târzie. Studiul vămilor descrie vaduri și circulație de mărfuri pe Dunăre, iar Potlogi fixează reperul târziu muntean din convenția atelierului. Croiul vestei, coafura, întăritura și felul în care Achim își poartă cârligul sunt alegeri de ficțiune. Nu avem o atestare a portului căruțașului din această luncă la 1650–1700. [Inventarul ASTRA 232 P](https://clasate.cimec.ro/Detaliu.asp?k=A68C3A164A0143C7A8A29AC8B8F2409F) · [Cercetări Numismatice II, vămile Dunării](https://biblioteca-digitala.ro/reviste/cercetari-numismatice/Cercetari-Numismatice-II-1979-08-Draghicescu-moneda-taxe-vamale.pdf#page=5) · [INP, Potlogi](https://www.patrimoniu.ro/ro/profiles/curtea-de-la-potlogi-db)
+
+## Întâlnirea
+
+Când i se cere numele, Achim caută cu mâna cârligul. Știe să lucreze și vrea să poată începe fără să spună cine îl trimite. La alegerea cu spița, pune cârligul în gaică și face loc celui care vrea să încerce. La alegerea cu roata ridicată împreună, gaica stă deschisă: îi întinde celuilalt unealta și își folosește mâna liberă. Sunt observațiile mute de după răspuns, afișate și la revenirea la întâlnire. Gestul cu spița și cel cu roata sunt în textul observațiilor. În scenă rămâne animația canonică de lucru. Cheia `personal_encounters.achim` păstrează alegerea prin schimbările de nume și regiune.
+
+## Pachet și probe
+
+- [role.json](role.json) montează `chip.glb` (`folk/head`) și `vesta.glb` (`folk/torso`) prin stratul `folk` comun. [croi.py](croi.py) regenerează ambele fișiere cu Python și modulul Blender 4.5.3. Geometria și materialele sunt originale, fără imagini externe.
+- Montaj comparativ în Forward+, la aceeași scară și lumină neutră. Odaia din stuf cu aliasul și ambele opțiuni. Obștea din Câmpie cu Achim la scara de joc, în gestul de lucru. Tărâmul după plată, cu urmarea mută a alegerii 1. Previzualizare izolată a pieselor.
+- Godot 4.5.1 a importat ambele GLB-uri. [proba.gd](proba.gd) a trecut 49 de verificări și 1.800 de poziții eșantionate la 120 Hz. Acoperă montajul și oferta reală, apariția la ambele nume, Esc fără scriere, vechea salvare fără întâlniri, ambele alegeri, reîncărcarea, replicile și inventarul vocal, priza, privirea, clipitul, gura și absența din regiunea care nu i se cuvine. Pentru reproducere, copiază proba în `tests/achim_test.gd` al jocului asamblat și rulează `--headless --script res://tests/achim_test.gd` cu date XDG izolate.
+- `portraits_test` a trecut 71 de întâlniri. Proba de campanie Câmpie, rutele 0 și 1, a trecut 37 și 38 de evenimente. A parcurs atât fixarea plăcii în stăvilar, cu Achim rămas, cât și plata care îl mută în Tărâm.
+- Am revizuit randările în Forward+ și previzualizarea pieselor în Compatibility. Cele trei replici personale canonice sunt prezente în registrul de replici și lipsesc din indexul băncii de voci din instantaneu. Se afișează ca subtitrări. Audiția și integrarea în versiunea de distribuție rămân de verificat.

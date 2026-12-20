@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "sandu",
+  "story": {
+    "title": "Cârligul tocit și cârpa înnodată pe pălărie",
+    "after": [
+      "Sandu bate de două ori cu muchia cârligului în loitră. Din capul carului vin înapoi două bătăi, iar el își sprijină iar cotul peticit pe frână.",
+      "Sandu rupe o fâșie din cârpa de pe pălărie și o leagă de spița din urmă. Restul cârpei rămâne înnodat pe calotă, pentru curba următoare."
+    ]
+  },
+  "visual": {
+    "copper": {
+      "head": "palarie-si-snur.glb",
+      "torso": "haina-de-convoi.glb",
+      "elbow_l": "cot-de-frana.glb",
+      "wrist_r": "curea-de-carlig.glb"
+    }
+  }
+}

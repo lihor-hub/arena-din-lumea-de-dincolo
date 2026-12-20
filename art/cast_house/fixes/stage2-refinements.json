@@ -1,0 +1,1350 @@
+{
+  "refined_count": 32,
+  "total_glbs": 230,
+  "items": [
+    {
+      "role": "costea",
+      "form": "court",
+      "socket": "torso",
+      "old_glb": "costea_fb5a990f6c916faffa36.glb",
+      "new_glb": "costea_a69253a3d2916d8757d7.glb",
+      "before": {
+        "tris": 6636,
+        "objs": 1,
+        "x": [
+          -0.098,
+          0.119
+        ],
+        "y": [
+          0.12,
+          0.567
+        ],
+        "z": [
+          0.122,
+          0.197
+        ],
+        "bytes": 192036
+      },
+      "after": {
+        "tris": 1344,
+        "objs": 9,
+        "x": [
+          -0.244,
+          0.244
+        ],
+        "y": [
+          0.05,
+          0.67
+        ],
+        "z": [
+          -0.198,
+          0.214
+        ],
+        "bytes": 31292
+      },
+      "note": "Full 360\u00b0 weathered market suman + torn coin pocket outside CosteaTorso"
+    },
+    {
+      "role": "costea",
+      "form": "court",
+      "socket": "head",
+      "old_glb": "costea_13dddebf828b46bf9c36.glb",
+      "new_glb": "costea_783368d2b9e20844d0cf.glb",
+      "before": {
+        "tris": 1776,
+        "objs": 1,
+        "x": [
+          -0.121,
+          0.121
+        ],
+        "y": [
+          0.093,
+          0.197
+        ],
+        "z": [
+          0.056,
+          0.084
+        ],
+        "bytes": 40808
+      },
+      "after": {
+        "tris": 2076,
+        "objs": 4,
+        "x": [
+          -0.163,
+          0.163
+        ],
+        "y": [
+          -0.04,
+          0.197
+        ],
+        "z": [
+          -0.178,
+          0.103
+        ],
+        "bytes": 48300
+      },
+      "note": "Visible greyed temples + weathered cowl rim clearing face & hood"
+    },
+    {
+      "role": "radu",
+      "form": "folk",
+      "socket": "head",
+      "old_glb": "radu_42096ce4cc4ab81284ee.glb",
+      "new_glb": "radu_4b0d5f30a85ec7c69a78.glb",
+      "before": {
+        "tris": 4768,
+        "objs": 11,
+        "x": [
+          -0.149,
+          0.15
+        ],
+        "y": [
+          -0.068,
+          0.432
+        ],
+        "z": [
+          -0.171,
+          0.163
+        ],
+        "bytes": 98508
+      },
+      "after": {
+        "tris": 5612,
+        "objs": 14,
+        "x": [
+          -0.202,
+          0.202
+        ],
+        "y": [
+          -0.068,
+          0.492
+        ],
+        "z": [
+          -0.201,
+          0.191
+        ],
+        "bytes": 116640
+      },
+      "note": "Wide flared fur-rimmed boyar cap (islic lat) distinguishing Radu from Logofat"
+    },
+    {
+      "role": "radu",
+      "form": "vale",
+      "socket": "torso",
+      "old_glb": "radu_d830b8859689092c5811.glb",
+      "new_glb": "radu_7c364bc4e8a382d779b8.glb",
+      "before": {
+        "tris": 11154,
+        "objs": 21,
+        "x": [
+          -0.233,
+          0.233
+        ],
+        "y": [
+          -0.517,
+          0.627
+        ],
+        "z": [
+          -0.207,
+          0.207
+        ],
+        "bytes": 224112
+      },
+      "after": {
+        "tris": 12014,
+        "objs": 25,
+        "x": [
+          -0.298,
+          0.298
+        ],
+        "y": [
+          -0.517,
+          0.65
+        ],
+        "z": [
+          -0.25,
+          0.241
+        ],
+        "bytes": 243116
+      },
+      "note": "Broad boyar fur-trimmed shoulder mantle + raised gold manor seal"
+    },
+    {
+      "role": "radu",
+      "form": "interior",
+      "socket": "torso",
+      "old_glb": "radu_a3d7b1c624892e447794.glb",
+      "new_glb": "radu_426f5d95185de3aed241.glb",
+      "before": {
+        "tris": 11210,
+        "objs": 21,
+        "x": [
+          -0.228,
+          0.227
+        ],
+        "y": [
+          -0.517,
+          0.627
+        ],
+        "z": [
+          -0.207,
+          0.206
+        ],
+        "bytes": 223484
+      },
+      "after": {
+        "tris": 12070,
+        "objs": 25,
+        "x": [
+          -0.298,
+          0.298
+        ],
+        "y": [
+          -0.517,
+          0.65
+        ],
+        "z": [
+          -0.25,
+          0.241
+        ],
+        "bytes": 242492
+      },
+      "note": "Broad boyar fur-trimmed shoulder mantle + raised gold manor seal (interior)"
+    },
+    {
+      "role": "logofat",
+      "form": "interior",
+      "socket": "head",
+      "old_glb": "logofat_85ee0c2e76f23e6f626f.glb",
+      "new_glb": "logofat_ae5e3b5a53125533348a.glb",
+      "before": {
+        "tris": 5352,
+        "objs": 8,
+        "x": [
+          -0.166,
+          0.153
+        ],
+        "y": [
+          0.074,
+          0.431
+        ],
+        "z": [
+          -0.18,
+          0.168
+        ],
+        "bytes": 111460
+      },
+      "after": {
+        "tris": 660,
+        "objs": 4,
+        "x": [
+          -0.164,
+          0.164
+        ],
+        "y": [
+          0.05,
+          0.438
+        ],
+        "z": [
+          -0.205,
+          0.165
+        ],
+        "bytes": 15796
+      },
+      "note": "Lower narrower chancellor boneta separating silhouette from Radu"
+    },
+    {
+      "role": "logofat",
+      "form": "interior",
+      "socket": "torso",
+      "old_glb": "logofat_faa0dfb8e9e3ebfdd13c.glb",
+      "new_glb": "logofat_742b852a6170d6c130e6.glb",
+      "before": {
+        "tris": 8092,
+        "objs": 13,
+        "x": [
+          -0.241,
+          0.241
+        ],
+        "y": [
+          -0.425,
+          0.611
+        ],
+        "z": [
+          -0.195,
+          0.228
+        ],
+        "bytes": 174248
+      },
+      "after": {
+        "tris": 8628,
+        "objs": 21,
+        "x": [
+          -0.293,
+          0.319
+        ],
+        "y": [
+          -0.425,
+          0.64
+        ],
+        "z": [
+          -0.198,
+          0.245
+        ],
+        "bytes": 190528
+      },
+      "note": "Projecting wooden-bound register (condica), inkhorn & bold dish-button"
+    },
+    {
+      "role": "mircea",
+      "form": "court",
+      "socket": "head",
+      "old_glb": "mircea_0479b425ebd616cddcf9.glb",
+      "new_glb": "mircea_9ec6ec0b37a5b777fec8.glb",
+      "before": {
+        "tris": 32510,
+        "objs": 8,
+        "x": [
+          -0.175,
+          0.168
+        ],
+        "y": [
+          -0.049,
+          0.437
+        ],
+        "z": [
+          -0.172,
+          0.168
+        ],
+        "bytes": 604864
+      },
+      "after": {
+        "tris": 1160,
+        "objs": 8,
+        "x": [
+          -0.176,
+          0.266
+        ],
+        "y": [
+          0.09,
+          0.526
+        ],
+        "z": [
+          -0.177,
+          0.191
+        ],
+        "bytes": 27972
+      },
+      "note": "Crisp voivodal cap (~2.8k tris vs 32.5k) with upright plume & jeweled clasp (surguci)"
+    },
+    {
+      "role": "mircea",
+      "form": "court",
+      "socket": "torso",
+      "old_glb": "mircea_e4f41b2f26f2dc42b925.glb",
+      "new_glb": "mircea_9e3ef7c36fb076ef9865.glb",
+      "before": {
+        "tris": 4868,
+        "objs": 10,
+        "x": [
+          -0.259,
+          0.25
+        ],
+        "y": [
+          -0.468,
+          0.64
+        ],
+        "z": [
+          -0.211,
+          0.251
+        ],
+        "bytes": 105680
+      },
+      "after": {
+        "tris": 5756,
+        "objs": 15,
+        "x": [
+          -0.301,
+          0.301
+        ],
+        "y": [
+          -0.468,
+          0.65
+        ],
+        "z": [
+          -0.265,
+          0.264
+        ],
+        "bytes": 125556
+      },
+      "note": "Sweeping fur-lined voivodal shoulder mantle + gold chest chain"
+    },
+    {
+      "role": "stroe",
+      "form": "court",
+      "socket": "head",
+      "old_glb": "stroe_2886ff39f355dabd4661.glb",
+      "new_glb": "stroe_12b40c6104459810453f.glb",
+      "before": {
+        "tris": 5290,
+        "objs": 1,
+        "x": [
+          -0.202,
+          0.202
+        ],
+        "y": [
+          0.056,
+          0.411
+        ],
+        "z": [
+          -0.17,
+          0.157
+        ],
+        "bytes": 112764
+      },
+      "after": {
+        "tris": 802,
+        "objs": 6,
+        "x": [
+          -0.283,
+          0.283
+        ],
+        "y": [
+          0.088,
+          0.335
+        ],
+        "z": [
+          -0.26,
+          0.25
+        ],
+        "bytes": 18940
+      },
+      "note": "Low wide-brimmed military commander cap (no plume) contrasting Mircea"
+    },
+    {
+      "role": "stroe",
+      "form": "court",
+      "socket": "torso",
+      "old_glb": "stroe_352b29ca402310449d5c.glb",
+      "new_glb": "stroe_c9a04f01b300bb5d2a04.glb",
+      "before": {
+        "tris": 4962,
+        "objs": 1,
+        "x": [
+          -0.254,
+          0.25
+        ],
+        "y": [
+          -0.244,
+          0.608
+        ],
+        "z": [
+          -0.191,
+          0.231
+        ],
+        "bytes": 123596
+      },
+      "after": {
+        "tris": 5762,
+        "objs": 11,
+        "x": [
+          -0.334,
+          0.369
+        ],
+        "y": [
+          -0.244,
+          0.631
+        ],
+        "z": [
+          -0.236,
+          0.266
+        ],
+        "bytes": 146860
+      },
+      "note": "Squared riveted epaulets, command baldric, gate-order tube & cracked wax seal"
+    },
+    {
+      "role": "serban",
+      "form": "copper",
+      "socket": "head",
+      "old_glb": "serban_d7082336138f5f6a1475.glb",
+      "new_glb": "serban_f44e02eaf5072ba741fc.glb",
+      "before": {
+        "tris": 3084,
+        "objs": 11,
+        "x": [
+          -0.171,
+          0.171
+        ],
+        "y": [
+          0.074,
+          0.306
+        ],
+        "z": [
+          -0.19,
+          0.141
+        ],
+        "bytes": 102576
+      },
+      "after": {
+        "tris": 3548,
+        "objs": 13,
+        "x": [
+          -0.258,
+          0.258
+        ],
+        "y": [
+          0.074,
+          0.306
+        ],
+        "z": [
+          -0.24,
+          0.256
+        ],
+        "bytes": 113688
+      },
+      "note": "Broad down-sloped heat-shield foundry brim"
+    },
+    {
+      "role": "serban",
+      "form": "copper",
+      "socket": "torso",
+      "old_glb": "serban_d1e160318d078946cb69.glb",
+      "new_glb": "serban_eab6dc7023e239581060.glb",
+      "before": {
+        "tris": 672,
+        "objs": 9,
+        "x": [
+          -0.274,
+          -0.164
+        ],
+        "y": [
+          -0.175,
+          0.142
+        ],
+        "z": [
+          0.066,
+          0.197
+        ],
+        "bytes": 37528
+      },
+      "after": {
+        "tris": 2076,
+        "objs": 17,
+        "x": [
+          -0.296,
+          0.255
+        ],
+        "y": [
+          -0.34,
+          0.641
+        ],
+        "z": [
+          -0.226,
+          0.236
+        ],
+        "bytes": 69096
+      },
+      "note": "Wide flared dark-leather foundry apron + shoulder straps + long crucible tongs"
+    },
+    {
+      "role": "serban",
+      "form": "copper",
+      "socket": "elbow_r",
+      "old_glb": "serban_c726527abf3c5044eac3.glb",
+      "new_glb": "serban_4b14eb7d3a38ff492612.glb",
+      "before": {
+        "tris": 2912,
+        "objs": 24,
+        "x": [
+          -0.11,
+          0.107
+        ],
+        "y": [
+          -0.266,
+          -0.086
+        ],
+        "z": [
+          -0.095,
+          0.115
+        ],
+        "bytes": 104676
+      },
+      "after": {
+        "tris": 3256,
+        "objs": 26,
+        "x": [
+          -0.13,
+          0.13
+        ],
+        "y": [
+          -0.275,
+          -0.08
+        ],
+        "z": [
+          -0.125,
+          0.135
+        ],
+        "bytes": 114796
+      },
+      "note": "Bolder flared leather foundry heat-guard gauntlet (manecar)"
+    },
+    {
+      "role": "toma",
+      "form": "beyond",
+      "socket": "torso",
+      "old_glb": "toma_f27b99d6f565717ada8c.glb",
+      "new_glb": "toma_baf466a6b69457bc393c.glb",
+      "before": {
+        "tris": 1876,
+        "objs": 1,
+        "x": [
+          -0.101,
+          0.225
+        ],
+        "y": [
+          -0.366,
+          0.601
+        ],
+        "z": [
+          -0.093,
+          0.234
+        ],
+        "bytes": 43484
+      },
+      "after": {
+        "tris": 2476,
+        "objs": 5,
+        "x": [
+          -0.22,
+          0.294
+        ],
+        "y": [
+          -0.366,
+          0.601
+        ],
+        "z": [
+          -0.198,
+          0.234
+        ],
+        "bytes": 57224
+      },
+      "note": "Folded-over knotted waist-wrap + tucked hemp cloth bundle breaking straight apron"
+    },
+    {
+      "role": "toma",
+      "form": "beyond",
+      "socket": "elbow_r",
+      "old_glb": "toma_dca43afc2cda7b45a17f.glb",
+      "new_glb": "toma_80c8983ee9693f22530b.glb",
+      "before": {
+        "tris": 882,
+        "objs": 1,
+        "x": [
+          -0.077,
+          0.076
+        ],
+        "y": [
+          -0.27,
+          -0.197
+        ],
+        "z": [
+          -0.066,
+          0.078
+        ],
+        "bytes": 18052
+      },
+      "after": {
+        "tris": 1566,
+        "objs": 7,
+        "x": [
+          -0.095,
+          0.139
+        ],
+        "y": [
+          -0.365,
+          -0.185
+        ],
+        "z": [
+          -0.091,
+          0.216
+        ],
+        "bytes": 34268
+      },
+      "note": "Thick knotted white wrist-band with tails + iron anvil-tapping hammer gesture"
+    },
+    {
+      "role": "nistor",
+      "form": "glass",
+      "socket": "head",
+      "old_glb": "nistor_c48986466e070caf3686.glb",
+      "new_glb": "nistor_2223342f55c6586e4172.glb",
+      "before": {
+        "tris": 3412,
+        "objs": 9,
+        "x": [
+          -0.161,
+          0.17
+        ],
+        "y": [
+          0.078,
+          0.45
+        ],
+        "z": [
+          -0.152,
+          0.162
+        ],
+        "bytes": 79356
+      },
+      "after": {
+        "tris": 3780,
+        "objs": 12,
+        "x": [
+          -0.196,
+          0.196
+        ],
+        "y": [
+          0.078,
+          0.45
+        ],
+        "z": [
+          -0.198,
+          0.251
+        ],
+        "bytes": 88540
+      },
+      "note": "Rolled heavy wool cap cuff + iron mine-lamp hook tab"
+    },
+    {
+      "role": "nistor",
+      "form": "glass",
+      "socket": "torso",
+      "old_glb": "nistor_68bfb3cafd027d3b271d.glb",
+      "new_glb": "nistor_128d71a262b967b92f19.glb",
+      "before": {
+        "tris": 6136,
+        "objs": 6,
+        "x": [
+          -0.198,
+          0.186
+        ],
+        "y": [
+          -0.477,
+          0.604
+        ],
+        "z": [
+          -0.101,
+          0.289
+        ],
+        "bytes": 133084
+      },
+      "after": {
+        "tris": 6920,
+        "objs": 13,
+        "x": [
+          -0.348,
+          0.288
+        ],
+        "y": [
+          -0.477,
+          0.648
+        ],
+        "z": [
+          -0.24,
+          0.289
+        ],
+        "bytes": 152724
+      },
+      "note": "Asymmetrical padded miner hauling-yoke, wraparound vest & projecting iron mine wedge"
+    },
+    {
+      "role": "grajdar",
+      "form": "vale",
+      "socket": "head",
+      "old_glb": "grajdar_8795b27b19464bfb464f.glb",
+      "new_glb": "grajdar_6caf568798e3495138e9.glb",
+      "before": {
+        "tris": 4136,
+        "objs": 1,
+        "x": [
+          -0.168,
+          0.173
+        ],
+        "y": [
+          0.032,
+          0.458
+        ],
+        "z": [
+          -0.159,
+          0.172
+        ],
+        "bytes": 102228
+      },
+      "after": {
+        "tris": 566,
+        "objs": 4,
+        "x": [
+          -0.186,
+          0.186
+        ],
+        "y": [
+          0.08,
+          0.432
+        ],
+        "z": [
+          -0.19,
+          0.286
+        ],
+        "bytes": 14132
+      },
+      "note": "Low forward-peaked leather stableman cap distinguishing Grajdar from Clopotar"
+    },
+    {
+      "role": "grajdar",
+      "form": "vale",
+      "socket": "torso",
+      "old_glb": "grajdar_b72da36ab2fcf7b1e783.glb",
+      "new_glb": "grajdar_b14db0278b41684e54a4.glb",
+      "before": {
+        "tris": 2892,
+        "objs": 1,
+        "x": [
+          -0.147,
+          0.166
+        ],
+        "y": [
+          -0.148,
+          0.588
+        ],
+        "z": [
+          -0.165,
+          0.191
+        ],
+        "bytes": 58876
+      },
+      "after": {
+        "tris": 3832,
+        "objs": 6,
+        "x": [
+          -0.216,
+          0.312
+        ],
+        "y": [
+          -0.148,
+          0.622
+        ],
+        "z": [
+          -0.227,
+          0.243
+        ],
+        "bytes": 79868
+      },
+      "note": "Buckled cross-shoulder harness strap + coiled bridle loop at left hip"
+    },
+    {
+      "role": "grigore",
+      "form": "interior",
+      "socket": "head",
+      "old_glb": "grigore_546c5d30229d760cc602.glb",
+      "new_glb": "grigore_1c2a475e6400bf3927a5.glb",
+      "before": {
+        "tris": 8842,
+        "objs": 1,
+        "x": [
+          -0.133,
+          0.133
+        ],
+        "y": [
+          0.035,
+          0.319
+        ],
+        "z": [
+          -0.149,
+          0.142
+        ],
+        "bytes": 197980
+      },
+      "after": {
+        "tris": 9140,
+        "objs": 3,
+        "x": [
+          -0.168,
+          0.168
+        ],
+        "y": [
+          0.035,
+          0.328
+        ],
+        "z": [
+          -0.188,
+          0.16
+        ],
+        "bytes": 223304
+      },
+      "note": "Low flat-topped clerk skullcap/boneta over hair"
+    },
+    {
+      "role": "grigore",
+      "form": "interior",
+      "socket": "torso",
+      "old_glb": "grigore_519afedf287385197b97.glb",
+      "new_glb": "grigore_7252d5d5d8accd926148.glb",
+      "before": {
+        "tris": 4591,
+        "objs": 17,
+        "x": [
+          -0.143,
+          0.141
+        ],
+        "y": [
+          0.122,
+          0.589
+        ],
+        "z": [
+          0.057,
+          0.165
+        ],
+        "bytes": 106864
+      },
+      "after": {
+        "tris": 5399,
+        "objs": 23,
+        "x": [
+          -0.222,
+          0.305
+        ],
+        "y": [
+          -0.036,
+          0.64
+        ],
+        "z": [
+          -0.208,
+          0.219
+        ],
+        "bytes": 126676
+      },
+      "note": "Tailored dark-slate collared scribe vest + strapped hip portfolio (portfila)"
+    },
+    {
+      "role": "sanziana",
+      "form": "folk",
+      "socket": "torso",
+      "old_glb": "sanziana_765dc256f582dba5008a.glb",
+      "new_glb": "sanziana_a3716ad0f6d0b41487bd.glb",
+      "before": {
+        "tris": 3330,
+        "objs": 7,
+        "x": [
+          -0.154,
+          0.104
+        ],
+        "y": [
+          0.067,
+          0.398
+        ],
+        "z": [
+          0.05,
+          0.201
+        ],
+        "bytes": 68304
+      },
+      "after": {
+        "tris": 908,
+        "objs": 8,
+        "x": [
+          -0.168,
+          0.168
+        ],
+        "y": [
+          0.058,
+          0.389
+        ],
+        "z": [
+          -0.146,
+          0.17
+        ],
+        "bytes": 22740
+      },
+      "note": "Symmetrical contoured two-sided child wool vest replacing lopsided flat panel"
+    },
+    {
+      "role": "sima",
+      "form": "beyond",
+      "socket": "head",
+      "old_glb": "sima_f9463d7b36292319fe9f.glb",
+      "new_glb": "sima_3ee4f6aa2c45ab64d0fc.glb",
+      "before": {
+        "tris": 10504,
+        "objs": 36,
+        "x": [
+          -0.152,
+          0.112
+        ],
+        "y": [
+          0.008,
+          0.358
+        ],
+        "z": [
+          -0.136,
+          0.112
+        ],
+        "bytes": 195880
+      },
+      "after": {
+        "tris": 10936,
+        "objs": 38,
+        "x": [
+          -0.166,
+          0.198
+        ],
+        "y": [
+          0.008,
+          0.416
+        ],
+        "z": [
+          -0.17,
+          0.16
+        ],
+        "bytes": 205436
+      },
+      "note": "Wider amber hatband + bolder projecting crooked pretzel"
+    },
+    {
+      "role": "sima",
+      "form": "beyond",
+      "socket": "torso",
+      "old_glb": "sima_c91b3996067d5a41f9ce.glb",
+      "new_glb": "sima_b0e9b5d3506dbee4a70a.glb",
+      "before": {
+        "tris": 12570,
+        "objs": 66,
+        "x": [
+          -0.16,
+          0.14
+        ],
+        "y": [
+          0.14,
+          0.611
+        ],
+        "z": [
+          -0.115,
+          0.14
+        ],
+        "bytes": 262732
+      },
+      "after": {
+        "tris": 13370,
+        "objs": 72,
+        "x": [
+          -0.218,
+          0.218
+        ],
+        "y": [
+          0.072,
+          0.611
+        ],
+        "z": [
+          -0.184,
+          0.211
+        ],
+        "bytes": 281500
+      },
+      "note": "Open-front brown baker waistcoat outside base torso + prominent pretzel tally-cord"
+    },
+    {
+      "role": "veta",
+      "form": "beyond",
+      "socket": "torso",
+      "old_glb": "veta_1667cd7a758db3a59a2e.glb",
+      "new_glb": "veta_fdc864bf4daeb3135fde.glb",
+      "before": {
+        "tris": 32728,
+        "objs": 7,
+        "x": [
+          -0.196,
+          0.2
+        ],
+        "y": [
+          0.236,
+          0.619
+        ],
+        "z": [
+          -0.194,
+          0.196
+        ],
+        "bytes": 759552
+      },
+      "after": {
+        "tris": 33436,
+        "objs": 11,
+        "x": [
+          -0.262,
+          0.262
+        ],
+        "y": [
+          0.236,
+          0.619
+        ],
+        "z": [
+          -0.252,
+          0.222
+        ],
+        "bytes": 904028
+      },
+      "note": "Full draped woven slate-teal threshold shawl wrapping back + clear beechwood key-tablet"
+    },
+    {
+      "role": "gavril",
+      "form": "glass",
+      "socket": "torso",
+      "old_glb": "gavril_a2b6099b69b0a23c52e5.glb",
+      "new_glb": "gavril_f99abf20b7486915d2f7.glb",
+      "before": {
+        "tris": 5460,
+        "objs": 6,
+        "x": [
+          -0.188,
+          0.111
+        ],
+        "y": [
+          -0.451,
+          0.46
+        ],
+        "z": [
+          0.055,
+          0.168
+        ],
+        "bytes": 106228
+      },
+      "after": {
+        "tris": 6616,
+        "objs": 11,
+        "x": [
+          -0.27,
+          0.27
+        ],
+        "y": [
+          -0.451,
+          0.65
+        ],
+        "z": [
+          -0.238,
+          0.246
+        ],
+        "bytes": 128644
+      },
+      "note": "Heavy wool cowl mantle + thick coiled rescue rope with two distinct unequal knots"
+    },
+    {
+      "role": "onufrie",
+      "form": "vale",
+      "socket": "torso",
+      "old_glb": "onufrie_806007aecb49e298c594.glb",
+      "new_glb": "onufrie_471405b9860a5c1021a5.glb",
+      "before": {
+        "tris": 2241,
+        "objs": 29,
+        "x": [
+          0.083,
+          0.191
+        ],
+        "y": [
+          0.241,
+          0.381
+        ],
+        "z": [
+          0.075,
+          0.207
+        ],
+        "bytes": 63168
+      },
+      "after": {
+        "tris": 3965,
+        "objs": 35,
+        "x": [
+          -0.282,
+          0.282
+        ],
+        "y": [
+          -0.023,
+          0.64
+        ],
+        "z": [
+          -0.256,
+          0.223
+        ],
+        "bytes": 92648
+      },
+      "note": "Layered hermit shoulder-cowl + fuller pebble pouch with white threshold pebbles"
+    },
+    {
+      "role": "petru_taietor",
+      "form": "trace",
+      "socket": "ground",
+      "old_glb": "petru_taietor_b96c4164855e1d009fac.glb",
+      "new_glb": "petru_taietor_0f07fbd04232b6b7fdfe.glb",
+      "before": {
+        "tris": 20032,
+        "objs": 10,
+        "x": [
+          -3.317,
+          -1.678
+        ],
+        "y": [
+          0.036,
+          0.528
+        ],
+        "z": [
+          -0.606,
+          -0.045
+        ],
+        "bytes": 480244
+      },
+      "after": {
+        "tris": 20168,
+        "objs": 12,
+        "x": [
+          -0.659,
+          0.979
+        ],
+        "y": [
+          0.005,
+          0.73
+        ],
+        "z": [
+          -0.161,
+          0.4
+        ],
+        "bytes": 486848
+      },
+      "note": "Recenter cobelita+bucket near court.iana anchor + upright propped yoke stave"
+    },
+    {
+      "role": "sanda",
+      "form": "trace",
+      "socket": "ground",
+      "old_glb": "sanda_dda53c4bbc7c6592a3ca.glb",
+      "new_glb": "sanda_8b727cbf1385f872fc34.glb",
+      "before": {
+        "tris": 18310,
+        "objs": 11,
+        "x": [
+          -1.24,
+          -0.445
+        ],
+        "y": [
+          0.001,
+          0.69
+        ],
+        "z": [
+          0.137,
+          0.565
+        ],
+        "bytes": 557412
+      },
+      "after": {
+        "tris": 18370,
+        "objs": 12,
+        "x": [
+          0.023,
+          0.818
+        ],
+        "y": [
+          0.0,
+          0.809
+        ],
+        "z": [
+          -0.18,
+          0.26
+        ],
+        "bytes": 574220
+      },
+      "note": "Move gherghef bench into open sunlit porch gap clearing Dochia's dye-swatch rack"
+    },
+    {
+      "role": "grajdar",
+      "form": "trace",
+      "socket": "ground",
+      "old_glb": "grajdar_d8d469a48642ea965294.glb",
+      "new_glb": "grajdar_5156eea7d7af021876c1.glb",
+      "before": {
+        "tris": 2610,
+        "objs": 1,
+        "x": [
+          0.095,
+          0.442
+        ],
+        "y": [
+          -0.002,
+          0.093
+        ],
+        "z": [
+          0.022,
+          0.238
+        ],
+        "bytes": 53244
+      },
+      "after": {
+        "tris": 3246,
+        "objs": 9,
+        "x": [
+          -0.073,
+          0.41
+        ],
+        "y": [
+          0.0,
+          0.583
+        ],
+        "z": [
+          -0.05,
+          0.29
+        ],
+        "bytes": 68900
+      },
+      "note": "Elevate harness strap & needle onto wooden stable tack-block with upright bridle loop"
+    },
+    {
+      "role": "ionut",
+      "form": "trace",
+      "socket": "ground",
+      "old_glb": "ionut_ceaf315a1088d41ebf2c.glb",
+      "new_glb": "ionut_524934c8934fe27257f2.glb",
+      "before": {
+        "tris": 6896,
+        "objs": 7,
+        "x": [
+          -0.791,
+          -0.37
+        ],
+        "y": [
+          -0.025,
+          0.05
+        ],
+        "z": [
+          -0.323,
+          -0.018
+        ],
+        "bytes": 174236
+      },
+      "after": {
+        "tris": 7260,
+        "objs": 10,
+        "x": [
+          -0.556,
+          0.025
+        ],
+        "y": [
+          0.0,
+          0.36
+        ],
+        "z": [
+          -0.065,
+          0.345
+        ],
+        "bytes": 183412
+      },
+      "note": "Nudge flour plank closer & rest atop wooden mill flour-measure crate & sack"
+    }
+  ]
+}

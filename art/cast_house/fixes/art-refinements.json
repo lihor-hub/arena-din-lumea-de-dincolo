@@ -1,0 +1,161 @@
+{
+ "base": "a40ab48f78fc3438763333154e6c317ef29f2c2a + Cast House Stage 2 handoff",
+ "items": [
+  {
+   "role": "costea",
+   "form": "court",
+   "socket": "head",
+   "old": "costea_783368d2b9e20844d0cf.glb",
+   "new": "costea_5e508a78296f5589e587.glb",
+   "bytes": 40792,
+   "tris": 1776,
+   "fix": "Remove the slab 'temple' boxes and the head-socket collar.  The greyed"
+  },
+  {
+   "role": "costea",
+   "form": "court",
+   "socket": "torso",
+   "old": "costea_a69253a3d2916d8757d7.glb",
+   "new": "costea_6fe4295c79139ccd90b5.glb",
+   "bytes": 194032,
+   "tris": 10408,
+   "fix": "Re-tailor the suman onto the body: a conformal shell 10 mm off the torso and"
+  },
+  {
+   "role": "toma",
+   "form": "beyond",
+   "socket": "elbow_r",
+   "old": "toma_80c8983ee9693f22530b.glb",
+   "new": "toma_283188023499fe9f48ce.glb",
+   "bytes": 115132,
+   "tris": 6292,
+   "fix": "Original white band moved 7 cm up the forearm and fitted to it; compact"
+  },
+  {
+   "role": "toma",
+   "form": "beyond",
+   "socket": "wrist_r",
+   "old": null,
+   "new": "toma_448c0eb92e890b55464f.glb",
+   "bytes": 4400,
+   "tris": 128,
+   "fix": "New wrist layer: small tapping hammer laid across the palm at the game's"
+  },
+  {
+   "role": "toma",
+   "form": "beyond",
+   "socket": "head",
+   "old": "toma_8e0fcfa21ed05d163736.glb",
+   "new": "toma_a42636fc8905da4be7d4.glb",
+   "bytes": 70444,
+   "tris": 3580,
+   "fix": "Crown patch, its hemp stitches and the scorch marks seated on the cap: the"
+  },
+  {
+   "role": "logofat",
+   "form": "interior",
+   "socket": "head",
+   "old": "logofat_ae5e3b5a53125533348a.glb",
+   "new": "logofat_a6729d9d9e59570b3451.glb",
+   "bytes": 30256,
+   "tris": 1476,
+   "fix": "Widen/raise the clerk cap so the base boyar cap never shows; keep it slender"
+  },
+  {
+   "role": "gavril",
+   "form": "glass",
+   "socket": "head",
+   "old": "gavril_1c0bd7de547a1c666513.glb",
+   "new": "gavril_f2076236758d73ac4750.glb",
+   "bytes": 93408,
+   "tris": 4866,
+   "fix": "Hood ear flaps (trim-coloured base boxes the lowered cowl now shows) get a"
+  },
+  {
+   "role": "gavril",
+   "form": "glass",
+   "socket": "torso",
+   "old": "gavril_f99abf20b7486915d2f7.glb",
+   "new": "gavril_f7e9412b45c3143ed77c.glb",
+   "bytes": 128640,
+   "tris": 6616,
+   "fix": "Cowl rim lowered and fitted so the hood lappets hang outside it."
+  },
+  {
+   "role": "serban",
+   "form": "copper",
+   "socket": "head",
+   "old": "serban_f44e02eaf5072ba741fc.glb",
+   "new": "serban_4ee1665e98a4be78e7c6.glb",
+   "bytes": 119188,
+   "tris": 3852,
+   "fix": "Brim and hat band seated on the Scufie crown (no floating halo): the brim's"
+  },
+  {
+   "role": "serban",
+   "form": "copper",
+   "socket": "torso",
+   "old": "serban_eab6dc7023e239581060.glb",
+   "new": "serban_026c8a761a42910c2f84.glb",
+   "bytes": 107064,
+   "tris": 4476,
+   "fix": "Apron, bib, shoulder straps and waist strap fitted to the body."
+  },
+  {
+   "role": "serban",
+   "form": "copper",
+   "socket": "elbow_r",
+   "old": "serban_4b14eb7d3a38ff492612.glb",
+   "new": "serban_2ed51b6bb902a8510129.glb",
+   "bytes": 112448,
+   "tris": 2912,
+   "fix": "Stage 2 flared gauntlet + strap removed; the role owner's fitted guard"
+  },
+  {
+   "role": "radu",
+   "form": "vale",
+   "socket": "torso",
+   "old": "radu_7c364bc4e8a382d779b8.glb",
+   "new": "radu_92337113d17f03f61681.glb",
+   "bytes": 272084,
+   "tris": 13622,
+   "fix": "Bell mantle replaced by a fitted capelet: a shell 8 mm outside the coat and"
+  },
+  {
+   "role": "radu",
+   "form": "interior",
+   "socket": "torso",
+   "old": "radu_426f5d95185de3aed241.glb",
+   "new": "radu_bf453c49ae3167ba4a31.glb",
+   "bytes": 271456,
+   "tris": 13678,
+   "fix": "Bell mantle replaced by a fitted capelet: a shell 8 mm outside the coat and"
+  },
+  {
+   "role": "ionut",
+   "form": "trace",
+   "socket": "ground",
+   "old": "ionut_524934c8934fe27257f2.glb",
+   "new": "ionut_efbed9a24c62349d770c.glb",
+   "bytes": 188420,
+   "tris": 7250,
+   "fix": "Sack leans against the crate with a 6 mm gap; flour dust lies on the crate top"
+  }
+ ],
+ "removed": [
+  "costea_783368d2b9e20844d0cf.glb",
+  "costea_a69253a3d2916d8757d7.glb",
+  "gavril_1c0bd7de547a1c666513.glb",
+  "gavril_f99abf20b7486915d2f7.glb",
+  "ionut_524934c8934fe27257f2.glb",
+  "logofat_ae5e3b5a53125533348a.glb",
+  "radu_426f5d95185de3aed241.glb",
+  "radu_7c364bc4e8a382d779b8.glb",
+  "serban_4b14eb7d3a38ff492612.glb",
+  "serban_eab6dc7023e239581060.glb",
+  "serban_f44e02eaf5072ba741fc.glb",
+  "toma_80c8983ee9693f22530b.glb",
+  "toma_8e0fcfa21ed05d163736.glb"
+ ],
+ "glb_count": 231
+}

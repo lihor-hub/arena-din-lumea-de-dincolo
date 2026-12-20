@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "zgrip",
+  "story": {
+    "title": "Pană aurie cu vârful ars",
+    "after": [
+      "Vârful ars tresare la fiecare adiere. Când se întoarce spre apus, umbra aripii alunecă pe pragul cuibului.",
+      "O pietricică ține cotorul înfipt lângă ieșitură. Umbra aripii rămâne sus până dincolo de vârful ars."
+    ]
+  },
+  "visual": {
+    "duel": {"head": "cap.glb", "chest": "aripi.glb"},
+    "trace": {"ground": "pana.glb"}
+  }
+}

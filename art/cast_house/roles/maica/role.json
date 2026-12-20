@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "maica",
+  "story": {
+    "title": "Mărgica de aramă, cu ața înverzită de apă",
+    "after": [
+      "Maica se apleacă spre roată. Pânza cu mărgica atinge spița fără sunet, iar primul lucru care se aude este glasul ei.",
+      "Maica întoarce capul spre apă. Nodul de la tâmplă rămâne mut; din el iese numai capătul verde al aței, ud de la roată."
+    ]
+  },
+  "visual": {
+    "copper": {
+      "head": "naframa.glb",
+      "torso": "piept.glb",
+      "hips": "poala.glb"
+    },
+    "copper_bout": {
+      "head": "tipar.glb",
+      "chest": "camasa.glb"
+    }
+  }
+}

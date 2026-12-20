@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "nae",
+  "story": {
+    "title": "Cheia fără dinți și buzunarul peticit",
+    "after": [
+      "Nae apasă cu degetul petecul de la piept până simte fierul. Când lasă mănunchiul în cui, își ia mâna de pe cheile grele dintr-o dată.",
+      "Nae trece degetul peste buzunarul gol. Ridică apoi cheile grele de pe masă, fără să le mai răsfire în palmă după cea de acasă."
+    ]
+  },
+  "visual": {
+    "court": {
+      "head": "carare.glb",
+      "torso": "vesta.glb"
+    }
+  }
+}

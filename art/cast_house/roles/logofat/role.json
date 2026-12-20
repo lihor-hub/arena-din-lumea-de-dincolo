@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "logofat",
+  "story": {
+    "title": "Nasturele-talger, ros pe o margine",
+    "after": [
+      "La vizita următoare, fila stă tot spre ușă, prinsă sub cotul lui. Logofătul își ridică brațul când musafirul arată un rând.",
+      "La vizita următoare, o pană de fag ține piciorul mesei. Logofătul își ține palma pe blat cât musafirul încearcă măsura."
+    ]
+  },
+  "visual": {
+    "interior": {
+      "head": "chip_si_boneta.glb",
+      "torso": "postav_si_talger.glb"
+    }
+  }
+}

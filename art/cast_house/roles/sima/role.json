@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "sima",
+  "story": {
+    "title": "Covrigul strâmb legat de pălărie",
+    "after": [
+      "Sima leagă jumătatea fără sare lângă covrigul strâmb de la pălărie. Pe șnurul de socotit nu mută niciun covrigel.",
+      "Sima așază covrigul întreg pe scândura tarabei. Degetul mare îi ajunge la șnurul de socotit de pe vestă, apoi îl lasă să atârne."
+    ]
+  },
+  "visual": {
+    "beyond": {
+      "head": "palarie.glb",
+      "torso": "camasa.glb"
+    }
+  }
+}

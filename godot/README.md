@@ -174,6 +174,7 @@ Din dosarul `godot/`, cu Godot 4.5.1 în `PATH`:
 ```sh
 godot --headless --editor --import
 godot --headless -s tests/campaign_input_test.gd
+godot --headless -s tests/cast_house_import_test.gd
 godot --headless -s tests/controls_test.gd
 godot --headless -s tests/customization_test.gd
 godot --headless -s tests/contact_test.gd
@@ -270,3 +271,5 @@ Cheia băncii v2 include identitatea canonică și subtitrarea finală, după ap
 Corpul eroului folosește un schelet cu 13 oase și deformare prin ponderi, modelat în Blender. `rig.gd` urmărește pozițiile calculate pentru mers și duel. Capul eroului are trei forme pentru clipit, privire și sprâncene. `visage.gd` construiește chipurile sătenilor, iar `tailor.gd` le îmbracă articulațiile cu mâneci, cămăși, mâini și port popular. Adversarii și sătenii păstrează componente articulate separat. `uplands.gd` adaugă la vest o regiune de 52 × 52 m. Aceeași funcție de înălțime așază tălpile, clădirile și personajele pe pantă. Potecile au prioritate la calcularea traseului. Culmile îndepărtate și terasele de la est rămân decor. Unitatea scenei este metrul. În arenă, +X este direcția de atac a eroului, +Y în sus și +Z spre cameră. Păstrează numele componentelor din `art/costumes.py` și verifică poziția vârfului după orice modificare a lamei. Contactele se calculează pe traiectoriile animate la 120 de pași pe secundă. Pânza și ceața sunt decorative.
 
 Muzica și efectele din vale sunt sintetizate în `art/music.py`. Muzica, ambianța și semnalele regiunilor noi se regenerează cu `python art/score/build_score.py`. Fontul Liberation Serif Bold este distribuit sub SIL Open Font License 1.1; vezi `fonts/LICENSE.txt`.
+
+Straturile Casei distribuției din `atelier/cast_house/generated/` (231 de GLB-uri pentru 71 de personaje) sunt originale și se regenerează din `art/cast_house/` cu `python3 art/cast_house/tools/build.py`. Texturile lor sunt desenate procedural în scripturi. Muzeele și arhivele citate în fișe sunt doar referințe documentare. Se importă fără meshe de umbră separate, cu LOD-uri și texturi încorporate; `art/cast_house/tools/import_policy.py` aplică regula și pieselor noi sau redenumite. Detalii în `art/cast_house/README.md` și `art/cast_house/PROVENANCE.md`.

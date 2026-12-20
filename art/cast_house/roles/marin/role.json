@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "marin",
+  "story": {
+    "title": "Tăblița și manșeta cu două împunsături",
+    "after": [
+      "Marin își trage manșeta înapoi cu degetul mare și ține palma deschisă. Cu cealaltă mână bate tăblița de coapsă, o singură dată.",
+      "Marin întoarce manșeta la cele două împunsături. Pe dosul pânzei au rămas dârele cuvintelor; pe tăbliță, doar săgeata."
+    ]
+  },
+  "visual": {
+    "court": {
+      "head": "par.glb",
+      "torso": "vesta.glb",
+      "elbow_l": "manseta.glb"
+    }
+  }
+}

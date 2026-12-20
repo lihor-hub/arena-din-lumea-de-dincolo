@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "neagu",
+  "story": {
+    "title": "Nodul de in de pe ulcior",
+    "after": [
+      "La izvor, următorul om vede nodul și pune cana goală pe piatră. Neagu se trage într-o parte și îi face loc lângă el.",
+      "Lângă ulciorul răsturnat, omul își lasă cana jos și-i arată lui Neagu cotul umflat. Vraciul se așază lângă el."
+    ]
+  },
+  "visual": {
+    "vale": {
+      "head": "scufie.glb",
+      "torso": "haina-si-ulcior.glb"
+    }
+  }
+}

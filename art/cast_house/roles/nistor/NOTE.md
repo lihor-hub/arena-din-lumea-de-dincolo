@@ -1,0 +1,25 @@
+# Nistor
+
+**Munții de Sticlă · gura ocnei, troliu, răsuflătoare.** Nistor e ocnaș și fiul unuia dintre cei doisprezece care n-au ieșit. Cere plată și numărătoare la ieșire. Meseria și cererea sunt în `regions/glass/story/{canon,scenes}.gd`. Stațiile se citesc din `regions/glass/people.gd`; profilul este `MINER`. Averea, vârsta exactă, situația juridică și mineralul extras rămân necunoscute. Unealta și hainele îngrijite îl arată în schimb, pe munte, în aer rece de galerie. Grizonarea discretă e o alegere de desen pentru un adult cu experiență.
+
+## Chip și port
+
+- Tâmpla cu șuvițe scurte cade în fața helixului. Lobul rămâne liber și profilul urechii stângi e puțin mai jos. Căciula din postav are calotă asimetrică, cusături de asamblare și margine întoarsă. Obrajii lați, nasul și mustața mobilă din rigul de bază rămân parte din chip. Stratul stă pe articulația capului, în afara ochilor, sprâncenelor și gurii.
+- Peste haina de schimb, șorțul are baretă de piele continuă, dos gros și margini întoarse. Petecul de lângă umărul de povară are pași de cusătură neregulați și trei urme de frecare unde fierul se sprijină pe piele. Pana purtată și cusătura umărului se citesc împreună în gestul de ascultare al actorului. La distanță, căciula înclinată și pana scurtă îl disting de ciocanul lui Manea, mâneca de ucenic a lui Luca, cleștele lui Șerban, gestul lui Toma și limba de clopot a lui Iovan. Comparația folosește profilurile canonice ale celor cinci.
+
+## Semnalul din galerie
+
+În `atelier/portraits/regions.gd` Nistor întreabă cine bate când chiar el intră. Indiciul trimite la buza turtită a penei din mână, cu urmele de pe petec drept semn că gestul s-a repetat de multe ori. La prima alegere, doi oameni primesc semnalul cu pana lăsată la prag și Nistor așteaptă să fie numărat. La a doua, fata bate în lemnul de sprijin, iar Nistor îi verifică locul din galerie. Urmările sunt observații mute ale întâlnirii existente. Răspunsul se păstrează în `personal_encounters.nistor`, independent de hotărârea despre închiderea ocnei sau schimburi plătite. Alegerea penelor de semnal și recuzita de lucru rămân distincte de pana de bronz a troliului.
+
+## Izvoare și libertăți
+
+- Studiul *Exploatarea sării în Țara Romînească pînă în sec. XVIII* documentează ocnele și vama sării. Îl folosesc pentru cadrul social al muncii carpatice și pentru existența ocnelor muntene, cu încredere scăzută în orice transfer de port la Nistor. [Studii și Materiale de Istorie Medie I, p. 158 a PDF-ului](https://biblioteca-digitala.ro/reviste/iini-studii-materiale-istorie-medie/001_studii-materiale-istorie-medie_I_1956.pdf#page=158)
+- Fișa ASTRA 232 P descrie foi, clini și o căptușeală din pânză de casă. Este o analogie târzie pentru gândirea veșmântului în straturi și cusături, de la sfârșitul secolului XIX sau începutul secolului XX. Căciula, șorțul și petecul sunt croiuri originale de joc. [INP, cămașa bărbătească 232 P din Fântâna-Hoghiz](https://clasate.cimec.ro/Detaliu.asp?k=A68C3A164A0143C7A8A29AC8B8F2409F)
+- Intervalul 1650–1700 ghidează materialele, fără dată de joc. Petecul și urmele penei sunt contribuții de ficțiune, iar semnalul prin grindă vine din replica canonică. Nicio imagine de referință nu este încorporată în modele.
+
+## Probe
+
+- `role.json` este manifestul de asamblare, cu două GLB-uri statice în metri (3 412 triunghiuri pentru cap și 6 136 pentru port), în rutele `glass.head` și `glass.torso`. `modelare.py` le regenerează în propriul director cu bpy 4.5; geometria și materialele sunt definite în sursă.
+- `montaj.png` compară actorul înainte și după, în trei sferturi, profil și corp întreg cu pana ridicată. `meserii.png` arată comparația monocromă cu modelele canonice ale grupului. `explorare.png` folosește o cameră de probă la 2,85 m, cu eroul ascuns pe durata capturii. `dialog.png`, `urmare-0.png` și `urmare-1.png` arată pagina reală și cele două observații în lumina Munților de Sticlă.
+- În Godot 4.5.1, `cast_house.py check nistor` importă și validează cele două modele. Proba `probe/nistor.gd` folosește un client privat cu numai acest pachet. Parcurge tastatura, clicul pe alegerea 1 (indicele salvat), Esc înainte de alegere, ambele urmări, salvarea veche și starea opțională invalidă, reîncărcarea, stațiile și secvența comparată de lucru și dialog. Au trecut 1 263 de verificări headless și 1 267 cu randare. `portraits_test` trece toate cele 71 de întâlniri. `test_people.gd -- --factory` trece 80 490 de verificări. `story_test.gd` trece 21 912 parcursuri în Munți, iar `test_bout.gd` trece 113 verificări. În rendererul Compatibility, eliberarea a două texturi este semnalată la ieșire și în proba cu registrul gol.
+- Pentru reproducerea montajelor, copiază scripturile din `probe/` în `tests/` doar în copia de joc asamblată privat. Rulează `montaj.gd` și `meserii.gd` cu un PNG de ieșire ca argument după `--`. `nistor.gd` rulează în mod headless sau primește după `--` un director existent pentru capturi, în sesiunea de randare. Banca de voce nu a fost verificată prin audiție. Pachetul nu a fost testat alături de pachetele celorlalți autori.

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "sava",
+  "story": {
+    "title": "Crestătură fără literă în lemnul stranei",
+    "after": [
+      "La rândul următor, Sava strânge peticul de pe piept cât ține pauza. Cei de la strană îl urmează după răsuflare, fără să se uite la lemn.",
+      "Sava își lasă peticul în pace și întoarce tăblița spre vecinul de strană. La rândul următor, degetul vecinului găsește primul crestătura fără nume."
+    ]
+  },
+  "visual": {
+    "court": {
+      "head": "cap.glb",
+      "torso": "haina.glb",
+      "hips": "poale.glb",
+      "upper_l": "maneca.glb",
+      "upper_r": "maneca.glb",
+      "elbow_l": "manseta.glb",
+      "elbow_r": "manseta.glb"
+    }
+  }
+}

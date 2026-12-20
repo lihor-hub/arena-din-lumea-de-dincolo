@@ -1,0 +1,22 @@
+# Grigore, grămăticul
+
+> **Notă de arhivă (21.12.2026).** Fișierele locale citate aici la predare nu au fost păstrate odată cu sursele, așa că trimiterile spre ele au fost scoase; restul textului rămâne cel predat. Nepăstrate: `montaj.jpg`, `casa-judelui.jpg`, `clipit.jpg`, `alegere-0.png`, `alegere-1.png`. `tools/cast_house.py preview <cheie>` face o randare nouă, nu imaginea originală. Vezi [PROVENANCE.md](../../PROVENANCE.md).
+
+**Ipostază:** `grigore` → `interior` → `scribe`, în casa judelui Toader. Slujba lui este scrisul: mărturia și hotărârea despre cei patru saci sunt deja în `secrets.gd`. Nici rang boieresc, nici sărăcie, nici hirotonire nu sunt atestate. Hârtia și cerneala arată acces la unelte, nu venitul. În `valley.gd`, `folk.gd` și `tailor.gd` am păstrat statura, haina albastră, cămașa, brâul, opincile, mâna cu sulul și gestul din casă. Portul e de lucru la masă în vremea Sânzienelor, nu de călătorie sau de sărbătoare.
+
+## Croi și chip
+
+- `pieptanatura.glb`: calotă de păr modelată cu boltă asimetrică, cărare oblică și suvițe pieptănate deasupra urechilor. Profilul rămâne suplu, cu fruntea, nasul și mandibula actorului de bază. Acel adult nu are o vârstă numerică stabilită; nu i-am schimbat statura, tenul, trăsăturile mobile sau barba. Stratul urmărește pivotul capului; ochii, sprâncenele și gura rămân ale rigului. La ceafă și în jurul urechii se mai vede părul de bază.
+- `vesta-portfila.glb`: fețe de postav întors, tivuri reliefate și o portfilă lată, prinsă sub marginea vestei. Burduful aplatizat, clapa cusută și nasturele de corn lasă umărul, brâul și încheieturile libere. Șnurul vechi are o înnăditură din fir mai deschis; lângă ea sunt colțurile filelor și o urmă de cerneală. Portfila nu poartă pecete de rang. Cele două piese sunt geometrii originale modelate în jurul rigului, fără fotografii, texturi de patrimoniu sau scanări.
+
+**Documentare:** analogia de producție este Țara Românească, cca 1650–1700, conform ghidului Casei; nu data scenei. [Băjești, Făgăraș și Agnita, p. 112 din PDF](https://biblioteca-digitala.ro/reviste/revista-muzeelor-si-monumentelor-muzee/dl.asp?filename=revista-muzeelor-si-monumentelor-muzee-09-10-1979.pdf#page=112) diferențiază ocupațiile prin lucru și recuzită, nu atestă un costum de grămătic. [Cămașa ASTRA 232 P, Fântâna-Hoghiz](https://clasate.cimec.ro/Detaliu.asp?k=A68C3A164A0143C7A8A29AC8B8F2409F) este o analogie târzie pentru croit din foi și cusături economice; nu dovedește fibra, vopseaua sau portul lui Grigore. Manșeta canonului nu e lărgită. Tăietura părului, portfila ceruită, prinderea în vestă și reparația sunt licențe de atelier, nu reconstituiri documentare.
+
+## Alegerea de la masă
+
+Portfila păstrează o mărturie pe care Grigore se teme s-o șteargă din nou. Cu rândul vechi păstrat și cel nou dedesubt, el poate arăta amândouă rândurile celui de peste masă; cu îndreptarea pe margine, o poate regăsi fără să reia căutarea în text. Sunt observații mute la capătul răspunsurilor existente, nu o a doua mărturisire despre grâu și nici o nouă judecată. `role.json` nu schimbă replicile, ordinea opțiunilor, identificatorul `grigore` sau cheia de salvare. Alegerea repetă la revenire ramura reținută în `personal_encounters`.
+
+## Probe
+
+- Godot **4.5.1**: validatorul Casei a importat ambele GLB-uri (8.842 și 4.591 triunghiuri). În copia privată, `portraits_test.gd` a trecut 71 de întâlniri, iar `proba.gd` a trecut montarea pe actor, pornirea cu H, Esc fără scriere, clipitul și privirea, sulul, salvarea veche, alegerile 0/1, observarea mută, reîncărcarea și neschimbarea celorlalte câmpuri de joc. Pentru `proba.gd`, copiază fișierul în `tests/` într-o asamblare privată și rulează `godot --headless --path <copie> --script res://tests/proba.gd`, cu datele XDG separate.
+- Montaj înainte/după, gest la masa judelui și clipit, verificate vizual. Ramura 0 și ramura 1 sunt capturi din fluxul real al portretului, nu machete. Randări Godot Compatibility pe Mesa llvmpipe. Blender 4.5.3 a exportat modelele din [sursa procedurală](faureste.py), care nu are intrări externe.
+- Cele trei replici personale există cu aceleași chei în banca activă; băncile din instantaneul Casei nu le au. În proba grafică, copia privată a decodat răspunsurile din fragmentele canonice, cu sunetul oprit. Nicio bancă audio nu se predă aici. Nu s-au verificat audiția, montarea peste pachetele celorlalți autori sau alte randere decât Compatibility.

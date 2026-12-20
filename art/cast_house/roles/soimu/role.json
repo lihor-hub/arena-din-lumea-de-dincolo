@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "soimu",
+  "story": {
+    "title": "Teaca ce bate la genunchi",
+    "after": [
+      "Șoimu trage nodul pânzei spre genunchi. Face un pas, apoi se oprește când îl aude pe bunicul său trăgând aer.",
+      "Șoimu lasă lângă stâlp loc de-o palmă pentru teacă. Își ia teaca înapoi abia după ce bunicul își termină vorba."
+    ]
+  },
+  "visual": {
+    "beyond": {
+      "head": "tample.glb",
+      "torso": "haina.glb",
+      "elbow_r": "manseta.glb"
+    }
+  }
+}

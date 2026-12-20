@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "iana",
+  "story": {
+    "title": "Fașa cu muchie cusută",
+    "after": [
+      "La schimbul rufelor, Iana pune iar scaunul la fereastră. Următorul om îl trage singur lângă pat. Fașa de la brâu rămâne împăturită.",
+      "Omul se ridică lăsând fașa neatinsă pe spătar. Iana îi netezește muchia și păstrează fașa de schimb la brâu pentru când o cere cineva."
+    ]
+  },
+  "visual": {
+    "court": {
+      "head": "basma.glb",
+      "torso": "sort_brat.glb",
+      "hips": "sort_falduri.glb",
+      "elbow_l": "manseta.glb",
+      "elbow_r": "manseta.glb"
+    }
+  }
+}

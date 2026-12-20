@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "ignat",
+  "story": {
+    "title": "Două spire de cânepă pe arătător",
+    "after": [
+      "Sub prispă, la o palmă de stâlp, pământul păstrează o adâncitură cât un sâmbure.",
+      "Firul rămâne întins pe lemn. Lângă fiecare cot se vede o urmă de unghie; ultima e mai departe de celelalte."
+    ]
+  },
+  "visual": {
+    "beyond": {"head": "cap.glb", "torso": "haina.glb", "wrist_l": "fir.glb"}
+  }
+}

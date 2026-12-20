@@ -1,0 +1,9 @@
+Blender bpy 4.5.3. Trei exporturi glTF 2.0 binare.
+Godot 4.5.1.stable.official.f62fdbde1.
+Validarea Casei distribuției. 3 modele, 1 identitate.
+Proba Tudora. 0 erori, 5 stări regionale, H/Esc, tastă și clic, reluare 0/1.
+Comparație dinamică. 1 080 eșantioane, 120 Hz, 0 abateri în controalele comparate.
+portraits_test. 71 întâlniri, 0 eșecuri.
+Copper story. 36 evenimente, 11 776 parcurgeri, 36 finaluri, 1 485 282 verificări, 0 eșecuri.
+Banca vocală a instantaneului. 0/3 intrări pentru portretul personal.
+Banca vocală mai nouă din checkout, copiată privat. 3/3 fluxuri și anvelope deschise.

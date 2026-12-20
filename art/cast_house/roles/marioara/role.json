@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "marioara",
+  "story": {
+    "title": "M-ul strâmb și firul roșu de la brâu",
+    "after": [
+      "Mărioara netezește tivul pe genunchi și ține degetul pe colțul unde i-a fugit acul. Firul de rezervă rămâne strâns pe tăblița de la brâu.",
+      "Mărioara măsoară cu degetul un loc lângă primul M, apoi trage un capăt de fir roșu de pe tăblița prinsă în brâu."
+    ]
+  },
+  "visual": {
+    "folk": {"head": "pieptanatura.glb", "torso": "fir_la_brau.glb"},
+    "beyond": {"head": "pieptanatura_taram.glb"}
+  }
+}

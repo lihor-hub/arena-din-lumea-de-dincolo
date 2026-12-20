@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "ana",
+  "story": {
+    "after": [
+      "Ana coboară fluierul după două sunete. Netezește capătul verde al firului și îți întoarce, din gură, sunetul lung.",
+      "Ana vâră capătul verde sub nod și mai cântă o dată sfârșitul, încet. Fluierul rămâne la piept; nu se mai uită după oi."
+    ]
+  },
+  "visual": {
+    "vale": {
+      "head": "cap.glb",
+      "torso": "pieptar.glb",
+      "hips": "sort.glb",
+      "upper_l": "maneca.glb",
+      "upper_r": "maneca.glb",
+      "elbow_l": "manseta.glb",
+      "elbow_r": "manseta.glb"
+    }
+  }
+}

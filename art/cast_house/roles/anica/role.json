@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "anica",
+  "story": {
+    "title": "Ștergarul cu două rânduri de cârpeli",
+    "after": [
+      "Ștergarul cârpit trece de pe șorț peste farfuria deoparte. Până se strânge taraba, sub el rămâne bucata cu vișine din mijloc.",
+      "Ștergarul cârpit stă desfăcut pe tejghea, sub bucățile de-o seamă. Când mai rămân două, Anica le lasă la vedere până strânge taraba."
+    ]
+  },
+  "visual": {
+    "court": {
+      "head": "basma.glb",
+      "hips": "sort.glb",
+      "elbow_l": "manseta_stanga.glb",
+      "elbow_r": "manseta_dreapta.glb"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "ilinca",
+  "story": {
+    "title": "Fir roșu la dosul filelor",
+    "after": [
+      "Ilinca pune fila cu pragul strâmb între mărturii. Lasă capătul firului roșu ieșit de sub clapă, ca s-o poată scoate fără să răsfoiască teancul.",
+      "Ilinca întoarce fila cu umbra spre deschizătură. Prinde firul roșu mai lejer; când va desface legătura, umbra va ieși prima la lumină."
+    ]
+  },
+  "visual": {
+    "folk": {
+      "head": "impletitura.glb",
+      "torso": "clin-cu-fir.glb"
+    }
+  }
+}

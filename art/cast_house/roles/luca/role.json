@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "luca",
+  "story": {
+    "title": "Două locuri netede pe brațele cleștelui",
+    "after": [
+      "Luca îndoaie fâșia din buzunar la lățimea palmei tale, fără să șteargă cuta veche. Când întinde cleștele altcuiva, are de unde lua amândouă măsurile.",
+      "Luca întoarce fâșia pe dos și ia pe ea lățimea conturului din cenușă. La un capăt lasă loc: mâna care vine după a ta își pune singură semnul."
+    ]
+  },
+  "visual": {
+    "folk": {"head": "tample.glb"},
+    "vale": {"head": "palarie.glb", "torso": "sort.glb"},
+    "glass": {"torso": "guler.glb"},
+    "beyond": {"torso": "guler.glb"}
+  }
+}

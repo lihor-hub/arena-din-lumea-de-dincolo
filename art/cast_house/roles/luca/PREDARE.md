@@ -1,0 +1,30 @@
+# Luca — predare de autor
+
+> **Notă de arhivă (21.12.2026).** Fișierele locale citate aici la predare nu au fost păstrate odată cu sursele, așa că trimiterile spre ele au fost scoase; restul textului rămâne cel predat. Nepăstrate: `preview.png`, `dovezi/portret.jpg`, `dovezi/port.jpg`, `dovezi/alegere-0.jpg`, `dovezi/alegere-1.jpg`. `tools/cast_house.py preview <cheie>` face o randare nouă, nu imaginea originală. Vezi [PROVENANCE.md](../../PROVENANCE.md).
+
+**Identitate.** `luca` este **Luca**, afișat și ca **Luca, ucenicul**. Toader îl numește ucenicul fierarului, iar zmeul „băiatul”; mecanica și proporțiile existente nu îi dau o vârstă exactă (`godot/tale.gd`, pașii 0–3). Are clește, lucrează la Manea și apoi la Șerban. Nici un rang în afara uceniciei, nici venitul, nici locul nașterii nu sunt stabilite. Nu am introdus semne de rang sau zdrențe ca prescurtare pentru sărăcie. Șorțul cu buzunar și scândurica lui rămân cele din vatra lui Șerban (`copper.lucanote`); nicio apariție fizică nouă în Câmpie.
+
+## Croi și motiv
+
+| Montaj | Contribuție originală |
+| --- | --- |
+| `folk.head` | Șuviță pieptănată din cărare, tâmple asimetrice și terminații înguste la ceafă. Liniile pleacă din masa părului, lăsând curate arcada, ochii, obrajii și gura. Nasul, mandibula și expresiile rămân pe fața articulată existentă. |
+| `vale.head` / `vale.torso` | Bor inegal, întors din fetru, peste pălăria existentă; panglica și bumbul de pe calotă rămân. Închiderea joasă petrecută lateral nu pune metal pe piept. Buzunarul de șorț are gură cu volum, fir ceruit, petec la colțul tras și o fâșie de piele marcată de o cută. Cămașa și manșetele existente rămân practice lângă vatră. |
+| `glass.torso` / `beyond.torso` | Același buzunar, tocit, plus apărătoare scurtă de lână petrecută sub gât, prinsă cu bridă și bumb simplu. Stratul de drum lasă vizibile pieptarul și deosebirea de paletă din oglindă. Fără podoabe de sticlă și fără mănuși noi peste balama. |
+
+Păstrez șorțul scurt de talie prin care Luca se deosebește de baveta lui Manea. Adaosul din Vale e haină de lucru pentru sezonul Sânzienelor, nu strai de horă inventat. Portul rămâne același acolo unde actorul este reamplasat fără un profil separat; nu există comutator de port la horă în contract. În Munți, lână puțină pe piept, nu o haină rigidă peste coate. În Tărâm, nu pierde reparația din viața de dinainte. În Vale am păstrat cleștele canonic: rotația sub încheietură îl ține vertical în timpul gestului, iar un adaos static pe `wrist_r` ar aluneca de pe el. Nu am schimbat rigul, poziția uneltelor, paletele de bază sau vreo resursă a copiilor.
+
+**Surse și libertăți.** [Fișa istorică](../../history/luca.md) și [ghidul](../../history/guide.md) fundamentează diferența atelier/purtare, nu o uniformă. Băjești (1669), Făgăraș (1643), Agnita (1653), citate în fișă, susțin diferențierea prin muncă în contexte distincte. Cămașa de la Fântâna-Hoghiz (ASTRA 232 P, sf. sec. XIX–încep. sec. XX) este analogie târzie pentru logica foilor și a cusăturilor, nu dovadă a fibrei din Vale în 1660. Cheptarul 4756 P de la Poiana Sibiului (inventariat în 1941) este analogie constructivă pentru un strat închis, nu șorț istoric de fierar. Borul, șireturile, petecul, apărătoarea și fâșia-etalon sunt alegeri de atelier în lumea jocului. Ghidul subcarpatic/muntean și fereastra 1650–1700 sunt repere, nu localizare sau cronologie dedusă pentru personaj. Nu s-au importat imagini, scanări sau motive de muzeu.
+
+## Întâlnirea
+
+Aceeași întrebare: cum faci un clește potrivit mâinii tale folositor și altcuiva? Fâșia din buzunar este o măsură refolosită, **nu** scândurica desenată pentru clopot. La **0**, Luca adaptează unealta lucrată deja și reține alături de vechea cută măsura celeilalte mâini. La **1**, transferă lățimea conturului din cenușă pentru un clește încă neînceput, lăsând viitorului ucenic loc de semn. Acțiunile sunt observații mute pe pagina personală existentă, nu animații sau obiecte noi condiționate de salvare. `personal_encounters.luca` reține doar alegerea canonică, pe care jocul o urmează și la revenirea prin alt alias. Titlul, replica, vocea, cele două opțiuni, răspunsurile și questurile sunt intacte.
+
+## Dovezi și limite
+
+- [Manifest](role.json), [sursă reproductibilă Blender](faureste.py), previzualizare import. Cele patru GLB-uri au trecut `cast_house.py check luca` și `preview luca --software` cu Godot 4.5.1.
+- Portret înainte/după, montaje și martorul Manea. Comparate pe Folk în lumină neutră, frontal, trei sferturi, profil și spate; inspectate de aproape buzunarul și apărătoarea, precum și pozițiile de repaus și lucru în Vale, oglindă, Munți după salvare și Tărâm. Cadrele de atelier nu simulează toată iluminarea din regiuni.
+- Alegerea 0 / alegerea 1, din campanie la starea Vale `q=3`, cu actorul canonic. [Proba țintită](probe/luca_test.gd): 38 verificări fără erori headless, 40 cu capturi. Testează aliasul de la pod, vatra, Esc fără scriere, alegerea din tastatură și cu mouse, notele mute reafișate după recitirea salvării, oglinda din ramura veche înainte de salvare, balamaua de după, prezența în Tărâm, plata și revenirea acasă. `portraits_test` 71/71; `test_motion` în Tărâm fără eșecuri. Randarea campaniei prin Mesa raportează două texturi neeliberate la ieșire; probele și scrierea cadrelor se încheie înaintea mesajelor.
+- `test_people` din Tărâm are 46 eșecuri, același total și același număr de apeluri invalide `ShotFixture.get_tree()` și în copia de control fără pachet. Nu s-a remediat infrastructura comună. Proba exhaustivă `story_test` din Câmpie a trecut (11.776 parcursuri, 36 finaluri); cea din Munți nu a terminat în limita de 65 s. Nu am audiat banca de voci și nu am parcurs manual toate ramurile sau toate unghiurile de animație din campanie.
+
+Pentru repetare, copiază `probe/*.gd` în `tests/` **doar în proiectul privat deja asamblat**. `luca_test.gd` rulează fără fereastră sau scrie cadre în dosarul primit după `--`. `luca_render.gd` primește după `--` dosarul pentru cadre și, opțional, `fara` pentru martorul fără straturi. Păstrează datele XDG private și folosește afișajul dedicat.

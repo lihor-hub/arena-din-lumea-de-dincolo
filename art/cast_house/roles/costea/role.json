@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "costea",
+  "story": {
+    "title": "Banul cu muchia tocită",
+    "after": [
+      "Cu banul pe scândură, Costea ridică ochii către omul care vorbește. Degetul i se oprește la cusătura buzunarului gol.",
+      "Costea strânge pânza peste dintele lipsă și o îndeasă sub tiv. La următoarea vorbă, degetul caută muchia și găsește doar pânza."
+    ]
+  },
+  "visual": {
+    "folk": {"head": "gluga.glb"},
+    "vale": {"torso": "suman_vale.glb"},
+    "court": {"head": "tample.glb", "torso": "suman_targ.glb"},
+    "copper": {"head": "par.glb", "torso": "suman_lunca.glb"},
+    "glass": {"torso": "suman_munte.glb"},
+    "beyond": {"torso": "suman_priveghi.glb"}
+  }
+}

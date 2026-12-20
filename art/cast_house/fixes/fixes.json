@@ -1,0 +1,39 @@
+{
+  "marin": {
+    "story": {
+      "after": [
+        "Marin își trage manșeta înapoi cu degetul mare și ține palma deschisă. Cu cealaltă mână bate tăblița de coapsă, o singură dată.",
+        "Marin întoarce manșeta la cele două împunsături. Pe dosul pânzei au rămas dârele cuvintelor. Urmărește cu un deget săgeata de pe tăbliță."
+      ],
+      "title": "Tăblița și manșeta cu două împunsături"
+    }
+  },
+  "paznic_cioburi": {
+    "story": {
+      "after": [
+        "Ciobul stă la o palmă de clanță. O unghie atinge muchia albă. Dinspre toc se întoarce o bătaie scurtă.",
+        "O talpă atinge muchia ciobului din mers. Lemnul răspunde surd, iar praful tresare în crăpătură."
+      ],
+      "title": "Ciobul din dreptul gurii, cu muchia tocită"
+    }
+  },
+  "stanca": {
+    "story": {
+      "after": [
+        "Stanca apasă broșa la piept și încercuiește pe tăbliță prețul lemnului. La masa următoare, îl cheamă întâi pe cel așezat lângă ușă.",
+        "Stanca ține un deget pe urechea cositorită a broșei. Când se așază pârgarii, îi face loc lângă masă celui care a ținut ușa."
+      ],
+      "title": "Broșa cu urechea cositorită"
+    }
+  },
+  "zmeu_batran": {
+    "story": {
+      "after": [
+        "Bucla nestrânsă a rămas largă. Capătul ros al funiei stă la vedere.",
+        "Pe lemn rămâne funia. Lângă ea, între două crestături, e loc neted cât capul unui cui."
+      ],
+      "title": "Nodul păstrat la piept"
+    }
+  },
+  "_source": "Director story fixes for marin, paznic_cioburi, stanca and zmeu_batran, from observatii-revizuite.json; tools/build.py applies them over role.json. The director's Mircea court.head cap fix lives in roles/mircea/modelare.py, and tools/refine_assets.py replaces that slot in Stage 2."
+}

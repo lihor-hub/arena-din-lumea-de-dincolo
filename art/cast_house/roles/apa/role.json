@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "apa",
+  "story": {
+    "title": "Piatra albă dintre doi curenți",
+    "after": [
+      "Dâra de spumă se rupe lângă muchia uscată. Sub piatră se aude apa. Când te întorci, frântura albă îți arată unde să asculți.",
+      "Dinspre mal se vede o fâșie netedă între cele două dâre. Glasul îți lasă timp să tragi aer. Pe mal rămâne loc și pentru următorul om."
+    ]
+  },
+  "visual": {"trace": {"ground": "piatra_dintre_curenti.glb"}}
+}

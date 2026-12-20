@@ -1,0 +1,23 @@
+# Mihai — fiul vânătorului Petru
+
+> **Notă de arhivă (21.12.2026).** Fișierele locale citate aici la predare nu au fost păstrate odată cu sursele, așa că trimiterile spre ele au fost scoase; restul textului rămâne cel predat. Nepăstrate: `montaj.jpg`. `tools/cast_house.py preview <cheie>` face o randare nouă, nu imaginea originală. Vezi [PROVENANCE.md](../../PROVENANCE.md).
+
+Mihai e copilul lui Petru, nu paznic, vânător sau ucenic cu slujbă. `legend.gd`, `forest_tale.gd` și registrul personal îl duc de la somnul din trestii, prin escortă, până la cabană. Numai acolo, după încheierea Codrului, oferă „O opincă legată pe dos”. Gospodăria poate întreține haine de drum; nu i-am atribuit nici rang, nici sărăcie. Păstrez ținuta de vară a copilului pentru drumul din Sânziene și seara la lac: cămașa, vesta de lână, brâul, poala articulată și pantalonii. Nu adaug unealtă, uniformă sau ținută ceremonială.
+
+## Croi și siluetă
+
+- **Cap:** sculptura existentă a lui Mihai (obrazul plin, bărbia scurtă, nasul mic și urechea descoperită) rămâne întreagă. Trei șuvițe scurte, inegale, continuă pieptănătura și ridică discret partea stângă a creștetului, fără să se apropie de sprâncene, pleoape, ochi sau gură. Nu copiez cosițele Mărioarei și nu introduc formă statică peste piele, tint sau expresii.
+- **Drum:** două straturi locale, măsurate la articulația gleznei. Pielea adunată la gurgui, obiala suprapusă, cusăturile scurte de întărire și nojițele sunt geometrie originală. Leagă vizual nodul de găurile din piele. Nodul stâng are bucla răsucită și capătul scurt dat în lături; nodul drept are capetele petrecute. Verdele continuă semnul canonic. Carâmbul existent rămâne dedesubt ca suport; la exterior se citește obiala deasupra unei opinci joase. Tălpile, reperele, culoarea internă și animația nu se înlocuiesc. Noul profil nu pretinde să fie încălțare reconstruită integral.
+- **Poveste:** copilul vrea să-și lege singur opinca, cu ajutor la măsura lui. Ajutorul la capătul scurt îl face pe Petru să poarte nodul copilului; numărătoarea păstrează un semn de la prag fără ca Petru să mai lege opinca. Sunt urmări mute, nu replici sau scene noi. Revin la redeschiderea aceleiași alegeri salvate. Nici dialogul rostit, nici promisiunile despre iele ori cânt nu se schimbă.
+
+## Izvoare și limite
+
+- [Fișa istorică Mihai](../../history/mihai.md) și [ghidul](../../history/guide.md) justifică analogia subcarpatică, cu reperul de atelier 1650–1700, nu un an pentru poveste. [Sava, Analele XIX, p. 34 din PDF](https://biblioteca-digitala.ro/reviste/Analele-ugal-istorie-galati/19_Analele-ugal-Seria-19-ISTORIE_Tom-XIX_2020.pdf#page=34), citat în fișă, indică mărturia lui Bargrave din 1652 pentru categoria opincii, nu pentru tiparul exact din vale. [INP, fișele de opinci](https://clasate.cimec.ro/Lista_en.asp?tip=3257-opinci) sunt analogii pentru nojițe și gurgui, nu dovezi pentru un nod de copil din secolul al XVII-lea.
+- Obiala, asimetria nodului, cusătura și culoarea sunt decizii de artă, nu atribuiri sociale sau regionale certe. Folclorul lacului și al escortei rămâne canonic. Pachetul nu conține imagini de muzeu, scanări, geometrii preluate ori voci noi. `model.py` regenerează cele trei GLB-uri cu Blender Python 4.5; nu citește asseturi externe.
+
+## Probe
+
+- Montaj înainte/după, rigul Folk al lui Mihai: față, trei sferturi și profil, nodul și tălpile de aproape, apoi o poziție din pasul de escortă la scară de joc. Randat cu Godot 4.5.1 Compatibility / Mesa llvmpipe în lumină neutră. Straturile statice sunt singura diferență între coloane. `proba_studio.gd` reproduce cele cinci cadre în proiectul privat, cu directorul de ieșire ca argument după `--`.
+- `cast_house.py check mihai`: trei GLB-uri importate și validate în Godot 4.5.1. `proba.gd`: zero erori; montarea pe actorul văii, somnul la lac, pasul și reperele tălpilor în escortă, oferta de la cabană, Esc, alegerile 0/1, observațiile în subtitrări și revenirea fiecărui răspuns din JSON. Proba nu capturează cursorul.
+- `mihai_face`, `child_costume`, `anatomy`, `textiles`, `portraits` (71 de întâlniri) și `forest`: zero eșecuri. Testul feței acoperă tintul, gura, privirea și clipitul. `voice_test`: cele cinci eșecuri deja enumerate în contract (banca existentă nu conține intrările cerute pentru Mihai și Petru, tăietorul). Textul rostit rămâne identic, iar observațiile sunt mute prin contract.
+- Captura cu întreaga Vale la cabană și comanda de randare a pieselor separate nu au furnizat imagini în timpul alocat. Interacțiunea la cabană este verificată headless; montajul este proba vizuală neutră, nu o captură a cabanei sau a lacului. Nu revendic o tură manuală completă de joc.

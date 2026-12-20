@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "sanda",
+  "story": {
+    "title": "Degetarul de aramă lângă tivul prins în gherghef",
+    "after": [
+      "A doua seară, vecina vede iar degetarul pe pervaz. De data asta vine cu mâinile goale și își trage singură scaunul.",
+      "Când pânza bate de șipcă, vecinele lasă lucrul de cusut pe laviță. Sanda îl ia abia dimineața."
+    ]
+  },
+  "visual": {"trace": {"ground": "gherghef.glb"}}
+}

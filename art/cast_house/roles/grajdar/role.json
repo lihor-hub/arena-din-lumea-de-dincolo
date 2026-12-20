@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "grajdar",
+  "story": {
+    "title": "Ac de ham trecut prin mânecă",
+    "after": [
+      "Acul stă din nou în mânecă. Sub cataramă, pe fața dinspre cal, se simte un singur punct de ață mai gros.",
+      "Aceeași curea, fără semn la cataramă. Pe dosul urechii acului, o adâncitură cât un grăunte; degetul lui o caută fără să se uite."
+    ]
+  },
+  "visual": {
+    "vale": {
+      "head": "chip-si-caciula.glb",
+      "torso": "pieptar-de-lucru.glb",
+      "elbow_l": "manseta-cu-ac.glb",
+      "elbow_r": "manseta-simpla.glb"
+    },
+    "trace": {"ground": "cureaua-de-la-conac.glb"}
+  }
+}

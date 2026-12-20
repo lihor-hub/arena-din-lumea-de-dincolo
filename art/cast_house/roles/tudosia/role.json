@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "tudosia",
+  "story": {
+    "title": "Fusul lustruit și petecul care prinde firul",
+    "after": [
+      "Trece capătul înnodat peste petec. De data asta nu mai trage de el: își deschide palma sub sculul întreg.",
+      "Firul rămâne prins de piciorul mesei. Șterge cu mâneca un cot de tăblie, până unde poate ajunge altă mână."
+    ]
+  },
+  "visual": {
+    "court": {
+      "head": "basma.glb",
+      "elbow_l": "petec.glb",
+      "hips": "sort.glb"
+    }
+  }
+}

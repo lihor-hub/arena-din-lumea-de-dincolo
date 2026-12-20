@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "toader",
+  "story": {
+    "title": "Crestătura tocită de sub mânerul toiagului",
+    "after": [
+      "Un trecător se oprește să tragă cu urechea la prag. Toader îl poftește mai departe, cu degetul în crestătură; nu bate cu toiagul.",
+      "Omul de pe laviță arată cu degetul, pe lemnul mesei, cum i s-a strâmbat hotarul. Toiagul rămâne sub masă, cu crestătura în sus."
+    ]
+  },
+  "visual": {
+    "folk": {
+      "head": "caciula-si-tample.glb",
+      "torso": "fete-de-suman.glb",
+      "wrist_r": "toiag-crestatura.glb"
+    }
+  }
+}

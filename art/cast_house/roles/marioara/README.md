@@ -1,0 +1,22 @@
+# Mărioara · firul de la brâu
+
+> **Notă de arhivă (21.12.2026).** Fișierele locale citate aici la predare nu au fost păstrate odată cu sursele, așa că trimiterile spre ele au fost scoase; restul textului rămâne cel predat. Nepăstrate: `portrete.png`, `fir-la-brau.png`, `siluete.png`, `siluete-tonuri.png`. `tools/cast_house.py preview <cheie>` face o randare nouă, nu imaginea originală. Vezi [PROVENANCE.md](../../PROVENANCE.md).
+
+Mărioara este copila Sandei. Ajută la pânza dusă breslei și învață cusutul. Munca se vede în tivul semnat și în firul pe care îl ține la îndemână. Sursele nu precizează averea familiei sau vârsta în ani. Am păstrat statura de copil, croiul cămășii cu mâneci adunate, brâul, poalele articulate, șorțurile, opincile și culorile fiecărei lumi. Pentru vara Sânzienelor, o cămașă aerisită și un șiret îngust, cu lizieră și nod plat. Surse de joc în [fișa de rol](../../history/marioara.md), `godot/regions/court/story/canon.gd` și `godot/atelier/portraits/valley.gd`.
+
+## Formă și port
+
+- Șiretul țesut ține fruntea liberă. Nodul cade într-o parte și două șuvițe scurte schimbă conturul tâmplei. Se păstrează forma frunții, obrazul rotund, nasul scurt și mandibula moale ale sculptului de copil din atelier, împreună cu cele două cozi împletite. Piesele urmăresc articulația capului, iar pleoapele, gura, axul privirii și suprafețele canonice rămân ale rigului. Paleta șuvițelor este potrivită separat părului din Vale și din Tărâm.
+- O tăbliță de lemn cu două crestături ține rezerva mică de lână roșie. Un capăt stă trecut sub spire, iar trei punți scurte din in întăresc locul unde tăblița intră sub brâu. Muchiile au urme de uzură, lemnul este netezit de mâini. Tăblița stă departe de poalele mobile și lasă mâna cu suveica la dispoziția animației existente.
+- Cămășile din fișa atelierului oferă analogii târzii pentru foi, îmbinări și strângerea pânzei. Inventarul patrimoniului viu descrie economisirea lățimii pânzei la croi și întrebuințarea inului. Forma exactă a șiretului, tăblița crestată, cele trei punți și ținuta copilului sunt alegeri originale pentru satul fantastic, la reperul general 1650–1700. [Inventarul de patrimoniu imaterial](https://www.patrimoniuimaterial.md/en/node/310) · [Fișa iei T123, Vâlcea](https://clasate.cimec.ro/Detaliu.asp?k=FD1BE68E2BED4D32A209677DF73B8439)
+
+## Întâlnirea
+
+Primul M a costat-o trei încercări, iar Mărioara se teme că Sanda vede greșeala. Îl poate păstra la vedere, cu nodul pe dos și firul trecut sub spire, sau poate păstra prima urmă și scoate fir pentru a începe o literă nouă. Observațiile mute adaugă câte un gest, după replicile existente. Se afișează și la revenirea în portret, din alegerea salvată pe `marioara`. M-ul rămâne în geometria tivului, unde îl așază canonul. Gesturile descrise sunt text, iar tăblița de la brâu este un strat static. Replicile și replicile înregistrate sunt cele canonice. Țesutul din Tărâm, reuniunea cu Sanda și voința Mărioarei rămân în scenele lor.
+
+## Probe
+
+- `role.json` montează trei GLB 2.0 prin rutele atelierului. `modele.py` le regenerează cu Python și modulul Blender `bpy`. Geometria adăugată și materialele sunt originale. Fișierele GLB nu au dependențe externe.
+- `proba.gd` a trecut cu zero erori în proiectul privat recompus. Verifică cele două socluri în Vale și Tărâm, morfurile, clipirea comandată, rotirea capului, suveica, absența înaintea mesei și după reuniune, locul la război pe ruta nouă și la casă pe ruta veche, Esc, tasta 1, semnalul butonului 2, Enter și salvarea/reîncărcarea ambelor ramuri sub același ID. Verifică și o valoare veche invalidă și izolarea de Mihai.
+- Godot 4.5.1 a trecut `portraits_test` (71), `child_costume_test`, `mihai_face_test`, `anatomy_test` și `textiles_test` în instantaneul cu pachet. `voice_test` a semnalat cinci eșecuri descrise deja de contract, patru la Mihai și unul la Petru tăietorul. Nu am ascultat sunetul.
+- Portretele, tăblița și suveica, ținutele și ținutele în tonuri de gri sunt randări montate din Godot, prin Mesa. Folosesc lumină neutră pentru Vale și rece pentru Tărâm. Actorii Mihai și Sânziana sunt martori de comparație. `randare.gd` reface cadrele în proiectul privat, cu dosarul de ieșire primit după separatorul `--`. `preview.png` arată piesele separat, iar verificatorul atelierului a confirmat importul a trei modele. Iluminarea scenelor de joc, hora și contactele în toate animațiile rămân de revizuit la integrarea regizorală.

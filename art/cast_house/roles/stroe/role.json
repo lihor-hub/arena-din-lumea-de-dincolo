@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "stroe",
+  "story": {
+    "title": "Ceara crăpată de la zăvor",
+    "after": [
+      "La schimb, cel nou caută porunca pe dosul ușii. Stroe îi ține felinarul până găsește singur primul rând.",
+      "Când începe ploaia, străjerul spune celui de schimb ce are de făcut întâi. Stroe își trece degetul peste ceara crăpată și-l lasă să termine."
+    ]
+  },
+  "visual": {
+    "court": {
+      "head": "caciula-si-favoriti.glb",
+      "torso": "haina-si-porunca.glb",
+      "upper_l": "maneca-stanga.glb",
+      "upper_r": "maneca-dreapta.glb",
+      "elbow_l": "mansete.glb",
+      "elbow_r": "mansete.glb"
+    }
+  }
+}

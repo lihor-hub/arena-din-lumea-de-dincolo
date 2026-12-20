@@ -1,0 +1,14 @@
+Validat în Godot: 8 modele, 1 identități.
+Intrări în banca de voci pentru întâlnirea personală: 0/3
+Costea · 133 verificări · 0 erori
+portraits_test: 71 encounters, 0 failures
+
+Modele finale · triunghiuri indexate · SHA-256
+gluga.glb   9216  40ca8079f492fd5154bac9db98fb67916858220c8ea2367233b7f8e5ddc28176
+par.glb   7760  8709ee9e8f7c4a44039d74d744bbcb6800f821ed2031c03f6ba5f1f9382dd17b
+suman_lunca.glb   6636  ea29e8dc4e1f3c0719ff522ad4c227fb68827354b01681af6de766830bcf94db
+suman_munte.glb   6668  46e0e9abdc49aac2991226f71f230a7182c2be321f61115ed7a0d6ab88459f5b
+suman_priveghi.glb   6636  6d513725dd36b844593a9e1795c787d8f8e6ac3adcf7ec7007a167cd8b2c57a6
+suman_targ.glb   6636  fb5a990f6c916faffa36dccdc50de2ad96a91c5f4a3076ff89d837178e4d60b0
+suman_vale.glb   6616  e270f60b091d2cde1b80e7178c3b6f16eacc7472502a94f9b5c1c54f5b3ab50b
+tample.glb   1776  13dddebf828b46bf9c36e5c876fd3f8602ea71d8b1e614e1527634f04ee5fa96

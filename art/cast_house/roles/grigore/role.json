@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "grigore",
+  "story": {
+    "title": "Portfila cu șnur cârpit",
+    "after": [
+      "Înainte să strângă fila sub șnurul cârpit, o întoarce spre scaunul din față. Amândouă rândurile se văd de acolo.",
+      "Prinde fila sub șnurul cârpit, cu marginea în afară. Data viitoare va găsi îndreptarea fără să mai caute rândul greșit."
+    ]
+  },
+  "visual": {
+    "interior": {
+      "head": "pieptanatura.glb",
+      "torso": "vesta-portfila.glb"
+    }
+  }
+}

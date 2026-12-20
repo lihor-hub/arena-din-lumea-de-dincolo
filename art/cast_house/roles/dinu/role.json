@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "dinu",
+  "story": {
+    "title": "Mânerul vechi cu patru crestături",
+    "after": [
+      "Pe treapta spartă rămâne o dungă de var. Dinu o prinde în lumină la schimb și își trece unghia peste a patra crestătură a mânerului vechi, prins la brâu.",
+      "Dinu pipăie mânerul vechi, prins la brâu. Când îi vine rândul să dea el cheia, așază felinarul la mijloc și așteaptă să i se deschidă palma."
+    ]
+  },
+  "visual": {
+    "folk": {
+      "head": "caciula.glb"
+    },
+    "vale": {
+      "torso": "haina-vale.glb"
+    },
+    "court": {
+      "torso": "haina-targ.glb"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "safta",
+  "story": {
+    "title": "Sita cu buza cusută cu sârmă",
+    "after": [
+      "Fâșia tivită din buzunarul șorțului stă peste sârmă. Safta își mută degetele și lasă loc la semn pentru încă o mână.",
+      "Pe scândură, lângă sita nouă, rămâne colacul de sârmă din șorț. Sita veche stă cu crăpătura întoarsă spre lumină."
+    ]
+  },
+  "visual": {
+    "folk": {
+      "head": "marama.glb",
+      "torso": "baveta.glb",
+      "hips": "sort.glb"
+    }
+  }
+}

@@ -1,4 +1,6 @@
 extends Node3D
+
+const CastHouse = preload("res://atelier/cast_house/layers.gd")
 ## A court encounter owns its rigs and returns a result to the campaign after confirmation.
 
 signal finished(outcome: String, coins: int)
@@ -198,6 +200,7 @@ func _actor(role: String, at: Vector3) -> Combatant:
 			'cost':20,'cooldown':3.0,'damage':kind.damage.y,'guard':30.0,
 			'color':'ffc87c','lunge':4.3,'retreat':.60})
 		Stage.dress_watch(rig, role)
+		if role == "bell": CastHouse.fighter(rig, "iovan", "court_bout")
 		unit.tell = Stage.signpost(unit, Vector3.UP*2.15, kind.name, 'fff3d4', 22, true)
 		unit.ring = Stage.ring(unit, Vector3.UP*.045, .50, 'e2ae74')
 	return unit

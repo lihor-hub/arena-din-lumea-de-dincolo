@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "clopotar_vale",
+  "story": {
+    "title": "Petec de pâslă, cu un colț întors",
+    "after": [
+      "Își netezește petecul și se așază la capătul laviței. Își lasă palma pe lemn, gata să prindă bătaia când va trage altcineva.",
+      "La marginea horei își ridică tivul căciulii cu degetul prins sub petec. Ține călcâiul nemișcat până se opresc și ceilalți."
+    ]
+  },
+  "visual": {"vale": {"head": "cap.glb", "torso": "vesta.glb"}}
+}

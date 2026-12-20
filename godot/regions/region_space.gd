@@ -1,6 +1,9 @@
 extends Node3D
+
+const CastHouse = preload("res://atelier/cast_house/layers.gd")
 ## A loaded floor. Static scenery, footing and camera occlusion use the same local metre coordinates.
 
+const Personal = preload('res://atelier/portraits/encounters.gd')
 const Catalog = preload('res://regions/catalog.gd')
 const CopperCanon = preload('res://regions/copper/story/canon.gd')
 const GlassCanon = preload('res://regions/glass/story/canon.gd')
@@ -108,6 +111,7 @@ func restore(data: Dictionary, frame_budget_usec := 0) -> void:
 			person.build(row[0])
 			Tailor.fit(person)
 		person.position=point(row[1])+row[2]
+		CastHouse.folk(person, Personal.speaker_id(speaker), region)
 		people[speaker]=person
 		solids.append(AABB(person.position-Vector3(.26,0,.26),Vector3(.52,1.68,.52)))
 		slice_start = await _next_slice(slice_start,frame_budget_usec)

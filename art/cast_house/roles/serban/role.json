@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "serban",
+  "story": {
+    "title": "Falca îndoită și dunga arsă de pe mânecar",
+    "after": [
+      "Cleștele strâmb stă cu falca în sus, în fața celui bun. Șerban își pune antebrațul lângă el: dunga arsă de pe mânecar cade în dreptul fălcii care a sărit.",
+      "Cleștele strâmb atârnă în cuiul uneltelor de probă, sub cel drept. Șerban udă cârpa de la brâu și o lasă pe mânere, pentru prima mână care îl ia."
+    ]
+  },
+  "visual": {
+    "copper": {"head": "scufie.glb", "torso": "carpa.glb", "elbow_r": "manecar.glb"}
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "zmeu_tanar",
+  "story": {
+    "title": "Solzul crăpat, la semnul de bătaie",
+    "after": [
+      "Lemnul păstrează două adâncituri cât unghia. La capătul lor, solzul stă cu vârful întors spre mâna celui care vine dinspre fierărie.",
+      "După răspunsul de peste apă se mai aude numai râul. În lemn, solzul nu mai tremură."
+    ]
+  },
+  "visual": {
+    "duel": {"head": "falca.glb", "chest": "pieptar.glb"},
+    "trace": {"ground": "solz_la_pod.glb"}
+  }
+}

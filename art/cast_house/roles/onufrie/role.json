@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "onufrie",
+  "story": {
+    "title": "Săculețul cu pietre de prag",
+    "after": [
+      "Săculețul zornăie când îl scutură. Alege încă o piatră albă pentru golul de la cot. La capătul șirului, brațul lui închide ușa până dispare dunga de lumină.",
+      "Își strânge săculețul încă greu. De la piatra mare, un șir de urme o ia spre prag. Altul ține poteca, pe lângă chilie."
+    ]
+  },
+  "visual": {
+    "vale": {
+      "head": "gluga-si-barba.glb",
+      "torso": "saculet-cu-pietre.glb"
+    }
+  }
+}

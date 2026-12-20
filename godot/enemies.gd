@@ -1,5 +1,7 @@
 extends RefCounted
 
+const CastHouse = preload("res://atelier/cast_house/layers.gd")
+
 const Fighter = preload('res://fighter.gd')
 const Looks = preload('res://enemies/looks.gd')
 const Mood = preload('res://enemies/mood.gd')
@@ -26,6 +28,9 @@ static func dress(foe: Node3D, boss: int, arena: Node3D, with_weapon := true) ->
 			var arm := rig.arms[3*i+j]
 			var outfit := _layer(arm, arm.get_child(0), dressed)
 			if dressed: Looks.limb(outfit, boss, j+3)
+
+	if boss >= 0 and boss < CastHouse.BOSS_KEYS.size():
+		CastHouse.fighter(rig, CastHouse.BOSS_KEYS[boss], "duel")
 
 # Only replace render children. The original joints and markers still drive every sweep.
 static func _layer(joint: Node3D, original: Node3D, dressed: bool) -> Node3D:

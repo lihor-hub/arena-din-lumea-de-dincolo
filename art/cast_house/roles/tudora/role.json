@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "tudora",
+  "story": {
+    "title": "Inelul de stuf prins la piept",
+    "after": [
+      "La mal, Tudora arată pe inelul de la piept pe unde se întoarce paiul. Copiii încearcă nodul pe uscat înainte să lege alt semn.",
+      "Când apa mută unul dintre fire, Tudora îl întinde la loc cu părinții. Le arată pe inelul de la piept cum se strânge legătura udă."
+    ]
+  },
+  "visual": {
+    "copper": {
+      "head": "tample.glb",
+      "torso": "inel.glb",
+      "hips": "infasuratoare.glb"
+    }
+  }
+}

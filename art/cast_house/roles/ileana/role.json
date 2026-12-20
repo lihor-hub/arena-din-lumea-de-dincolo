@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "ileana",
+  "story": {
+    "title": "Cunună albă cu un loc gol",
+    "after": [
+      "Ileana întoarce golul dintre flori spre potecă. La pasul următor, perechea din dreptul ei se dă în lături.",
+      "Ileana lasă golul cununii spre tine. Bate măsura cu călcâiul, ca să poți prinde pasul de pe margine."
+    ]
+  },
+  "visual": {
+    "vale": {"head": "cununa.glb", "torso": "esarfa.glb", "hips": "foi.glb"}
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "ilie",
+  "story": {
+    "title": "Vârful ros al calapodului",
+    "after": [
+      "Pe vârful ros rămâne o dungă de cretă. Ilie pune creta la îndemână pentru măsura următoare.",
+      "Ilie îndreaptă colțul șablonului și-l strecoară sub șnur, cu data în sus. Lasă loc sub șnur pentru încă o foaie."
+    ]
+  },
+  "visual": {
+    "court": {
+      "head": "palarie-si-tample.glb",
+      "torso": "sort-si-calapod.glb"
+    }
+  }
+}

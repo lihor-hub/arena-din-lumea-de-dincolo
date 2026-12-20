@@ -1,0 +1,17 @@
+Godot 4.5.1.stable.official.f62fdbde1 · Blender 4.5.3 LTS · copii private sub .scratch-sandu, XDG/TMPDIR private
+cast_house.py routes sandu: copper, folk (Folk sockets)
+cast_house.py check sandu: 4 modele GLB importate și verificate (Validat în Godot: 4 modele, 1 identități)
+cast_house.py preview sandu (GPU, lacăt flock): preview.png
+assemble build-sandu (1 pachet), build-mostre --samples (4 pachete), build-voce = build-sandu + băncile ro*.bank din src/assembled
+proba_narativa (build-sandu, build-voce, build-mostre): 2 alegeri · 4 stări · 0 erori; voci 3/3 în build-voce, 0/3 în instantaneul fără bănci
+proba_narativa: clipit 1.00 · privire 1.00 · deschidere 0.032 · lucru 1.00; piese fixe pe articulații; cârligul nemișcat în priză
+cast_house_test (integration_test.gd, mostre + sandu): 0 erori
+portraits_test: 71 encounters, 0 failures
+copper people: 61731 checks · 0 pose and continuity failures · max second-hand miss 3.4 mm
+copper encounters test_campaign: checks=81 failures=0 · test_bout: checks=149 failures=0
+copper story_test: trecut · walk_test: events=37 failures=0
+copper interactions test_campaign: 89 checks, 0 failures · test_models: 16320 checks, 0 failures
+campaign_test: 0 failures · voice_test (build-voce): Voice failures: 0
+Notă: mesajul de motor la ieșire „resources still in use at exit” apare intermitent (test_campaign al întâlnirilor sau al interacțiunilor) și apare și într-o asamblare numai cu mostre, fără sandu; codurile de ieșire sunt 0.
+Randări revizuite: montaj.png (înainte/după, 4 unghiuri), detalii.png, scena.png (convoi, strajă), portret.png (portret jucabil), preview.png.
+Limită: modelul nu are două stări (convoi/strajă); un singur montaj pe forma copper.

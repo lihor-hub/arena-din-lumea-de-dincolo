@@ -1,5 +1,7 @@
 extends Node3D
 
+const CastHouse = preload("res://atelier/cast_house/layers.gd")
+
 const Horezu = preload('res://horezu/layout.gd')
 const Journey = preload('res://journey.gd')
 const RegionSpace = preload('res://regions/region_space.gd')
@@ -14,6 +16,7 @@ const Homecoming = preload('res://regions/beyond/story/homecoming.gd')
 const Landscape = preload('res://landscape.gd')
 const F = preload('res://form.gd')
 const Fighter = preload('res://fighter.gd')
+const Personal = preload('res://atelier/portraits/encounters.gd')
 const Bestiary = preload('res://enemies.gd')
 const BossCombat = preload('res://duel.gd').PHYSICAL_BOSSES
 const AREA := Rect2i(-170,-124,461,153)
@@ -115,6 +118,7 @@ func build(journey: Journey) -> void:
 	ground.add_child(homecoming_art)
 	ground.woods.add_child(legend)
 	legend.build(ground)
+	CastHouse.folk(legend.mihai, "mihai", "vale")
 	ground.woods.add_child(oath_art)
 	oath_art.build(ground)
 	ground.add_child(wildlife)
@@ -145,7 +149,9 @@ func _add_person(id: String, p: Vector3, key: String = '') -> void:
 	actor.build(id)
 	Tailor.fit(actor)
 	actor.position=ground.surface(p)
-	villagers[id if key.is_empty() else key]=actor
+	var slot := id if key.is_empty() else key
+	villagers[slot]=actor
+	CastHouse.folk(actor, Personal.outdoor_id(slot, ""), "vale")
 
 func load_floor(journey: Journey, landing: String, frame_budget_usec := 0) -> void:
 	unload_floor()
@@ -155,6 +161,7 @@ func load_floor(journey: Journey, landing: String, frame_budget_usec := 0) -> vo
 		region=RegionSpace.new()
 		add_child(region)
 		await region.build(journey.data,frame_budget_usec)
+		Personal.stage_traces(self, journey.data, region)
 		ground.hide()
 		ground.process_mode=Node.PROCESS_MODE_DISABLED
 		for person in villagers.values():
@@ -194,6 +201,7 @@ func _set_goal(site: String, visible_goal: bool) -> void:
 
 func set_task(journey: Journey, bell_task: Dictionary = {}) -> void:
 	if region:
+		Personal.stage_traces(self, journey.data, region)
 		_set_goal(bell_task.get('at',''),not bell_task.is_empty())
 		return
 	var q: int = journey.data.q
@@ -217,6 +225,7 @@ func set_task(journey: Journey, bell_task: Dictionary = {}) -> void:
 	villagers.mill.visible=not villagers.ionut.visible
 	villagers.costea.visible=speaker=='Vătaful Costea'
 	if villagers.costea.visible: villagers.costea.position=Journey.SITES[main_site]+Vector3(0,0,-.7)
+	CastHouse.folk(villagers.villager, Personal.outdoor_id("villager", speaker), "vale")
 	var groom:=speaker=='Grăjdarul conacului'
 	villagers.manor.visible=not groom and not (villagers.costea.visible and main_site=='manor')
 	villagers.villager.position=Journey.SITES.manor+Vector3(0,0,-.7) if groom else Vector3(-2.2,0,6.6)
@@ -246,6 +255,7 @@ func set_task(journey: Journey, bell_task: Dictionary = {}) -> void:
 		villagers.costea.show()
 		villagers.costea.position=ground.surface(Journey.SITES.forge+Vector3(-1.85,0,.70) if forge_meeting else Journey.SITES.square+Vector3(-1.9,0,.9))
 	_restore_homecoming(journey.data)
+	Personal.stage_traces(self, journey.data, ground)
 	living.restore(summer.phase,bells)
 	ground.celebrate(q>=19 and not bells.active)
 	var boss:int=journey.task().get('boss',-1)
@@ -352,6 +362,7 @@ func _host(speaker:String,id:String,p:Vector3) -> void:
 	person.build(id)
 	Tailor.fit(person)
 	person.position=p
+	CastHouse.folk(person, Personal.speaker_id(speaker), "interior")
 	residents[speaker]=person
 	room.solids.append(AABB(p-Vector3(.32,0,.32),Vector3(.64,1.9,.64)))
 

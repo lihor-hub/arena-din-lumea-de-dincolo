@@ -1,0 +1,33 @@
+# Probe Maica de Aramă — Godot 4.5.1, XDG private, 2026-12-20
+Exportat naframa.glb: 1742 triunghiuri
+Exportat piept.glb: 754 triunghiuri
+Exportat poala.glb: 1664 triunghiuri
+distanța mărgicii de corp în luptă: 0.016
+Exportat tipar.glb: 1048 triunghiuri
+Exportat camasa.glb: 778 triunghiuri
+
+copper_bout ankle_l, ankle_r, chest, elbow_l, elbow_r, head, upper_l, upper_r
+copper ankle_l, ankle_r, elbow_l, elbow_r, head, hips, torso, upper_l, upper_r, wrist_l, wrist_r
+folk ankle_l, ankle_r, elbow_l, elbow_r, head, hips, torso, upper_l, upper_r, wrist_l, wrist_r
+Validat în Godot: 5 modele, 1 identități.
+proba: Maica: 0 erori.
+proba-voce: Maica: 0 erori.
+proba-mostre: Maica: 0 erori.
+proba-cadre: Maica: 0 erori.
+integrare: cast_house_test: 0 erori.
+portraits: portraits_test: 71 encounters, 0 failures
+copper-bout: Copper encounter checks=149 failures=0
+copper-campaign: checks=81 failures=0; o dată mesajul de ieșire „4 resources still in use”, nereprodus la rularea repetată (copper-campaign-2) și absent pe bază (baza-campaign-1/2).
+copper-campaign-2: Copper campaign checks=81 failures=0 sealed=false arms=false events=[["copper.convoy_guard", 1], ["copper.guardian", 1], ["copper.levee_guard", 1]]
+copper-people: Copper people · 61731 checks · 0 pose and continuity failures · 9 profiles · max second-hand miss 3.4 mm · lowest rigid prop 31.6 cm above floor
+copper-story: Endings: ["bell/torn/beaten", "melted/torn/beaten", "tongue/torn/beaten", "bell/given/beaten", "melted/given/beaten", "tongue/given/beaten", "bell/bound/beaten"
+copper-walk-0: Copper walk: events=37 exchange_pages=36 words=3082 walked_sim_s=199.2 board_keys=69 bouts_opened=2 combat_sim_s=36.97 failures=0
+copper-walk-1: Copper walk: events=38 exchange_pages=51 words=3544 walked_sim_s=287.2 board_keys=77 bouts_opened=0 combat_sim_s=0.00 failures=0
+copper-walk-2: Copper walk: events=40 exchange_pages=45 words=3496 walked_sim_s=242.8 board_keys=84 bouts_opened=3 combat_sim_s=30.67 failures=0
+copper-walk-3: Copper walk: events=35 exchange_pages=46 words=3126 walked_sim_s=223.4 board_keys=82 bouts_opened=0 combat_sim_s=0.00 failures=0
+voice: Voice failures: 0
+campaign: Campaign failures: 0
+baza-campaign-1: Copper campaign checks=81 failures=0 sealed=false arms=false events=[["copper.convoy_guard", 1], ["copper.guardian", 1], ["copper.levee_guard", 1]]
+baza-campaign-2: Copper campaign checks=81 failures=0 sealed=false arms=false events=[["copper.convoy_guard", 1], ["copper.guardian", 1], ["copper.levee_guard", 1]]
+voce: banca instantaneului 0/3 replici Maica; banca curentă (src/assembled) 3/3, încărcate.
+Maica: cel mai jos punct al năframei 1.522, umărul 1.561.

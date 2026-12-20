@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "iovan",
+  "story": {
+    "title": "Semiluna arsă pe manșeta de piele",
+    "after": [
+      "Iovan își întoarce încheietura liberă. Pe manșeta de piele, semiluna arsă stă chiar deasupra degetului mare, acolo unde mâna apucă mânerul.",
+      "Iovan întinde mâna liberă și o oprește la o palmă de lucru. Manșeta cu semiluna mai stă o clipă în aer, cât ar aștepta un semn de la ucenic."
+    ]
+  },
+  "visual": {
+    "court": {
+      "head": "gluga.glb",
+      "torso": "guler.glb",
+      "upper_l": "umar.glb",
+      "upper_r": "umar.glb",
+      "elbow_l": "manseta.glb"
+    },
+    "beyond": {
+      "head": "legatoare.glb",
+      "torso": "sort.glb",
+      "elbow_l": "manseta-taram.glb"
+    },
+    "court_bout": {
+      "head": "coif.glb",
+      "chest": "umeri.glb",
+      "elbow_l": "manseta-lupta.glb"
+    }
+  }
+}

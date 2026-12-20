@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "stanca",
+  "story": {
+    "title": "Broșa cu urechea cositorită",
+    "after": [
+      "Stanca își prinde la loc broșa și încercuiește pe tăbliță prețul lemnului. La masa următoare, îl cheamă întâi pe cel așezat lângă ușă.",
+      "Stanca lasă broșa pe muchia mesei, la o palmă de omul care ține ușa. Când se așază pârgarii, cel mai apropiat i-o întinde."
+    ]
+  },
+  "visual": {
+    "court": {
+      "head": "marama.glb",
+      "torso": "haina.glb",
+      "hips": "poale.glb"
+    }
+  }
+}

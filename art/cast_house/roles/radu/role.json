@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "radu",
+  "story": {
+    "title": "Pecetea de conac pe șnur auriu",
+    "after": [
+      "Pecetea îi rămâne la piept. Pe masă sunt două străchini și hârtia întoarsă: duminică, scris de mâna oaspetelui.",
+      "Pecetea îi rămâne la piept. Sub foaia de la poartă, cineva a scris „Mai încape unul?”. Radu trage încă un scaun."
+    ]
+  },
+  "visual": {
+    "folk": {"head": "chip.glb"},
+    "vale": {"torso": "postav.glb"},
+    "interior": {"torso": "audienta.glb"}
+  }
+}

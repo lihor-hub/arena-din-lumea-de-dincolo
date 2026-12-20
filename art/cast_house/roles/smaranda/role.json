@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "smaranda",
+  "story": {
+    "title": "Pielița udă cu care n-a netezit toarta",
+    "after": [
+      "Olărița își șterge palmele de șorț până nu mai rămâne lut pe ele. Nu mai trece cu degetul peste toartă; urma mică rămâne cum a lăsat-o.",
+      "Olărița rupe în două pielița de netezit de la brâu. O bucată o ține în palmă, pe cealaltă o lasă udă pe marginea șorțului, pentru cine vine."
+    ]
+  },
+  "visual": {
+    "beyond": {
+      "head": "basma.glb",
+      "hips": "sort.glb",
+      "elbow_l": "manecar_stang.glb",
+      "elbow_r": "manecar_drept.glb"
+    }
+  }
+}

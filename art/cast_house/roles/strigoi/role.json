@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "strigoi",
+  "story": {
+    "title": "Urma unei palme în brumă",
+    "after": [
+      "În brumă rămâne pâinea desenată lângă palmă. Linia are o deschizătură cât o bucată de coajă ruptă.",
+      "Când îți desfaci mâinile, bruma dintre ele e încă întreagă. În umbra palmelor tale s-au limpezit, pe rând, vârfurile celor cinci degete."
+    ]
+  },
+  "visual": {
+    "duel": {"head": "chip.glb", "chest": "guler.glb"},
+    "trace": {"ground": "palma.glb"}
+  }
+}

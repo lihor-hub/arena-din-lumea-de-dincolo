@@ -1,0 +1,44 @@
+Godot 4.5.1 · proba locală Oprea
+Import și previzualizare: 3 modele GLB.
+
+OK Nume, alegeri și replici canonice
+OK Clip personal și anvelopă din banca activă
+OK Clip personal și anvelopă din banca activă
+OK Clip personal și anvelopă din banca activă
+OK Trei perechi canonice speaker + text pentru voci
+OK Cheie și nume canonice
+OK Montaj automat pe trei articulații
+OK Montaj local pe Oprea
+OK Priză și repere tălpi
+OK Salvare fără întâlniri
+OK Ofertă reală prin apropiere și linie vizuală
+OK Captură curtea
+OK H deschide portretul
+OK Captură alegeri
+OK Esc și restaurarea camerei
+OK Esc lasă salvarea neatinsă
+OK Scena deschisă 0
+OK Răspunsul rostit 0
+OK Consecința mută încape în portret 0
+OK Captură urmare-0
+OK Alegere restaurată de pe disc 0
+OK Câmpuri de quest, inventar și progres 0
+OK Campania încarcă alegerea 0
+OK Rezultat memorat 0
+OK Consecință memorată 0
+OK Scena deschisă 1
+OK Răspunsul rostit 1
+OK Consecința mută încape în portret 1
+OK Captură urmare-1
+OK Alegere restaurată de pe disc 1
+OK Câmpuri de quest, inventar și progres 1
+OK Campania încarcă alegerea 1
+OK Rezultat memorat 1
+OK Consecință memorată 1
+OK Captură gest
+Mișcare [true, true, true, true]
+OK Cot, clipit, privire și buze animate
+OK Oferta de vopsea și înregistrarea ei
+OK Vopseaua se aplică, alegerea personală rămâne
+Oprea, 0 erori.
+portraits_test: 71 encounters, 0 failures

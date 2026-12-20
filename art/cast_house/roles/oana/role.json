@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "oana",
+  "story": {
+    "title": "Cana și buzunarul de pe pieptar",
+    "after": [
+      "Oana își șterge palma de pieptar și ține cana cu toarta spre ușă, la îndemâna cui intră. Buzunarul de pânză rămâne gol.",
+      "Oana scoate din buzunarul pieptarului o cană mai mică. O șterge cu colțul ștergarului și o așază lângă cea veche."
+    ]
+  },
+  "visual": {
+    "copper": {
+      "head": "naframa.glb",
+      "torso": "pieptar.glb"
+    }
+  }
+}

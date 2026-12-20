@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "dochia",
+  "story": {
+    "title": "Ghemul arămiu din buzunarul șorțului",
+    "after": [
+      "Ghemul e iar în buzunar. La prag a rămas mostra brună, cu un nod la capăt: semnul vecinei care a comandat primul tiv.",
+      "Dochia întoarce manșeta cu unghia. Pe dos, lângă cusătura veche, dunga prinde lumină o clipă; apoi își netezește mâneca la loc."
+    ]
+  },
+  "visual": {
+    "vale": {
+      "head": "naframa.glb",
+      "torso": "buzunar.glb",
+      "hips": "sort.glb",
+      "elbow_l": "manseta-proba.glb",
+      "elbow_r": "manseta.glb"
+    }
+  }
+}

@@ -82,6 +82,8 @@ func _actor(role: String, at: Vector3) -> Combatant:
 		'cost':17,'cooldown':2.8,'damage':unit.profile.damage.y,'guard':30.,
 		'color':'ffc690','lunge':4.7,'retreat':.22})
 	BeyondStage.dress(rig,role)
+	if role == "old": CastHouse.fighter(rig, "zmeu_batran", "beyond_bout")
+	if key == "sluice" and role == "warden": CastHouse.fighter(rig, "lazar", "beyond_bout")
 	unit.tell = Trim.signpost(unit,Vector3.UP*2.08,unit.profile.name,'fff3d4',22,true)
 	unit.ring = Trim.ring(unit,Vector3.UP*.036,.49,'ffb569')
 	return unit

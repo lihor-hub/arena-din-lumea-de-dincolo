@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "sanziana",
+  "story": {
+    "title": "Para, pietrele și buzunarul peticit",
+    "after": [
+      "Cu degetul, Sânziana desenează un cerc peste petecul buzunarului. Se oprește în mijloc, unde ar încăpea para, și își mută cotul ca să facă loc lângă ea.",
+      "Sânziana trece degetul peste cele trei împunsături ale petecului, una după alta. La ultima ridică mâna și o întinde cu palma în sus, către musafir."
+    ]
+  },
+  "visual": {
+    "folk": {"torso": "vesta.glb"},
+    "vale": {"head": "carare-vale.glb"},
+    "beyond": {"head": "carare-taram.glb"}
+  }
+}
