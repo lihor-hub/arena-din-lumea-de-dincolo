@@ -115,6 +115,7 @@ var woodsong:=preload('res://woodsong.gd').new()
 var return_to_title := false
 var echoes: Echoes
 const PREFS:='user://controls.cfg'
+const Durable = preload('res://durable.gd')
 const SLOTS:=[Journey.SLOT,'user://juramant-2.json','user://juramant-3.json']
 var settings:=ConfigFile.new()
 var sensitivity:=1.0
@@ -134,7 +135,7 @@ var web_canvas: JavaScriptObject
 func _ready() -> void:
 	if OS.has_feature('web'):
 		web_canvas=JavaScriptBridge.get_interface('document').getElementById('canvas')
-	if settings.load(PREFS)==OK:
+	if Durable.load_config(settings,PREFS)==OK:
 		sensitivity=clampf(float(settings.get_value('camera','speed',1.0)),.25,2.5)
 		invert=settings.get_value('camera','invert',false)==true
 		free_cursor=settings.get_value('camera','free',false)==true
@@ -216,7 +217,7 @@ func _title() -> void:
 		ui.button('Creează-ți eroul',101,439,460,_new_hero,true)
 		ui.button('Cum se joacă',101,501,460,_help)
 	ui.button('Salvări   ·   Locul '+str(SLOTS.find(slot)+1),101,564,460,_slots,false,42)
-	if not has_save and FileAccess.file_exists(slot):
+	if not has_save and Durable.exists(slot):
 		ui.text('Salvarea nu a putut fi citită.',85,610,491,34,16,ui.FADED,false,true)
 
 func _slots() -> void:
@@ -228,9 +229,9 @@ func _slots() -> void:
 		var save:=Journey.new()
 		var title:='Liber'
 		if save.resume(SLOTS[i]): title=save.data.name+'   ·   '+Outfit.STYLES[save.data.style]
-		elif FileAccess.file_exists(SLOTS[i]): title='Salvare necitită'
+		elif Durable.exists(SLOTS[i]): title='Salvare necitită'
 		ui.button(str(i+1)+'   ·   '+title,91,197+i*85,456,_select_slot.bind(i),slot==SLOTS[i])
-		if can_copy and not FileAccess.file_exists(SLOTS[i]):
+		if can_copy and not Durable.exists(SLOTS[i]):
 			ui.button('Joacă noua Câmpie în locul '+str(i+1),658,197+i*85,506,_copy_copper_slot.bind(i))
 			offered=true
 	if offered:
@@ -248,13 +249,13 @@ func _copy_copper_slot(i: int) -> void:
 func _select_slot(i:int) -> void:
 	slot=SLOTS[i]
 	settings.set_value('hero','slot',i)
-	settings.save(PREFS)
+	Durable.save_config(settings,PREFS)
 	story=Journey.new()
 	valley.set_task(story)
 	_title()
 
 func _new_hero() -> void:
-	if has_save or FileAccess.file_exists(slot):
+	if has_save or Durable.exists(slot):
 		_screen('confirm')
 		ui.open_panel('Un alt drum','Salvare locală')
 		ui.text('Când pornești cu un erou nou, salvarea veche va fi înlocuită. Vrei să continui?',91,200,455,152,24,ui.BONE,true)
@@ -1327,14 +1328,14 @@ func _camera_option(option:int) -> void:
 	settings.set_value('camera','speed',sensitivity)
 	settings.set_value('camera','invert',invert)
 	settings.set_value('camera','free',free_cursor)
-	settings.save(PREFS)
+	Durable.save_config(settings,PREFS)
 	_pause()
 
 func _toggle_sound() -> void:
 	muted=not muted
 	_apply_mute()
 	settings.set_value('audio','muted',muted)
-	settings.save(PREFS)
+	Durable.save_config(settings,PREFS)
 	if mode=='pause': _pause()
 
 func _apply_mute() -> void:

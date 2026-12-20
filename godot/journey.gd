@@ -12,6 +12,7 @@ const Threads = preload('res://threads.gd')
 const Secrets = preload('res://secrets.gd')
 const Outfit = preload('res://outfit.gd')
 const Appearance = preload('res://hero_face/appearance.gd')
+const Durable = preload('res://durable.gd')
 const SLOT := 'user://juramant.json'
 const DYES := {'hamlet':4,'market':5,'bailey':6}
 const SITES := {
@@ -219,9 +220,10 @@ func completed_legacy_copper() -> bool:
 	return record.has('copper.trail') and not record.has(Bells.REGIONS.copper.story.MARKER)
 
 func copy_for_copper(target: String) -> bool:
-	if not completed_legacy_copper() or FileAccess.file_exists(target): return false
+	if not completed_legacy_copper() or Durable.exists(target): return false
 	var replay = get_script().new()
 	replay.data=data.duplicate(true)
+	replay.data.erase('rev')
 	var record: Dictionary = replay.data.bells.events
 	for id in record.keys():
 		if id=='copper.trail' or id.begins_with('glass.') or id.begins_with('beyond.') or Bells.Home.EVENTS.has(id) or Bells.Winter.EVENTS.has(id):
@@ -238,13 +240,26 @@ func save(p: Vector3, slot := SLOT) -> bool:
 	if data.bells.region=='valley':
 		data.x = p.x
 		data.z = p.z
+	# Web: a monotonic revision lets load pick the newest of the file and its journal.
+	var had_rev := data.has('rev')
+	var prev_rev: Variant = data.get('rev')
+	if Durable.active(): data.rev=Durable.next_rev(slot,data)
+	var text := JSON.stringify(data)
 	var file := FileAccess.open(slot+'.new',FileAccess.WRITE)
-	if not file: return false
-	file.store_string(JSON.stringify(data))
+	if not file:
+		if had_rev: data.rev=prev_rev
+		else: data.erase('rev')
+		return false
+	file.store_string(text)
 	file.flush()
-	if file.get_error()!=OK: return false
+	var write_ok := file.get_error()==OK
 	file.close()
-	return DirAccess.rename_absolute(slot+'.new',slot)==OK
+	if not write_ok or DirAccess.rename_absolute(slot+'.new',slot)!=OK:
+		if had_rev: data.rev=prev_rev
+		else: data.erase('rev')
+		return false
+	if Durable.active(): Durable.write(slot,text)
+	return true
 
 func save_appearance(draft: Dictionary, position: Vector3, slot := SLOT) -> bool:
 	var previous := data.duplicate()
@@ -264,10 +279,19 @@ func save_appearance(draft: Dictionary, position: Vector3, slot := SLOT) -> bool
 	return false
 
 func resume(slot := SLOT) -> bool:
-	if not FileAccess.file_exists(slot): return false
-	var decoded = JSON.parse_string(FileAccess.get_file_as_string(slot))
-	if not decoded is Dictionary or not valid(decoded): return false
-	data = decoded
+	var best: Variant = null
+	var best_rev := -1
+	for text in Durable.sources(slot):
+		if text.is_empty(): continue
+		var decoded = Durable.parse_json(text)
+		# Native files carry no revision and are read exactly as before.
+		var rev := Durable.rev_of(decoded) if Durable.active() else (0 if decoded is Dictionary else -1)
+		if rev>best_rev and valid(decoded):
+			best=decoded
+			best_rev=rev
+	if best==null: return false
+	if Durable.active() and best.has('rev'): best.rev=best_rev
+	data = best
 	return true
 
 static func valid(d: Dictionary) -> bool:
