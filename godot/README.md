@@ -83,6 +83,10 @@ După noaptea de Sânziene, apasă **P** sau alege **Jurnal → Urmează poteca 
 
 La mănăstire alegi ce faci cu bronzul găsit în fag. Una dintre căi te duce înapoi la copac. Amândouă se încheie la stână, dar nu lasă în urmă aceeași priveliște. Alegerea se păstrează în jurnal și în epilog. Poți schimba oricând firul urmărit cu **P**, fără să pierzi progresele din vale sau de pe munte. Nu trebuie să începi alt joc dacă ai trecut deja de prolog.
 
+## Drumul Hurezului
+
+De la cimitir poți urma ulița pe lângă gospodării, atelier și fântână până la Troița din munte. De acolo, Poteca fagilor duce la Mănăstirea din nori. [Traseul, comenzile și documentarea](../art/horezu/README.md)
+
 ## Glasurile personajelor
 
 Replicile sunt rostite în română, cu narator pentru descrierile de locuri. Glasurile acoperă și Târgul, Câmpia, Munții, Tărâmul și întoarcerea în sat, inclusiv martorii, reacțiile și introducerile planșelor. Când ești aproape de un personaj, **H** deschide vorbele aparte disponibile. Muzica fiecărui ținut scade în timpul replicii, iar gura personajului urmărește intensitatea înregistrării. Subtitrarea rămâne până alegi să continui, chiar dacă vocea a terminat. **R** repetă pagina curentă. **F2** sau butonul **Sunet** din popas schimbă sunetul și păstrează reglajul. Dacă îl repornești în dialog, replica se reia de la început.
@@ -175,6 +179,7 @@ godot --headless -s tests/customization_test.gd
 godot --headless -s tests/contact_test.gd
 godot --headless -s tests/steel_test.gd
 godot --headless -s tests/duel_test.gd
+godot --headless -s tests/guardians_test.gd
 godot --headless -s tests/test_dress.gd
 godot --headless -s folk/test_folk.gd
 godot --headless -s expression/test_expression.gd

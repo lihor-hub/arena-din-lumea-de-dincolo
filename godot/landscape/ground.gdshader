@@ -1,12 +1,22 @@
 shader_type spatial;
-render_mode specular_disabled;
+render_mode specular_disabled, diffuse_burley;
 
 uniform sampler2D routes : filter_linear, repeat_disable;
+uniform vec2 road_origin = vec2(-33.0, -62.0);
+uniform vec2 road_span = vec2(66.0, 76.0);
+uniform bool upland = false;
+uniform vec4 upland_tint : source_color = vec4(1.0);
 // The investigation tracks are painted into the road instead of floating above it.
 uniform vec2 clue_ruts = vec2(0.0, -1000.0);
 
 varying vec3 world;
-varying float f_stroke;
+vec3 linear_from_srgb(vec3 rgb) {
+	return mix(rgb / 12.92, pow((rgb + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), rgb));
+}
+
+vec3 srgb_from_linear(vec3 rgb) {
+	return mix(12.92 * rgb, 1.055 * pow(rgb, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), rgb));
+}
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -60,7 +70,7 @@ void fragment() {
 	soil *= 0.82 + 0.25 * dab + 0.08 * (grain - 0.5);
 
 	// Earthy ochre-umber village roads with worn wheel ruts and soft mossy verges.
-	vec2 path = texture(routes, (p - vec2(-33.0, -62.0)) / vec2(66.0, 76.0)).rg;
+	vec2 path = texture(routes, (p - road_origin) / road_span).rg;
 	float edge = smoothstep(0.05, 0.62, path.r + (brush - 0.5) * 0.26);
 	float verge = smoothstep(0.02, 0.28, path.r) * (1.0 - edge);
 	soil = mix(soil, soil * vec3(1.09, 1.05, 0.93), verge * 0.42);
@@ -90,17 +100,14 @@ void fragment() {
 	vec3 base_col = mix(soil, clay, edge);
 	base_col = mix(base_col, base_col * vec3(0.58, 0.65, 0.72), bank_wet * 0.62);
 
-	ALBEDO = base_col;
+	// Both meshes use the same lit road and soil at the join. Fade into the
+	// painted upland vertices over the next eight metres of the climb.
+	vec3 surface = OUTPUT_IS_SRGB ? srgb_from_linear(base_col) : base_col;
+	if (upland) {
+		float valley = smoothstep(-41.0, -33.0, p.x);
+		vec3 regional = OUTPUT_IS_SRGB ? COLOR.rgb : linear_from_srgb(COLOR.rgb);
+		surface = mix(regional * upland_tint.rgb, surface, valley);
+	}
+	ALBEDO = surface;
 	ROUGHNESS = mix(0.96, 0.44, bank_wet * 0.6);
-	f_stroke = brush - 0.5;
-}
-
-void light() {
-	float ndl = dot(NORMAL, LIGHT);
-	float wrap = clamp((ndl + 0.26) / 1.26, 0.0, 1.0);
-	float painterly = mix(wrap, smoothstep(0.06, 0.88, wrap + f_stroke * 0.07), 0.38);
-	float lit = painterly * ATTENUATION;
-	// Cool twilight blue-violet fill inside cast shadows so terrain stays airy and legible.
-	vec3 cool_shadow = vec3(0.18, 0.21, 0.34) * (1.0 - ATTENUATION) * max(ndl, 0.0) * 0.38;
-	DIFFUSE_LIGHT += ALBEDO * (LIGHT_COLOR * lit * 0.88 + cool_shadow);
 }

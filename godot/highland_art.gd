@@ -36,6 +36,16 @@ const SOLIDS := {
 		Rect2(-2.86,-4.44,.38,.38), Rect2(2.48,-4.44,.38,.38),
 	],
 }
+# The wings straddle the trail downhill of Irina and the old chapel steps.
+# The separate side range sits east of the existing chapel and its foundation.
+const ABBEY_WING := preload("res://art/horezu/abbey_wing.glb")
+const ABBEY_CELLS := preload("res://art/horezu/cells.glb")
+const ABBEY_ADDITIONS := [
+	Rect2(-57.05, -52.10, .95, .40),
+	Rect2(-53.45, -52.10, .95, .40),
+	Rect2(-51.88, -61.50, 1.56, 3.00),
+]
+const ABBEY_ADDITION_HEIGHTS := [1.98, 1.98, 2.70]
 const BODY_RADIUS := .38
 static var _anchors: Dictionary = ANCHORS
 
@@ -54,11 +64,37 @@ static func build(parent: Node3D, sites: Dictionary, height: Callable) -> void:
 		model.position = Vector3(site.x,float(height.call(site)),site.z)
 		landmarks.add_child(model)
 		anchors[id] = Vector2(site.x,site.z)
+	if anchors.has("abbey"):
+		for i in ABBEY_ADDITIONS.size():
+			var center: Vector2 = ABBEY_ADDITIONS[i].get_center()
+			var p := Vector3(center.x, 0, center.y)
+			var scene := ABBEY_WING if i < 2 else ABBEY_CELLS
+			var addition := scene.instantiate() as Node3D
+			addition.name = ["AbbeyWestWing", "AbbeyEastWing", "AbbeyCells"][i]
+			addition.position = Vector3(p.x, height.call(p), p.z)
+			if i == 1: addition.rotation.y = PI
+			landmarks.add_child(addition)
 	_anchors = anchors
 
 
 static func blocked(p: Vector3) -> bool:
 	var point := Vector2(p.x,p.z)
+	return covers_abbey_addition(point) or _blocks_landmark(point)
+
+
+static func obscures(p: Vector3, height: Callable) -> bool:
+	var point := Vector2(p.x,p.z)
+	if _anchors.has("abbey"):
+		for i in ABBEY_ADDITIONS.size():
+			var solid: Rect2 = ABBEY_ADDITIONS[i]
+			if not solid.grow(.12).has_point(point): continue
+			var center := solid.get_center()
+			if p.y <= height.call(Vector3(center.x,0,center.y)) + ABBEY_ADDITION_HEIGHTS[i]:
+				return true
+	return _blocks_landmark(point)
+
+
+static func _blocks_landmark(point: Vector2) -> bool:
 	for id in _anchors:
 		var offset: Vector2 = point - _anchors[id]
 		if absf(offset.x) > 5.0 or offset.y > -1.4 or offset.y < -9.4: continue
@@ -70,4 +106,12 @@ static func blocked(p: Vector3) -> bool:
 				var angle := PI * (.95 + i * 1.10 / 16.0)
 				var wall := Vector2(2.55*cos(angle),-5.23+1.45*sin(angle))
 				if offset.distance_squared_to(wall) <= (.52 + BODY_RADIUS) ** 2: return true
+	return false
+
+
+static func covers_abbey_addition(point: Vector2) -> bool:
+	if not _anchors.has("abbey"): return false
+	for solid: Rect2 in ABBEY_ADDITIONS:
+		var nearest := point.clamp(solid.position, solid.end)
+		if point.distance_squared_to(nearest) <= BODY_RADIUS * BODY_RADIUS: return true
 	return false

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Game = preload('res://campaign.gd')
+const Young = preload('res://enemies/zmeu_tanar/combat.gd')
 const Journey = preload('res://journey.gd')
 const SLOT := 'user://test-bridge-prepare.json'
 
@@ -61,6 +62,8 @@ func run() -> void:
 		quit(1)
 		return
 	var ready := game.bridge_duel
+	check(ready.physical_boss is Young and ready.physical_boss.action == 0,
+		'Preparation constructs an idle young Zmeu controller')
 	check(game.mode == 'dialogue' and game.voice.stream == spoken, 'preparation preserves dialogue and voice')
 	check(ready.elapsed == 0 and ready.hero.hp == ready.hero.max_hp, 'staged duel does not simulate')
 	press(KEY_J)
@@ -84,6 +87,8 @@ func run() -> void:
 		quit(1)
 		return
 	game.duel.set_physics_process(false)
+	check(game.duel.physical_boss is Young and game.duel.physical_boss.is_inside_tree(),
+		'Partial preparation finishes and transfers the physical controller')
 	check(game.duel.camera.is_current() and game.duel.camera.get_viewport() == root, 'duel camera transfers to main viewport')
 	check(game.duel.hero.bow != null and game.duel.campaign.coat == 2, 'saved class and outfit reach duel')
 	check(not game.duel.challenge.visible and not game.duel.prompt_panel.visible, 'no second confirmation')
@@ -112,9 +117,11 @@ func run() -> void:
 		game._prepare_bridge()
 		await process_frame
 	var rematch := game.bridge_duel
+	var prepared_controller := rematch.physical_boss
 	press(KEY_E)
 	check(game.duel == rematch and rematch.hero.hp == rematch.hero.max_hp, 'prepared rematch starts with full health')
 	game.duel.set_physics_process(false)
+	check(game.duel.physical_boss == prepared_controller, 'Promotion retains the prepared controller')
 	game.duel.foe.hp = 0
 	game.duel._physics_process(1.0 / 120)
 	game.duel.elapsed = 0.6

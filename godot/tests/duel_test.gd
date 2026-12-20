@@ -69,7 +69,7 @@ func test_armed_routes() -> void:
 		for style in 3:
 			for arm in 5:
 				mount({'boss':boss,'style':style,'arm':arm})
-				var reach: float = [1.58,1.56,1.48,1.44,1.72][arm] if Duel.RIPOSTE_TELLS.has(boss) else [1.73,1.56,1.48,1.44,1.91][arm]
+				var reach: float = [1.50,1.42,1.36,1.23,1.59][arm]
 				driver.play(duel,reach)
 				check(duel.finished and duel.hero.hp > 0,
 					'armed duel boss=%d style=%d arm=%d hp=%d rival=%d' %
@@ -229,57 +229,19 @@ func test_ai() -> void:
 
 func test_campaign() -> void:
 	var previous_hp := 0
-	var patterns := {}
+	var controllers := {}
 	for boss in [0,1,2,4,3,5]:
 		mount({'boss':boss,'style':2,'name':'Ileana Îndrăzneață','coat':3,'weapon':1,'armor':1,'charm':1})
 		duel.restart()
 		check(duel.foe.max_hp>previous_hp and duel.profile.name==Duel.BOSSES[boss].name,'campaign opponent matches story ID %d' % boss)
 		previous_hp = duel.foe.max_hp
-		patterns[str(duel.profile.pattern)] = true
-	check(patterns.size()==6,'all six opponents have distinct tactical patterns')
-	check(duel.hero.damage==Vector2i(26,45) and duel.hero.hp==152 and duel.hero.protection==3 and duel.hero.guard_cost_scale==.75,'weapon and armor improve campaign combat')
-	check(duel.hero.mana==112 and duel.hero.mana_rate==9 and duel.hero.ward_cost==27 and duel.hero.ward_duration==3,'Descântător and talisman improve ward economy')
-	setup(1.70)
-	duel.ai_time = 0.0
-	var calm := duel._opponent(DT)
-	setup(1.70)
-	duel.foe.hp = floori(duel.foe.max_hp*.5)
-	duel.ripostes_cleared = 2
-	duel.ai_time = 0.0
-	var furious := duel._opponent(DT)
-	check(calm.y==Duel.RIPOSTE and furious.y==Fighter.QUICK and duel.ai_time<.25,'final opponent changes its opener and pace below half life')
-	mount({'boss':4})
-	setup(1.82)
-	duel.ai_time = 0.0
-	var backstep := duel._opponent(DT)
-	check(backstep.x==1 and backstep.y==Fighter.STEP,'Zgripțuroaica opens with a committed backstep')
-	mount({'boss':1})
-	setup(1.65)
-	duel.ripostes_cleared = 1
-	duel.attack_number = 1
-	duel.ai_time = 0.0
-	check(duel._opponent(DT).y==Fighter.LOW,'past the counter, Strigoiul still follows the quick slash with a low cut')
-	mount({'boss':2})
-	setup(1.65)
-	duel.attack_number = 1
-	duel.ai_time = 0.0
-	check(duel._opponent(DT).y==Fighter.HIGH,'Muma Pădurii follows her guard with a high cut')
-	for boss in [2,5]:
-		mount({'boss':boss,'style':1})
-		setup(3.0)
-		ticks(26,Fighter.SHOT)
-		duel.ai_time = 0.0
-		for i in 90:
-			var ai := duel._opponent(DT)
-			duel.simulate(DT,0,0,false,ai.x,ai.y,ai.z==1)
-		check(duel.foe.hp == duel.foe.max_hp and 'guard' in sounds,
-			'guardian %d reads a drawn bow and parries from ready' % boss)
-	mount({'boss':3})
-	setup(2.0)
-	ticks(42,0,false,Fighter.COMMITTED)
-	var raised_tip := duel.foe.edge[1]
-	ticks(12)
-	check(duel.foe.edge[1].is_equal_approx(raised_tip) and not duel.foe.live() and duel.hero.hp==duel.hero.max_hp,'Balaurul visibly holds the wind-up before the heavy cut')
+		check(duel.physical_boss != null and not duel.foe.attacks_enabled and duel.foe.power.is_empty(),
+			"boss %d uses only its physical controller" % boss)
+		check(not duel.challenge.visible and not duel.prompt_panel.visible,"boss %d starts after one campaign confirmation" % boss)
+		controllers[duel.physical_boss.get_script()] = true
+	check(controllers.size()==6,"each story ID has its own controller")
+	check(duel.hero.damage==Vector2i(26,45) and duel.hero.hp==152 and duel.hero.protection==3 and duel.hero.guard_cost_scale==.75,"weapon and armor improve campaign combat")
+	check(duel.hero.mana==112 and duel.hero.mana_rate==9 and duel.hero.ward_cost==27 and duel.hero.ward_duration==3,"Descântător and talisman improve ward economy")
 	mount({'style':1})
 	check(duel.hero.walk_speed>2.18 and duel.hero.strike_cost.x<17 and duel.hero.wind_scale<1,'Arcaș moves and cuts more readily')
 
@@ -503,69 +465,23 @@ func test_powers() -> void:
 		check(totals==talent_stats[talent],'talent %d improves only its resource' % talent)
 		check(Vector3(duel.hero.hp,duel.hero.stamina,duel.hero.mana)==totals,'talent %d starts full' % talent)
 
-	for boss in 6:
-		mount({'boss':boss})
-		check(not duel.challenge.visible and not duel.prompt_panel.visible,'boss %d starts after one campaign confirmation' % boss)
-		setup(2.1)
-		var spell := duel.foe.power
-		var clock: Vector3 = spell.timing
-		var entry_x := duel.foe.position.x
-		ticks(floori(clock.x*.7/DT),0,false,Fighter.POWER)
-		check(duel.foe.power_winding() and duel.foe.power_glow.visible and duel.statuses[1].text==spell.name
-			and duel.hero.hp==duel.hero.max_hp and not (duel.power_bolt and duel.power_bolt.visible),
-			'boss %d telegraphs its special before contact' % boss)
-		check(is_equal_approx(duel.foe.mana,duel.foe.max_mana-float(spell.cost)),'boss %d spends mana on wind-up' % boss)
-		ticks(160)
-		check(duel.hero.hp==duel.hero.max_hp-int(spell.damage) and sounds==['blade','impact'],
-			'boss %d power hits once through sweep contact' % boss)
-		if spell.has('lunge'):
-			check(duel.foe.position.x<entry_x-.35,'boss %d closes with a physical lunge' % boss)
-		if spell.has('retreat'):
-			check(duel.foe.position.x>entry_x+.45,'Zgripțuroaica backs away before throwing')
-		duel.foe.mana = duel.foe.max_mana
-		ticks(1,0,false,Fighter.POWER)
-		check(duel.foe.state=='ready' and is_equal_approx(duel.foe.mana,duel.foe.max_mana),
-			'boss %d cannot recast through cooldown' % boss)
-		setup(5.5)
-		ticks(215,0,false,Fighter.POWER)
-		check(duel.hero.hp==duel.hero.max_hp and sounds==['blade'],'boss %d special misses from outside reach' % boss)
-		duel.restart()
-		check(duel.foe.can_power() and duel.power_left==0.0 and not duel.foe.power_glow.visible,
-			'boss %d rematch clears the projectile and cooldown' % boss)
-
-	mount({'boss':1})
-	setup(1.7)
-	duel.foe.hp = 60
-	ticks(148,0,false,Fighter.POWER)
-	check(duel.foe.hp==71,'Strigoiul heals only after its cut lands')
-	setup(5.5)
-	duel.foe.hp = 60
-	ticks(160,0,false,Fighter.POWER)
-	check(duel.foe.hp==60,'Strigoiul gains no life from a miss')
-
-	mount({'boss':2})
-	setup(2.4)
-	for i in 200:
-		duel.simulate(DT,-1,0,false,0,Fighter.POWER if i==0 else 0,false)
-	check(duel.hero.hp==duel.hero.max_hp,'retreat outpaces a root cast')
-	setup(1.4)
-	ticks(174,Fighter.QUICK,false,Fighter.POWER)
-	check(duel.hero.hp==duel.hero.max_hp and duel.power_left==0.0 and duel.foe.hp<duel.foe.max_hp,
-		'interrupting a spell during wind-up stops its projectile')
-
-	mount({'boss':3})
-	setup(2.4)
-	ticks(150,0,true,Fighter.POWER)
-	check(duel.hero.hp==duel.hero.max_hp and sounds==['blade','guard'],'raised guard intercepts Balaurul’s fire')
-	setup(2.4)
-	ticks(150,Fighter.WARD,false,Fighter.POWER)
-	check(duel.hero.hp==duel.hero.max_hp-ceili(float(duel.foe.power.damage)*.2) and duel.hero.ward_left==0.0,
-		'ward absorbs the projectile on contact')
-
-	mount({'boss':5})
+	mount({"style":0})
 	setup(2.1)
-	ticks(150,0,false,Fighter.POWER)
-	check(duel.hero.stamina<duel.hero.max_stamina,'the bronze seal drains suflu only on a hit')
+	var spell := duel.foe.power
+	var wind: float = spell.timing.x
+	var entry_x := duel.foe.position.x
+	ticks(floori(wind*.7/DT),0,false,Fighter.POWER)
+	check(duel.foe.power_winding() and duel.foe.power_glow.visible and duel.statuses[1].text==spell.name
+		and duel.hero.hp==duel.hero.max_hp,"standalone power winds up before contact")
+	check(is_equal_approx(duel.foe.mana,duel.foe.max_mana-float(spell.cost)),"standalone power spends mana")
+	ticks(160)
+	check(duel.hero.hp==duel.hero.max_hp-int(spell.damage) and sounds==["blade","impact"]
+		and duel.foe.position.x<entry_x-.35,"standalone lunge makes one swept contact")
+	duel.foe.mana = duel.foe.max_mana
+	ticks(1,0,false,Fighter.POWER)
+	check(duel.foe.state=="ready" and is_equal_approx(duel.foe.mana,duel.foe.max_mana),"standalone cooldown blocks immediate recast")
 	setup(5.5)
-	ticks(150,0,false,Fighter.POWER)
-	check(duel.hero.stamina==duel.hero.max_stamina,'a missed seal spends no hero suflu')
+	ticks(215,0,false,Fighter.POWER)
+	check(duel.hero.hp==duel.hero.max_hp and sounds==["blade"],"standalone power misses out of range")
+	duel.restart()
+	check(duel.foe.can_power() and not duel.foe.power_glow.visible,"standalone rematch resets cooldown and glow")

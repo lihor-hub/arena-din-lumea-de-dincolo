@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ParishLand = preload('res://horezu/terrain.gd')
+
 const WEST := Rect2(-85,-62,52,52)
 const PADS := [Vector3(-38,.14,-33),Vector3(-49,1.35,-21),Vector3(-62,3.20,-32),
 	Vector3(-75,5.05,-22),Vector3(-76,6.65,-48),Vector3(-56,4.72,-54)]
@@ -49,7 +51,10 @@ static func build(ground: Node3D) -> void:
 	meadow.vertex_color_is_srgb = true
 	meadow.roughness = 1.0
 	meadow.albedo_color = Color('e5dbe2')
-	_patch(root,Rect2(-85,-63,52,53),Vector2i(104,106),0,meadow)
+	var blended: ShaderMaterial = ground.ground_paint.duplicate()
+	blended.set_shader_parameter('upland',true)
+	blended.set_shader_parameter('upland_tint',meadow.albedo_color)
+	_patch(root,Rect2(-85,-63,52,53),Vector2i(104,106),0,blended)
 	_patch(root,Rect2(-106,-79,21,82),Vector2i(24,82),4,meadow)
 	_patch(root,Rect2(-85,-79,52,16),Vector2i(104,18),4,meadow)
 	_patch(root,Rect2(-85,-10,52,13),Vector2i(104,16),4,meadow)
@@ -188,6 +193,7 @@ static func _prepare() -> void:
 		var p := Vector3(q.x,_west_height(q),q.y)
 		var size := rng.randf_range(.26,.64)
 		var yaw := rng.randf()*TAU
+		if not ParishLand.keep_regional_tuft(p,i): continue
 		_put('grass',p,Vector3(size,size*.82,size),['6a8056','778856','64785d','949464'][i%4],yaw)
 		if i%5==0:
 			for j in 3:

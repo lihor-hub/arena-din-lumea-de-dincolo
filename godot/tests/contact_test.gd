@@ -6,7 +6,9 @@ const Fighter = preload('res://fighter.gd')
 const Hunt = preload('res://skirmish.gd')
 const Journey = preload('res://journey.gd')
 const Valley = preload('res://valley.gd')
-const Driver = preload('res://tests/duel_driver.gd')
+const Balaur = preload('res://enemies/balaur/combat.gd')
+const Young = preload("res://enemies/zmeu_tanar/combat.gd")
+const Elder = preload("res://enemies/zmeu_batran/combat.gd")
 
 var failures := 0
 var checks := 0
@@ -21,7 +23,8 @@ func check(ok: bool, label: String) -> void:
 
 func mount(boss: int, style := 0) -> Duel:
 	var duel := Duel.new()
-	duel.campaign = {'boss':boss,'style':style}
+	duel.campaign = {"style":style}
+	if boss >= 0: duel.campaign.boss = boss
 	root.add_child(duel)
 	duel.set_physics_process(false)
 	return duel
@@ -29,11 +32,12 @@ func mount(boss: int, style := 0) -> Duel:
 func run() -> void:
 	partial_contact()
 	for hz in [30,60,120]:
-		projectile_release(0,hz)
-		projectile_release(3,hz)
+		projectile_release(hz)
+		breath_release(hz)
 		trade(hz)
 	group_contact()
-	policies()
+	physical_trade_and_guard(0,Young.CUT,Young.CUT_TIME.x,1.34)
+	physical_trade_and_guard(5,Elder.DROP,Elder.DROP_TIME.x,1.35)
 	print('Contact checks: %d, failures: %d' % [checks,failures])
 	quit(failures)
 
@@ -89,34 +93,48 @@ func partial_contact() -> void:
 		'Flight cannot hit a body that crosses after range expires')
 	duel.free()
 
-func projectile_release(boss: int, hz: int) -> void:
-	var duel := mount(boss,1)
+func projectile_release(hz: int) -> void:
+	var duel := mount(0,1)
 	duel.hero.reset(-2.2)
 	duel.foe.reset(2.2)
 	var dt := 1.0/hz
-	var shot: Node3D = duel.arrow if boss == 0 else duel.power_bolt
-	var caster := duel.hero if boss == 0 else duel.foe
-	var wind := Fighter.DRAW_TIME if boss == 0 else float(caster.power.timing.x)
-	var speed := Duel.ARROW_SPEED if boss == 0 else float(caster.power.speed)
-	var distance := Duel.ARROW_RANGE if boss == 0 else float(caster.power.range)
-	var length := 0.0
+	var launched := false
+	for i in ceili((Fighter.DRAW_TIME+.1)/dt):
+		var before := duel.hero.clock
+		duel.simulate(dt,0,Fighter.SHOT if i == 0 else 0,false,0,0,false)
+		if duel.arrow.visible:
+			launched = true
+			var length := Duel.ARROW_RANGE-duel.arrow_left
+			check(absf(length-(before+dt-Fighter.DRAW_TIME)*Duel.ARROW_SPEED)<.0001 and length < dt*Duel.ARROW_SPEED,
+				"%d Hz: arrow travels only after release (%.3f m)" % [hz,length])
+			break
+	check(launched and is_equal_approx(duel.arrow.global_basis.x.normalized().x,duel.hero.facing),
+		"%d Hz: arrow flies along the release direction" % hz)
+	duel.free()
+
+func breath_release(hz: int) -> void:
+	var duel := mount(3)
+	var balaur: Balaur = duel.physical_boss
+	duel.hero.reset(-1.35)
+	duel.foe.reset(1.35)
+	var dt := 1.0/hz
+	var wind := Balaur.BREATH_TIME.x
 	var launched := false
 	for i in ceili((wind+.1)/dt):
-		var before := caster.clock
-		duel.simulate(dt,0,Fighter.SHOT if i == 0 and boss == 0 else 0,false,
-			0,Fighter.POWER if i == 0 and boss != 0 else 0,false)
-		if shot.visible:
+		var before := balaur.clock
+		duel.simulate(dt,0,0,false,0,Balaur.BREATH if i == 0 else 0,false)
+		if balaur.fire.visible:
 			launched = true
-			length = distance-(duel.arrow_left if boss == 0 else duel.power_left)
-			check(absf(length-(before+dt-wind)*speed)<.0001 and length < dt*speed,
-				'%d Hz: %s travels only after release (%.3f m)' % [hz,'arrow' if boss == 0 else 'spell',length])
+			var fraction := (wind-before)/dt
+			check(fraction>0 and fraction<=1 and is_equal_approx(balaur.hit_window.x,fraction)
+				and duel.hero.hp == duel.hero.max_hp,
+				"%d Hz: Balaur fire becomes active only within its launch tick" % hz)
 			break
-	check(launched and is_equal_approx(shot.global_basis.x.normalized().x,caster.facing),
-		'%d Hz: %s flies along the release direction' % [hz,'arrow' if boss == 0 else 'spell'])
+	check(launched,"%d Hz: the breath has a visible fire core" % hz)
 	duel.free()
 
 func trade(hz: int) -> void:
-	var duel := mount(0)
+	var duel := mount(-1)
 	duel.hero.reset(-.91)
 	duel.foe.reset(.91)
 	duel.hero.hp = 1
@@ -173,15 +191,28 @@ func group_contact() -> void:
 		'Group tick trades lethally and a swing spends once (cleared %s, retreats %s)' % [cleared,retreat])
 	world.free()
 
-func policies() -> void:
-	for boss in [1,3,5]:
-		var duel := mount(boss)
-		if boss != 1:
-			Driver.play(duel,1.68,false)
-			check(duel.finished and duel.foe.hp > 0 and duel.hero.hp == 0,
-				'Boss %d defeats the repeated quick cut and ward policy' % boss)
-			duel.restart()
-		Driver.play(duel,1.51)
-		check(duel.finished and duel.hero.hp > 0 and duel.ripostes_cleared > 0,
-			'Boss %d can still be beaten with spacing and visible tells' % boss)
-		duel.free()
+func physical_trade_and_guard(boss: int, attack: int, wind: float, gap: float) -> void:
+	var duel := mount(boss)
+	const DT := 1.0/120.0
+	duel.hero.reset(-gap/2)
+	duel.foe.reset(gap/2)
+	var blocked := false
+	for i in 190:
+		duel.simulate(DT,0,0,true,0,attack if i==0 else 0,false)
+		blocked = blocked or duel.foe.state == "parried"
+	check(blocked and duel.hero.hp == duel.hero.max_hp,"Boss %d attack meets a real blade guard" % boss)
+	var traded := false
+	for lag in range(roundi(wind/DT)-45,roundi(wind/DT)+16):
+		duel.restart()
+		duel.hero.reset(-gap/2)
+		duel.foe.reset(gap/2)
+		duel.hero.hp = 1
+		duel.foe.hp = 1
+		for i in 180:
+			duel.simulate(DT,0,Fighter.QUICK if i==lag else 0,false,0,attack if i==0 else 0,false)
+			if duel.finished: break
+		if duel.hero.hp == 0 and duel.foe.hp == 0:
+			traded = true
+			break
+	check(traded,"Boss %d simultaneous lethal hit resolves both contacts" % boss)
+	duel.free()

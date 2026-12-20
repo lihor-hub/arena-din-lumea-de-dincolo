@@ -8,6 +8,14 @@ const Bridge = preload('res://bridge.gd')
 const F = preload('res://form.gd')
 const Bow = preload('res://bow.gd')
 const Powers = preload('res://powers.gd')
+const PHYSICAL_BOSSES := {
+	0: preload('res://enemies/zmeu_tanar/combat.gd'),
+	1: preload('res://enemies/strigoi/combat.gd'),
+	2: preload('res://enemies/muma/combat.gd'),
+	3: preload('res://enemies/balaur/combat.gd'),
+	4: preload('res://enemies/zgripturoaica/combat.gd'),
+	5: preload('res://enemies/zmeu_batran/combat.gd'),
+}
 const SteelContact = preload('res://physics/steel_contact.gd')
 const CombatInput = preload('res://controls/combat_input.gd')
 const MIN_SPACE := 1.17
@@ -19,8 +27,6 @@ const ARROW_SPEED := 10.0
 const ARROW_RANGE := 4.1
 const ARROW_DAMAGE := 18
 const GUARD := 4
-const RETREAT := 5
-const RIPOSTE := 11
 # Approach targets for each cut and weapon ID, with room for a moving defender.
 const CUT_DISTANCE := {
 	Fighter.QUICK: [1.84,1.63,1.51,1.35,1.99],
@@ -28,11 +34,7 @@ const CUT_DISTANCE := {
 	Fighter.HIGH: [1.74,1.58,1.52,1.33,1.92],
 	Fighter.LOW: [1.67,1.48,1.40,1.29,1.84],
 }
-const RIPOSTE_TELLS := {
-	1:'Strigoiul își înfige călcâiele · Fă loc!',
-	3:'Balaurul își înalță lama · Parează!',
-	5:'Zmeul își proptește paloșul · Pas înapoi!',
-}
+const BOSS_WINDUPS := ["zmeu_steel","strigoi_breath","muma_roots","balaur_hiss","zgrip_wings","zmeu_mace"]
 const STYLES := ['Voinic','Arcaș','Descântător']
 
 # Indexed by story boss ID. Health increases in story order: 0, 1, 2, 4, 3, 5.
@@ -43,31 +45,25 @@ const BOSSES := [
 	  'walk': 1.46, 'wind': 1.16, 'recovery': 1.1, 'pause': .54,
 	  'pattern': [Fighter.COMMITTED,Fighter.QUICK,GUARD,Fighter.POWER,Fighter.COMMITTED,Fighter.QUICK,Fighter.WARD] },
 	{ 'name': 'Strigoiul', 'place': 'Cimitirul Vechi',
-	  'hint': 'Când își înfige călcâiele, parează sau fă loc. Tăietura lui străpunge pavăza magică.',
+	  'hint': 'Ferește-te de gheare. Când întinde ambele mâini, fă un pas înapoi și răspunde.',
 	  'hp': 111, 'stamina': 118.0, 'mana': 62.0, 'damage': Vector2i(15,26),
-	  'walk': 1.92, 'wind': .92, 'recovery': .95, 'pause': .35,
-	  'pattern': [Fighter.QUICK,Fighter.LOW,RETREAT,Fighter.POWER,Fighter.COMMITTED,Fighter.WARD,Fighter.QUICK] },
+	  'walk': 1.92, 'wind': .92, 'recovery': .95, 'pause': .35 },
 	{ 'name': 'Muma Pădurii', 'place': 'Codrul Întunecat',
-	  'hint': 'Când ține garda, taie jos de aproape sau prinde-o când lasă arma.',
+	  'hint': 'Ferește-te de rădăcina de la picioare. Lovește cât își desprinde mâna.',
 	  'hp': 130, 'stamina': 133.0, 'mana': 78.0, 'damage': Vector2i(16,30),
-	  'walk': 1.5, 'wind': 1.06, 'recovery': 1.03, 'pause': .44,
-	  'pattern': [GUARD,Fighter.HIGH,GUARD,Fighter.POWER,Fighter.QUICK,Fighter.WARD,Fighter.COMMITTED,Fighter.QUICK] },
+	  'walk': 1.5, 'wind': 1.06, 'recovery': 1.03, 'pause': .44 },
 	{ 'name': 'Balaurul cu Trei Capete', 'place': 'Prăpastia Focului',
-	  'hint': 'Balaurul ține sabia sus înainte de tăietură. Așteaptă-i lovitura, apoi răspunde.',
+	  'hint': 'Retrage-te din mușcătură. Când marchează lespedea, intră pe sub văpaie.',
 	  'hp': 169, 'stamina': 142.0, 'mana': 88.0, 'damage': Vector2i(18,39),
-	  'walk': 1.65, 'wind': 1.1, 'raise': .57, 'recovery': 1.02, 'pause': .34,
-	  'pattern': [Fighter.COMMITTED,Fighter.POWER,Fighter.QUICK,Fighter.WARD,Fighter.COMMITTED,GUARD,Fighter.QUICK] },
+	  'walk': 1.65, 'wind': 1.1, 'raise': .57, 'recovery': 1.02, 'pause': .34 },
 	{ 'name': 'Zgripțuroaica', 'place': 'Cuibul din Nori',
-	  'hint': 'Pasărea se trage înapoi. Ține pasul și prinde-o cu tăietura scurtă.',
+	  'hint': 'Ferește-te de gheare când se lasă. Lovește când își strânge aripile.',
 	  'hp': 149, 'stamina': 126.0, 'mana': 77.0, 'damage': Vector2i(17,32),
-	  'walk': 2.12, 'wind': .85, 'recovery': .87, 'pause': .31,
-	  'pattern': [RETREAT,Fighter.QUICK,Fighter.POWER,Fighter.COMMITTED,Fighter.WARD,Fighter.QUICK,Fighter.QUICK] },
+	  'walk': 2.12, 'wind': .85, 'recovery': .87, 'pause': .31 },
 	{ 'name': 'Zmeul cel Bătrân', 'place': 'Poarta de Aramă',
-	  'hint': 'Când îi scade viața, zmeul grăbește atacurile. Păstrează suflu pentru final.',
+	  'hint': 'Fă loc când ridică buzduganul. Răspunde cât își recapătă echilibrul.',
 	  'hp': 196, 'stamina': 151.0, 'mana': 104.0, 'damage': Vector2i(20,37),
-	  'walk': 1.88, 'wind': .91, 'recovery': .92, 'pause': .31,
-	  'pattern': [GUARD,Fighter.HIGH,Fighter.LOW,Fighter.POWER,Fighter.WARD,RETREAT,Fighter.QUICK,Fighter.COMMITTED],
-	  'fury': [Fighter.QUICK,Fighter.COMMITTED,Fighter.POWER,Fighter.LOW,GUARD,Fighter.HIGH,Fighter.QUICK] },
+	  'walk': 1.88, 'wind': .91, 'recovery': .92, 'pause': .31 },
 ]
 const VITAL_NAMES := ['Viață','Suflu','Mană']
 const VITAL_COLORS := [Color('ce505e'),Color('dcb351'),Color('55bbd8')]
@@ -79,6 +75,7 @@ const MANA_COLOR := Color('94ecfa')
 var campaign: Dictionary = {}
 var hero: Fighter
 var foe: Fighter
+var physical_boss: Node3D
 var camera: Camera3D
 var arrow: Node3D
 var arrow_left := 0.0
@@ -91,12 +88,6 @@ var profile: Dictionary
 var ai_time := 0.0
 var ai_mode := 0
 var attack_number := 0
-var last_hero_cut := 0
-var repeated_cuts := 0
-var bait_left := 0.0
-var rushed_riposte := false
-var riposte := false
-var ripostes_cleared := 0
 var controls := CombatInput.new()
 var queued: int:
 	get: return CombatInput.fighter_command(controls.pending)
@@ -141,6 +132,9 @@ func prepare_next() -> bool:
 			boss = clampi(int(campaign.get('boss',0)),0,BOSSES.size()-1)
 			discipline = clampi(int(campaign.get('style',0)),0,2)
 			profile = BOSSES[boss]
+			if boss == 0 and _uses_physical_boss():
+				profile = profile.duplicate()
+				profile.hint = 'Retrage-te din tăietură. Strecoară-te sub vârful întins, apoi răspunde.'
 			arena = Bridge.new()
 			arena.name = 'Arena'
 			add_child(arena)
@@ -172,8 +166,12 @@ func prepare_next() -> bool:
 			controls.allow_gift = true
 			controls.gift_requested.connect(invoke_gift)
 			_interface()
-			restart()
 			_dress_enemy()
+			if _uses_physical_boss():
+				physical_boss = PHYSICAL_BOSSES[boss].new()
+				add_child(physical_boss)
+				physical_boss.setup(foe,hero)
+			restart()
 			if campaign.is_empty(): _show_challenge()
 		6:
 			if dress_campaign_hero:
@@ -181,12 +179,15 @@ func prepare_next() -> bool:
 	setup_step += 1
 	return setup_step == 7
 
+func _uses_physical_boss() -> bool:
+	return campaign.has('boss') and PHYSICAL_BOSSES.has(boss)
+
 func _dress_enemy() -> void:
 	# The campaign art can arrive independently of the standalone duel.
 	if ResourceLoader.exists('res://enemies.gd'):
 		var enemies := load('res://enemies.gd') as Script
 		if enemies and enemies.has_method('dress'):
-			enemies.dress(foe,boss,arena)
+			enemies.dress(foe,boss,arena,not _uses_physical_boss())
 
 func _configure_fighters() -> void:
 	var style := clampi(int(campaign.get('style',0)),0,STYLES.size()-1)
@@ -232,6 +233,7 @@ func _configure_fighters() -> void:
 	foe.ward_cost = 28.0
 	foe.ward_duration = 1.9
 	foe.stamina_rate = 29.0 + boss
+	if _uses_physical_boss(): return
 	foe.equip_power(Powers.MOVES[boss])
 	if foe.power.has('bolt'):
 		power_bolt = Powers.bolt(self,foe.power)
@@ -243,18 +245,14 @@ func restart() -> void:
 	_clear_arrow()
 	_clear_power()
 	hero.reset(-START_X)
+	if physical_boss: physical_boss.reset()
 	foe.reset(START_X)
+	if physical_boss: physical_boss.contact(0.0)
 	challenge.hide()
 	finished = false
 	result_sent = false
 	ai_time = .65 if boss == 0 else .38
 	attack_number = 0
-	last_hero_cut = 0
-	repeated_cuts = 0
-	bait_left = 0.0
-	rushed_riposte = false
-	riposte = false
-	ripostes_cleared = 0
 	ai_mode = 0
 	clear_combat_input()
 	elapsed = 0
@@ -364,9 +362,6 @@ func _physics_process(dt: float) -> void:
 	simulate(dt,step,command,controls.guarding(),ai.x,ai.y,ai.z==1)
 	_camera(dt)
 
-func _riposte_due() -> bool:
-	return RIPOSTE_TELLS.has(boss) and (ripostes_cleared==0 or (ripostes_cleared==1 and foe.hp*2<=foe.max_hp))
-
 static func cut_distance(fighter: Fighter, cut: int) -> float:
 	var arm := fighter.sword.get_node_or_null('Sword/ArsenalWeapon')
 	var id := int(arm.get_meta('arm',0)) if arm else 0
@@ -374,60 +369,20 @@ static func cut_distance(fighter: Fighter, cut: int) -> float:
 
 # Read spacing and the opponent's own state. Once a swing starts it never tracks a retreat.
 func _opponent(dt: float) -> Vector3i:
-	if finished or foe.state not in ['guard','ready']: return Vector3i.ZERO
+	if finished: return Vector3i.ZERO
+	if physical_boss: return physical_boss.opponent(dt)
+	if foe.state not in ['guard','ready']: return Vector3i.ZERO
 	ai_time -= dt
 	var distance := foe.position.x-hero.position.x
-	if distance > 2.45 or hero.blocking():
-		bait_left = 0.0
-	bait_left = maxf(0.0,bait_left-dt)
 	if foe.exhausted:
 		return Vector3i(1 if distance < 2.25 else 0,0,0)
-	if bait_left > 0.0:
-		if hero.state == 'parried' and hero.clock < .08:
-			var counter := Fighter.LOW
-			if hero.ward_left > 0.0 and foe.stamina >= foe.cut_cost(Fighter.COMMITTED):
-				counter = RIPOSTE
-			elif foe.can_power() and not foe.power.has('bolt'):
-				counter = Fighter.POWER
-			var cut := Fighter.COMMITTED if counter == RIPOSTE else counter
-			var reach := float(foe.power.reach) if counter == Fighter.POWER else cut_distance(foe,cut)+.20
-			if distance <= reach and (counter == Fighter.POWER or foe.stamina >= foe.cut_cost(cut)):
-				bait_left = 0.0
-				ai_time = float(profile.pause)
-				ai_mode = 0
-				return Vector3i(0,counter,0)
-		var danger := hero.state == 'swing' and not hero.cut_recovering()
-		return Vector3i(0,0,1 if danger else 0)
-	# Later guardians can raise a real guard against repeated quick cuts.
-	# Their finite hold still spends stamina and exposes the low line.
-	if rushed_riposte and last_hero_cut == Fighter.QUICK and repeated_cuts >= 1:
-		if distance <= 2.15 and foe.stamina < 35.0 and foe.mana >= foe.ward_cost and foe.ward_left <= 0.0:
-			return Vector3i(0,Fighter.WARD,0)
-		if distance <= 2.15 and foe.stamina >= 40.0 and not hero.blocking():
-			bait_left = .87
-			repeated_cuts = 0
-			return Vector3i(0,0,1)
 	if ai_time > 0.0:
 		match ai_mode:
 			GUARD: return Vector3i(0,0,1)
-			RETREAT: return Vector3i(1 if distance < 2.65 else 0,0,0)
 		return Vector3i.ZERO
 	ai_mode = 0
-	# These two watch the archer's hands. They hold their ground long enough
-	# for a shot, spending suflu even if the player closes behind it.
-	if boss in [2,5] and distance >= 2.4 and distance <= 3.8 and foe.stamina >= 28.0:
-		if hero.state == 'draw' and hero.clock >= .19 and hero.clock < Fighter.DRAW_TIME:
-			ai_mode = GUARD
-			ai_time = .57
-			return Vector3i(0,0,1)
-	var fury := boss == 5 and foe.hp*2 <= foe.max_hp
-	var pattern: Array = profile.fury if fury else profile.pattern
+	var pattern: Array = profile.pattern
 	var action: int = pattern[attack_number % pattern.size()]
-	if _riposte_due():
-		if distance>1.78: return Vector3i(-1,0,0)
-		if foe.stamina>=foe.cut_cost(Fighter.COMMITTED):
-			ai_time=.18
-			return Vector3i(0,RIPOSTE,0)
 	if action == Fighter.WARD and (foe.mana < foe.ward_cost or foe.ward_left > 0):
 		action = Fighter.QUICK
 	if action == Fighter.POWER and not foe.can_power(): action = Fighter.QUICK
@@ -441,21 +396,14 @@ func _opponent(dt: float) -> Vector3i:
 		reach = float(foe.power.reach)
 	if distance > reach: return Vector3i(-1,0,0)
 	attack_number += 1
-	ai_time = float(profile.pause)*(.58 if fury else 1.0)
+	ai_time = float(profile.pause)
 	match action:
 		GUARD:
 			ai_mode = GUARD
-			ai_time = .83 if boss == 2 else .45
+			ai_time = .45
 			return Vector3i(0,0,1)
-		RETREAT:
-			if boss == 4 and foe.stamina >= Fighter.STEP_COST and distance < 2.25:
-				ai_time = .08
-				return Vector3i(1,Fighter.STEP,0)
-			ai_mode = RETREAT
-			ai_time = .18
-			return Vector3i(1,0,0)
 		_:
-			ai_time *= 1.25 if action == Fighter.COMMITTED else (.65 if boss in [1,4] else 1.0)
+			ai_time *= 1.25 if action == Fighter.COMMITTED else 1.0
 			return Vector3i(0,action,0)
 
 func simulate(dt: float, move: float, strike: int, guard: bool, rival_move: float, rival_strike: int, rival_guard: bool) -> void:
@@ -483,21 +431,11 @@ func simulate(dt: float, move: float, strike: int, guard: bool, rival_move: floa
 	var hero_was_recovering := hero.cut_recovering()
 	var foe_was_recovering := foe.cut_recovering()
 	var can_step := strike == Fighter.STEP and not is_zero_approx(move) and not hero.exhausted and hero.stamina >= Fighter.STEP_COST
-	var rival_cut := Fighter.COMMITTED if rival_strike == RIPOSTE else rival_strike
 	hero.update(dt,move,strike,guard and not can_step)
-	foe.update(dt,rival_move,rival_cut,rival_guard)
-	if rival_strike == RIPOSTE and RIPOSTE_TELLS.has(boss) and foe.state == 'swing' and foe.clock == 0.0:
-		riposte = true
-		_feedback(foe,RIPOSTE_TELLS[boss],GOLD)
-		cue.emit('guard')
-	if hero.state == 'swing' and hero.clock == 0.0 and Fighter.is_cut(hero.attack):
-		repeated_cuts = repeated_cuts+1 if last_hero_cut == hero.attack else 1
-		last_hero_cut = hero.attack
-		if hero.attack != Fighter.QUICK:
-			bait_left = 0.0
-	elif hero.clock == 0.0 and hero.state == 'draw':
-		repeated_cuts = 0
-		bait_left = 0.0
+	if physical_boss:
+		foe.update(dt,0.0 if physical_boss.action else rival_move,0,false)
+	else:
+		foe.update(dt,rival_move,rival_strike,rival_guard)
 	if not power_winding and foe.power_winding():
 		_feedback(foe,foe.power.hint,Color(foe.power.color))
 	if strike == Fighter.WARD and hero.ward_left == 0.0 and hero.mana < hero.ward_cost:
@@ -511,6 +449,11 @@ func simulate(dt: float, move: float, strike: int, guard: bool, rival_move: floa
 	if not hero_was_live and hero.steel_interval.x >= 0.0: cue.emit('blade')
 	if not foe_was_live and foe.steel_interval.x >= 0.0: cue.emit('blade')
 	_space_fighters()
+	if physical_boss:
+		var was_idle: bool = physical_boss.action == 0
+		physical_boss.advance(dt,rival_strike)
+		if was_idle and physical_boss.action:
+			cue.emit(BOSS_WINDUPS[boss])
 	hero.pose(dt)
 	foe.pose(dt)
 	var arrow_from := 0.0
@@ -531,11 +474,9 @@ func simulate(dt: float, move: float, strike: int, guard: bool, rival_move: floa
 		cue.emit('blade')
 	# Snapshot contacts before applying recoil or defeat.
 	var first := contact(hero,foe)
-	var second := contact(foe,hero)
+	var second: Dictionary = physical_boss.contact(dt) if physical_boss else contact(foe,hero)
 	var shot := _fly_arrow(dt,arrow_from)
 	var spell := _fly_power(dt,bolt_from)
-	if riposte and first and not first.guard and hero.attack == Fighter.QUICK and foe.clock < foe.timing().x:
-		rushed_riposte = true
 	if first: resolve(hero,foe,first)
 	if second: resolve(foe,hero,second)
 	if shot: resolve(hero,foe,shot,true)
@@ -545,10 +486,8 @@ func simulate(dt: float, move: float, strike: int, guard: bool, rival_move: floa
 	var foe_whiff := foe.cut_recovering() and not foe.spent and (foe.attack != Fighter.POWER or not foe.power.has('bolt'))
 	if not foe_was_recovering and foe_whiff:
 		_feedback(foe,'Ratat',GOLD)
-	if riposte and (foe_whiff or foe.state != 'swing'):
-		if foe_whiff or foe.state in ['parried','stun','broken']:
-			ripostes_cleared += 1
-		riposte = false
+	if physical_boss and (foe.state != 'ready' or hero.hp == 0 or foe.hp == 0):
+		physical_boss.cancel()
 	if hero.hp == 0 or foe.hp == 0:
 		finished = true
 		clear_combat_input()
@@ -635,7 +574,7 @@ static func _sweep(previous: Array[Vector3], current: Array[Vector3], b: Fighter
 
 func resolve(attacker: Fighter, defender: Fighter, hit: Dictionary, ranged := false, spell := false) -> void:
 	if not ranged: attacker.spent = true
-	var damage := ARROW_DAMAGE if ranged else attacker.cut_damage()
+	var damage := int(hit.get('damage',ARROW_DAMAGE if ranged else attacker.cut_damage()))
 	if spell: damage = int(attacker.power.damage)
 	var fire_cut := attacker == hero and not ranged and discipline == 0 and gift_time > 0
 	if attacker == hero and ranged and gifted_arrow:
@@ -654,16 +593,12 @@ func resolve(attacker: Fighter, defender: Fighter, hit: Dictionary, ranged := fa
 	if fire_cut:
 		damage += 16
 		gift_time = 0.0
-	# The Strigoi punishes cutting into the announced sweep. Its normal
-	# attacks and a sweep met with a guard retain their usual damage.
-	if boss == 1 and riposte and attacker == foe and not ranged and not hit.guard:
-		damage += 40
 	damage = maxi(1,damage-defender.protection)
 	if bool(hit.guard):
 		damage = ceili(damage*.65)
 		defender.begin('broken')
 		_feedback(defender,'Gardă ruptă  −%d' % damage,DAMAGE_COLOR)
-	elif defender.ward_left > 0.0 and not (riposte and attacker==foe and not ranged):
+	elif defender.ward_left > 0.0:
 		defender.ward_left = 0.0
 		damage = ceili(damage*.20)
 		defender.hp = maxi(0,defender.hp-damage)
@@ -672,23 +607,17 @@ func resolve(attacker: Fighter, defender: Fighter, hit: Dictionary, ranged := fa
 		cue.emit('guard')
 		return
 	else:
-		var shattered:=riposte and attacker==foe and not ranged and defender.ward_left>0.0
-		if shattered: defender.ward_left=0.0
-		# The telegraphed stance lets the guardian finish a counter through a short cut.
-		var braces:=defender==foe and riposte and not ranged and attacker.attack==Fighter.QUICK
-		if braces and boss == 1:
-			damage = ceili(damage / 3.0)
-		if not braces: defender.begin('stun')
-		# Later guardians answer a hit instead of finishing an old wait after recoil.
-		if defender==foe and boss!=0:
-			ai_time=minf(ai_time,.09 if boss==1 else .025)
-		var drain := float(attacker.power.get('drain',0.0)) if not ranged and attacker.attack == Fighter.POWER else 0.0
+		if _stagger_on_hit(attacker,defender,damage,ranged):
+			defender.begin("stun")
+		var drain := float(hit.get("drain",0.0))
+		if not ranged and attacker.attack == Fighter.POWER:
+			drain = float(attacker.power.get("drain",0.0))
+		drain = minf(drain,defender.stamina)
 		if drain > 0.0:
 			defender.spend_stamina(drain)
 			_feedback(defender,'−%d viață  •  −%d suflu' % [damage,int(drain)],DAMAGE_COLOR)
 		else:
-			var report:='Scut străpuns · −%d' if shattered else ('Ține piept · −%d' if braces else '−%d viață')
-			_feedback(defender,report % damage,DAMAGE_COLOR)
+			_feedback(defender,"−%d viață" % damage,DAMAGE_COLOR)
 		if not ranged and attacker.attack == Fighter.POWER and attacker.power.has('heal') and attacker.hp > 0:
 			var heal := mini(attacker.max_hp-attacker.hp,mini(defender.hp,int(attacker.power.heal)))
 			attacker.hp += heal
@@ -696,6 +625,17 @@ func resolve(attacker: Fighter, defender: Fighter, hit: Dictionary, ranged := fa
 	defender.hp = maxi(0,defender.hp-damage)
 	_sparks(hit.at,'ff614a')
 	cue.emit('impact')
+
+# A planted boss follows through and remains open during its authored recovery.
+# A light cut can catch the initial setup. A committed cut can break the full windup.
+func _stagger_on_hit(attacker: Fighter, defender: Fighter, damage: int, ranged: bool) -> bool:
+	if not physical_boss or defender != foe or damage >= defender.hp:
+		return true
+	var heavy := not ranged and attacker.attack == Fighter.COMMITTED
+	if physical_boss.action == 0:
+		return heavy
+	var windup: float = physical_boss.timing().x
+	return physical_boss.clock < windup*(1.0 if heavy else .15)
 
 func _feedback(fighter: Fighter, words: String, tint: Color) -> void:
 	var i := 0 if fighter == hero else 1
@@ -709,9 +649,10 @@ func _camera(dt: float) -> void:
 
 func _frame_camera(mid: float, gap: float, dt: float) -> void:
 	var z := maxf(4.98,(gap+2.55)/1.21)
-	var target := Vector3(mid+.31,1.76,z)
+	var balaur := physical_boss != null and boss == 3
+	var target := Vector3(mid+(.62 if balaur else .31),1.76,z+(.62 if balaur else 0.0))
 	camera.position = camera.position.lerp(target,clampf(dt*9,0,1))
-	camera.look_at(to_global(Vector3(camera.position.x-.31,1.33,0)))
+	camera.look_at(to_global(Vector3(camera.position.x-.31,1.57 if balaur else 1.33,0)))
 
 func _sparks(p: Vector3,ink: String) -> void:
 	var at := to_local(p)
@@ -871,6 +812,8 @@ func _update_hud(dt: float) -> void:
 			values[idx].text = '%d / %d' % [floori(current[j]),roundi(maximum[j])]
 		if finished:
 			statuses[i].text = ''
+		elif i == 1 and physical_boss and physical_boss.action:
+			statuses[i].text = physical_boss.status()
 		elif f.power_winding():
 			statuses[i].text = f.power.name
 		elif f.state == 'broken':

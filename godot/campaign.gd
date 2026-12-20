@@ -4,6 +4,7 @@ const ProofBoard = preload('res://proofs/board.gd')
 var proof_board: ProofBoard
 
 const Journey = preload('res://journey.gd')
+const ParishLife = preload('res://horezu/life.gd')
 const Bells = Journey.Bells
 const Workbench = preload('res://regions/workbench.gd')
 const WinterView = preload('res://regions/winter_view.gd')
@@ -85,6 +86,7 @@ var bell_choice_answers: Array = []
 var bell_restage := false
 var story := Journey.new()
 var valley := Valley.new()
+var parish_life := ParishLife.new()
 var ui := Folio.new()
 var audio := Sound.new()
 var region_score := RegionScore.new()
@@ -150,6 +152,8 @@ func _ready() -> void:
 	_apply_mute()
 	add_child(valley)
 	valley.build(story)
+	valley.ground.add_child(parish_life)
+	parish_life.build()
 	PersonalEncounters.dress_children(valley)
 	valley.hunt.cue.connect(audio.cue)
 	valley.hunt.cleared.connect(_quarry_down)
@@ -310,6 +314,7 @@ func _save_appearance() -> void:
 	_back_to_gear()
 
 func _begin() -> void:
+	parish_life.reset_tile()
 	if mode=='create':
 		story.data.name=story.data.name.strip_edges().left(20)
 		if story.data.name.is_empty(): story.data.name='Toma'
@@ -323,7 +328,7 @@ func _begin() -> void:
 		var offset:Vector3=valley.hero.position-valley.villagers.child.position
 		valley.yaw=atan2(offset.x,offset.z)
 		valley.zoom=3.4
-	if not valley.can_walk(valley.hero.position): valley.hero.position=Journey.START
+	valley.hero.position=valley.valley_landing(valley.hero.position)
 	valley.set_portrait(false)
 	Outfit.dress(valley.hero.body,story.data)
 	if story.data.bells.region!='valley': valley.load_floor(story,story.data.bells.anchor)
@@ -456,6 +461,12 @@ func _process(dt:float) -> void:
 	water=minf(water,minf(absf(p.z+7),p.distance_to(Journey.SITES.ford)))
 	audio.water(1-smoothstep(1.0,8.0,water))
 	var near: String=Journey.PLACES.get(valley.nearby,'')
+	if ParishLife.INSPECTIONS.has(valley.nearby):
+		near='Cercetează · '+near
+	elif ParishLife.ROLES.has(valley.nearby):
+		near=ParishLife.ROLES[valley.nearby][0]+' · '+near
+	elif ParishLife.at_porch(p,valley.nearby):
+		near='Cercetează · Pridvorul bisericii'
 	if not story.in_prologue() and valley.nearby in ['ruin','roots','altar']:
 		var id:=['ruin','roots','altar'].find(valley.nearby)
 		if id not in story.data.hunts: near+='    ·    X: '+Journey.Oath.HUNTS[id]
@@ -651,6 +662,9 @@ func _interact() -> void:
 		ui.toast('Apropie-te de un loc de cercetat sau de o ieșire.')
 		return
 	if id.is_empty():
+		if not valley.room and ParishLife.at_porch(valley.hero.position,id):
+			_parish_page('Pridvorul bisericii',ParishLife.PORCH_NOTE)
+			return
 		ui.toast('Apropie-te de un om sau de un loc de pe hartă.')
 		return
 	var mountain:=story.mountain_task()
@@ -679,11 +693,44 @@ func _interact() -> void:
 	elif DYERS.has(id):
 		var dye:int=Journey.DYES[id]
 		_dialogue({'speaker':DYERS[id][0],'words':DYERS[id][1],'dye':dye},false)
+	elif ParishLife.INSPECTIONS.has(id):
+		_parish_inspection(id)
 	elif id=='forge':
 		_inventory(true)
 	else:
 		_dialogue({'speaker':Journey.PLACES[id],'words':GREETINGS[id],
 			'voice_speaker':GREETING_VOICES.get(id,'')},false)
+
+func _parish_inspection(id: String) -> void:
+	_parish_page(Journey.PLACES[id],ParishLife.inspection_words(id,parish_life.tile_set),
+		id=='horezu_pottery' and not parish_life.tile_set)
+
+func _parish_page(title: String, words: String, offer_tile := false) -> void:
+	_screen('dialogue')
+	ui.box(143,389,994,294)
+	ui.text(title,181,405,884,48,32,ui.GOLD,true)
+	ui.text(words,181,457,915,131,22,ui.BONE,true)
+	if offer_tile:
+		ui.button('Așază semnul pe suport',181,602,451,_set_parish_tile,true)
+		ui.button('Înapoi la drum',642,602,450,_walk)
+	else:
+		ui.button('Înapoi la drum',181,602,911,_walk,true)
+	# An inspected place has no actor: the narrator reads it, keeping the place as the caption.
+	valley.conversation.begin(valley,'',valley.nearby)
+	_read_aloud('',words)
+	_focus_parish_actions()
+
+func _focus_parish_actions() -> void:
+	for button: Button in ui.actions:
+		button.gui_input.connect(func(event: InputEvent):
+			if event is InputEventJoypadButton and event.button_index==JOY_BUTTON_A and event.pressed:
+				button.accept_event()
+				button.pressed.emit())
+	ui.actions[0].grab_focus()
+
+func _set_parish_tile() -> void:
+	parish_life.set_tile()
+	_walk('Săgeata arată cotul uliței spre fântână.')
 
 func _personal_prompt() -> void:
 	personal_button=ui.button('',810,84,448,_open_personal,false,40)
@@ -789,7 +836,11 @@ func _dialogue(step:Dictionary, main:=true, bell_id: String='', next:=Callable()
 	var words:String=step.words
 	if main and bell_page.is_empty() and not mountain_page and not forest_page and not oath_page and story.data.q==10 and not story.in_arc() and story.data.choices.get('9')==0:
 		words='Am primit și scrisoarea judelui. '+words
-	ui.text(words,181,457,915,131,20 if words.length()>220 else 22,ui.BONE,true)
+	var role: Array=ParishLife.ROLES.get(valley.nearby,[])
+	var identify: bool=not valley.region and not valley.room and not role.is_empty() and (
+		step.speaker==role[0] or step.speaker==Journey.PLACES[valley.nearby])
+	ui.text(words,181,457,915,102 if identify else 131,20 if words.length()>220 else 22,ui.BONE,true)
+	if identify: ui.text(role[1],181,559,915,34,18,ui.AQUA)
 	if step.has('dye'):
 		var learned:bool=bool(story.data.dyes & (1<<(step.dye-4)))
 		var action: String='Îmbracă' if learned else 'Primește și îmbracă'
@@ -821,6 +872,7 @@ func _dialogue(step:Dictionary, main:=true, bell_id: String='', next:=Callable()
 		ui.button('Nu încă',642,602,450,_walk)
 	else:
 		ui.button('Continuă   ·   Enter',181,602,911,_advance,true)
+	if identify: _focus_parish_actions()
 	_read_aloud(speaker,words)
 
 func _open_proof(step: Dictionary, resolved := Callable(), closed := Callable()) -> void:
@@ -1475,6 +1527,16 @@ func _pause_unfocused() -> void:
 		_pause_duel()
 
 func _unhandled_input(event:InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed and not valley.region:
+		if mode=='walk' and event.button_index==JOY_BUTTON_A:
+			_interact()
+		elif mode=='walk' and event.button_index==JOY_BUTTON_BACK:
+			_map()
+		elif mode=='map' and event.button_index in [JOY_BUTTON_BACK,JOY_BUTTON_B]:
+			_resume_exploration()
+		else: return
+		get_viewport().set_input_as_handled()
+		return
 	if not _can_orbit(): return
 	var captured:=_direct() and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED
 	if event is InputEventPanGesture:

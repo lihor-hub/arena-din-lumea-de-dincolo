@@ -9,7 +9,8 @@ const NAMES := {'Mărioara':'child','Bătrânul clopotar':'villager','Fierarul M
 	'Ciobănița Stana':'sheep','Pustnicul Onufrie':'hermit','Stareța Irina':'abbey',
 	'Vătaful Costea':'costea','Grăjdarul conacului':'villager','Sânziana':'bells_sanziana','Vânătorul Petru':'lodge',
 	'Dochia, țesătoarea':'hamlet','Sima, negustorul':'market','Oprea, străjerul':'bailey',
-	'Ileana Ielelor':'dance','Luca':'luca','Ionuț, ucenicul morii':'ionut'}
+	'Ileana Ielelor':'dance','Luca':'luca','Ionuț, ucenicul morii':'ionut',
+	'Grigore, grăjdarul':'calare_grajd'}
 
 var actor: Node3D
 var _partner: Folk

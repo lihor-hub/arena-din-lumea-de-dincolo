@@ -12,8 +12,8 @@ static func contact(attacker: Fighter, target: Fighter, blade_radius: float) -> 
 	return _sweep(start,end,target,blade_radius,blade_radius,interval)
 
 # Projectile endpoints at segment start/end, which may be a partial tick on release.
-static func flight(previous: Array[Vector3], current: Array[Vector3], target: Fighter, radius: float, blade_radius: float, interval := Vector2(0,1)) -> Dictionary:
-	return _sweep(previous,current,target,radius,blade_radius,interval)
+static func flight(previous: Array[Vector3], current: Array[Vector3], target: Fighter, radius: float, blade_radius: float, interval := Vector2(0,1), can_guard := true) -> Dictionary:
+	return _sweep(previous,current,target,radius,blade_radius,interval,can_guard)
 
 static func _drift(start: Array[Vector3], end: Array[Vector3]) -> float:
 	var a := start[1]-start[0]
@@ -27,8 +27,8 @@ static func _segment_at(start: Array[Vector3], end: Array[Vector3], t: float) ->
 	var base := start[0].lerp(end[0],t)
 	return [base,base+_edge(start,end,t)]
 
-static func _sweep(previous: Array[Vector3], current: Array[Vector3], target: Fighter, radius: float, blade_radius: float, interval: Vector2) -> Dictionary:
-	var guard := target.blocking()
+static func _sweep(previous: Array[Vector3], current: Array[Vector3], target: Fighter, radius: float, blade_radius: float, interval: Vector2, can_guard := true) -> Dictionary:
+	var guard := can_guard and target.blocking()
 	var drift := _drift(target.last_edge,target.edge) if guard else 0.0
 	for j in target.hurt.size():
 		drift = maxf(drift,target.last_hurt[j].distance_to(target.hurt[j]))

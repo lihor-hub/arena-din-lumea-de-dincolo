@@ -2,6 +2,7 @@ extends SceneTree
 
 # godot --headless --path godot --script res://tests/test_dress.gd
 const Duel = preload('res://duel.gd')
+const Fighter = preload('res://fighter.gd')
 const Enemies = preload('res://enemies.gd')
 var failures := 0
 
@@ -20,15 +21,17 @@ func _run() -> void:
 		root.add_child(duel)
 		duel.set_physics_process(false)
 		var arena := duel.get_node('Arena') as Node3D
-		if duel.has_node('BestiaryAtmosphere'): arena = duel
-		var foe := duel.foe
-		var blade := foe.sword.get_node('Sword') as Node3D
 		var dressed := boss != 0
-		_check(blade.visible == not dressed, 'Duel attaches the selected costume: boss %d' % boss)
+		_check(not duel.foe.sword.visible and not duel.foe.sword.has_node('BestiaryOutfit'),
+			'Campaign boss %d hides the stock weapon and its outfit' % boss)
 		_check(arena.has_node('BestiaryAtmosphere') == dressed, 'Duel attaches the selected atmosphere: boss %d' % boss)
 		var atmosphere_count := arena.get_child_count()
 		duel.restart()
 		_check(arena.get_child_count() == atmosphere_count, 'Restart does not stack atmosphere')
+		var foe := Fighter.new()
+		duel.add_child(foe)
+		foe.build(true)
+		var blade := foe.sword.get_node('Sword') as Node3D
 		foe.strike(foe.COMMITTED)
 		foe.clock = 0.62
 		foe.pose(0.0)
@@ -53,5 +56,5 @@ func _run() -> void:
 			_check(is_equal_approx(tip,foe.point.position.y), 'Visible blade ends at the original tip')
 		duel.free()
 		await process_frame
-	if failures == 0: print('PASS: All six outfits, hit positions, sword tips and atmosphere lifecycle')
+	if failures == 0: print('PASS: Campaign weapon visibility, legacy costume geometry, and atmosphere lifecycle')
 	quit(1 if failures else 0)

@@ -4,11 +4,13 @@ extends RefCounted
 # with true world positions (uniform scale), clickable pins and a keyboard legend.
 # Usage (after ui.clear()): Atlas.show_map(ui, journey, valley, route, close)
 
+const Horezu = preload('res://horezu/layout.gd')
 const Journey = preload('res://journey.gd')
 const SERIF = preload('res://fonts/LiberationSerif-Bold.ttf')
 
 # Map frame and world→map transform (north = -Z is up, one scale on both axes).
 const PAPER := Rect2(22, 14, 876, 692)
+const PIN_SIZE := Vector2(26, 26)
 # Two parchment sheets: the valley with the western uplands, and the eastern forest.
 const VIEWS := [
 	{'tab': 'Valea și plaiul', 'title': 'Ținutul celor Trei Clopote', 'x0': -86.0, 'x1': 33.5, 'scale': 6.9, 'origin': Vector2(637, 108)},
@@ -35,7 +37,7 @@ const ROADS := [
 	[Vector2(.6,-37), Vector2(4.4,-38.7), Vector2(9,-41)],
 ]
 # Use the same switchbacks as the mountain terrain.
-static var trails := [[Vector2(-19,-31),Vector2(-26,-32.6),Vector2(-33,-33)]] + preload('res://uplands.gd').TRAILS
+static var trails := [Journey.SHRINE_TRAIL] + preload('res://uplands.gd').TRAILS
 const LABEL_AT := Vector2(-58, -41.5)
 # Footpaths to outlying sites (x, z), drawn dotted.
 const PATHS := [
@@ -44,8 +46,8 @@ const PATHS := [
 	[Vector2(5,-32), Vector2(10,-29.4), Vector2(14,-30)],
 	[Vector2(-6,2), Vector2(-10,3.5), Vector2(-15,2.5), Vector2(-19,1)],
 	[Vector2(.4,-21), Vector2(6,-20), Vector2(13,-21.5), Vector2(20,-22)],
-	[Vector2(-5.5,-29), Vector2(-10,-30.5), Vector2(-15,-30), Vector2(-19,-31)],
 	[Vector2(0,-45), Vector2(5,-47), Vector2(11,-50), Vector2(17,-51)],
+	Horezu.COURT, Horezu.GRAVES,
 ]
 
 const INK := Color('3b2a1c')
@@ -79,7 +81,7 @@ static func show_map(ui, journey, valley, route: Callable, close: Callable, view
 	var goal: String = valley.goal
 	var hero_p: Vector3 = valley.hero.position
 	var heading: float = valley.hero.rotation.y
-	var state := {'sel': '', 't': 0.0}
+	var state := {'hover': '', 'focus': '', 't': 0.0}
 
 	var art := Control.new()
 	art.size = Vector2(1280, 720)
@@ -102,28 +104,31 @@ static func show_map(ui, journey, valley, route: Callable, close: Callable, view
 
 	# clickable pins on the map
 	for key in order:
-		var p := map_point(sites[key])
 		var pin := Button.new()
 		pin.flat = true
 		pin.focus_mode = Control.FOCUS_NONE
 		pin.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		for s in ['normal', 'hover', 'pressed', 'focus']:
 			pin.add_theme_stylebox_override(s, StyleBoxEmpty.new())
-		pin.size = Vector2(40, 46)
-		pin.position = p - Vector2(20, 30)
-		pin.mouse_entered.connect(func(): state.sel = key)
-		pin.mouse_exited.connect(func(): if state.sel == key: state.sel = '')
+		pin.size = PIN_SIZE
+		pin.position = _pin_at(sites[key]) - PIN_SIZE * .5
+		pin.mouse_entered.connect(func(): state.hover = key)
+		pin.mouse_exited.connect(func(): if state.hover == key: state.hover = '')
 		pin.pressed.connect(func(): route.call(key))
 		ui.page.add_child(pin)
 
 	# side legend: numbered, readable, keyboard focusable
 	_legend_frame(ui)
+	var tabs: Array[Button]=[]
 	for t in VIEWS.size():
 		var tab: Button = ui.button(VIEWS[t].tab, 918 + t * 172, 84, 168, func():
 			ui.clear()
 			show_map(ui, journey, valley, route, close, t), t == view, 30)
 		tab.add_theme_font_size_override('font_size', 14)
+		_bind_confirm(tab)
+		tabs.append(tab)
 	var first: Button
+	var entries: Array[Button]=[]
 	var cols := 1 if order.size() <= 14 else 2
 	var rows := ceili(order.size() / float(cols))
 	var step := minf(36.0, 516.0 / rows)
@@ -149,15 +154,42 @@ static func show_map(ui, journey, valley, route: Callable, close: Callable, view
 		num.add_theme_font_size_override('font_size', 13)
 		num.add_theme_color_override('font_color', Color('f0bd71'))
 		b.add_child(num)
-		b.focus_entered.connect(func(): state.sel = key)
-		b.mouse_entered.connect(func(): state.sel = key)
+		b.focus_entered.connect(func(): state.focus = key)
+		b.focus_exited.connect(func(): if state.focus == key: state.focus = '')
+		b.mouse_entered.connect(func(): state.hover = key)
+		b.mouse_exited.connect(func(): if state.hover == key: state.hover = '')
+		_bind_confirm(b)
+		entries.append(b)
 		if key == goal or first == null: first = b
 	var back: Button = ui.button('Înapoi la drum   ·   M', 918, 644, 340, close, false, 44)
 	back.add_theme_font_size_override('font_size', 18)
+	_bind_confirm(back)
+	for i in entries.size():
+		var b := entries[i]
+		var col := i / rows
+		b.focus_neighbor_top=b.get_path_to(tabs[col] if i%rows==0 else entries[i-1])
+		b.focus_neighbor_bottom=b.get_path_to(back if i%rows==rows-1 or i==entries.size()-1 else entries[i+1])
+		if col>0: b.focus_neighbor_left=b.get_path_to(entries[i-rows])
+		elif i+rows<entries.size(): b.focus_neighbor_right=b.get_path_to(entries[i+rows])
+	for t in tabs.size():
+		tabs[t].focus_neighbor_bottom=tabs[t].get_path_to(entries[mini(t*rows,entries.size()-1)])
+	back.focus_neighbor_top=back.get_path_to(entries[rows-1])
 	if first: first.grab_focus()
+
+static func _bind_confirm(button: Button) -> void:
+	# The project has no global joypad accept binding; enable it only in the atlas.
+	button.gui_input.connect(func(event: InputEvent):
+		var confirm: bool=event is InputEventJoypadButton and event.button_index==JOY_BUTTON_A
+		confirm=confirm or (event is InputEventKey and event.keycode in [KEY_ENTER,KEY_KP_ENTER])
+		if confirm and event.is_pressed() and not event.is_echo():
+			button.accept_event()
+			button.pressed.emit())
 
 static func map_point(p: Vector3) -> Vector2:
 	return ORIGIN + Vector2(p.x, p.z - MIN_Z) * SCALE
+
+static func _pin_at(p: Vector3) -> Vector2:
+	return map_point(p) + Vector2(0, 8)
 
 static func _mp(v: Vector2) -> Vector2:
 	return ORIGIN + Vector2(v.x, v.y - MIN_Z) * SCALE
@@ -179,7 +211,8 @@ static func _paint(c: CanvasItem, sites: Dictionary, order: Array) -> void:
 	var avoid: Array[Vector2] = []
 	for k in sites: avoid.append(map_point(sites[k]))
 	var road_pts: Array[Vector2] = []
-	for road in ROADS:
+	var roads := ROADS + [Horezu.ROAD, Journey.SHRINE_APPROACH]
+	for road in roads:
 		for p in _smooth(road): road_pts.append(p)
 	for road in PATHS:
 		for p in _smooth(road): road_pts.append(p)
@@ -189,7 +222,7 @@ static func _paint(c: CanvasItem, sites: Dictionary, order: Array) -> void:
 	_ford(c)
 	_ravine(c)
 	_wilds(c, rng, avoid, road_pts)
-	for road in ROADS: _road(c, _smooth(road))
+	for road in roads: _road(c, _smooth(road))
 	for road in PATHS: _path(c, _smooth(road))
 	for road in trails: _trail(c, _smooth(road))
 	_region_label(c, 'DINCOLO DE VALE', _mp(LABEL_AT))
@@ -518,7 +551,15 @@ static func _landmark(c: CanvasItem, key: String, p: Vector2) -> void:
 			c.draw_polyline(arc, INK, 1.2, true)
 			c.draw_arc(q + Vector2(0, 2), 8, PI, TAU, 12, INK, 1.4, true)
 		'grave':
+			_church(c, q + Vector2(0, -18), .65)
 			for k in 3: _cross(c, q + Vector2(-10 + k * 10, (k % 2) * 3), .7 + .15 * (k % 2))
+		'horezu_pottery':
+			for dx in [-7, 7]:
+				c.draw_circle(q + Vector2(dx, -6), 6, Color('af6742'))
+				c.draw_rect(Rect2(q + Vector2(dx - 3, -15), Vector2(6, 4)), INK)
+		'horezu_well':
+			c.draw_circle(q + Vector2(0, -7), 8, INK)
+			c.draw_circle(q + Vector2(0, -7), 5, WATER)
 		'manor':
 			_house(c, q + Vector2(-8, 0), 1.0, Color('f0e6cf'), Color('6e1430'))
 			_house(c, q + Vector2(9, 2), .8, Color('f0e6cf'), Color('6e1430'))
@@ -627,20 +668,14 @@ static func _cross(c: CanvasItem, p: Vector2, s: float) -> void:
 
 static func _overlay(c: CanvasItem, sites: Dictionary, names: Dictionary, order: Array, goal: String, hero: Vector3, heading: float, state: Dictionary) -> void:
 	var t: float = state.t
-	var sel: String = state.sel
+	var sel: String = state.hover if not state.hover.is_empty() else state.focus
 	var hp := map_point(hero)
 	var away := not PAPER.grow(-30).has_point(hp)
 	if away: hp = Vector2(clampf(hp.x, PAPER.position.x + 34, PAPER.end.x - 34), clampf(hp.y, PAPER.position.y + 34, PAPER.end.y - 34))
-	# route preview from the hero to the selected site, else to the goal
-	var target := sel if sites.has(sel) else goal
-	if sites.has(target):
-		var tp := map_point(sites[target])
-		var col := Color(RED, .85) if target == goal else Color('2e4f6e', .9)
-		_dashes(c, hp, tp, col, fmod(t * 30.0, 14.0))
 	# numbered badges
 	for i in order.size():
 		var key: String = order[i]
-		var p := map_point(sites[key]) + Vector2(0, 8)
+		var p := _pin_at(sites[key])
 		var focus := key == sel
 		var is_goal := key == goal
 		c.draw_circle(p + Vector2(1.5, 2), 10.5, Color(0, 0, 0, .3))
@@ -676,7 +711,7 @@ static func _overlay(c: CanvasItem, sites: Dictionary, names: Dictionary, order:
 		var w := SERIF.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 22
 		var pins: Array[Vector2] = []
 		for k in sites:
-			if k != sel: pins.append(map_point(sites[k]) + Vector2(0, 8))
+			if k != sel: pins.append(_pin_at(sites[k]))
 		var box := Rect2()
 		var best := INF
 		for off in [Vector2(-w * .5, 22), Vector2(18, -5), Vector2(-w - 18, -5), Vector2(-w * .5, -66)]:
@@ -693,15 +728,6 @@ static func _overlay(c: CanvasItem, sites: Dictionary, names: Dictionary, order:
 		c.draw_rect(box.grow(1), INK)
 		c.draw_rect(box, Color('f6ead0'))
 		c.draw_string(SERIF, box.position + Vector2(0, 19), label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 17, INK)
-
-static func _dashes(c: CanvasItem, a: Vector2, b: Vector2, col: Color, phase: float) -> void:
-	var d := b.distance_to(a)
-	if d < 1.0: return
-	var dir := (b - a) / d
-	var s := phase
-	while s < d:
-		c.draw_line(a + dir * s, a + dir * minf(s + 7.0, d), col, 2.4, true)
-		s += 14.0
 
 # ---------------- helpers ----------------
 

@@ -47,6 +47,7 @@ CAST = {
     'Pustnicul Onufrie': (.88, 98, .83, 1.16),
     'Stareța Irina': (1.13, 188, .88, 1.09),
     'Grigore, grămăticul': (1.07, 138, .97, .97),
+    'Grigore, grăjdarul': (.95, 108, .92, 1.05),
     'Logofătul conacului': (.96, 123, .82, 1.04),
     'Dochia, țesătoarea': (1.16, 196, 1.13, 1.02),
     'Sima, negustorul': (1.02, 141, 1.18, .93),

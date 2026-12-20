@@ -176,14 +176,8 @@ func run() -> void:
 			var duel = game.duel
 			duel.set_physics_process(false)
 			check(not duel.challenge.visible and not duel.prompt_panel.visible,'single confirmation starts campaign duel')
-			if duel.RIPOSTE_TELLS.has(duel.boss):
-				Driver.play(duel,1.68,false)
-				check(duel.finished and duel.hero.hp==0 and duel.foe.hp>0,'ward and quick-cut spam loses at '+id)
-				duel.restart()
-			var parries:=Driver.play(duel,1.51 if duel.RIPOSTE_TELLS.has(duel.boss) else 1.68)
-			if duel.RIPOSTE_TELLS.has(duel.boss):
-				check(duel.ripostes_cleared>=1,'a telegraphed counter was answered at '+id)
-				if duel.boss==1: check(parries>0,'the graveyard counter can be parried')
+			check(duel.physical_boss != null, "encounter controller at "+id)
+			Driver.play(duel,1.49)
 			print('DUEL ',id,' hp ',duel.hero.hp,' : ',duel.foe.hp)
 			if not check(duel.finished and duel.hero.hp>0,'victory at '+id): break
 			for tick in 62: duel._physics_process(DT)

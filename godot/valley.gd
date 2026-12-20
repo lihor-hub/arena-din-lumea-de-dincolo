@@ -1,5 +1,6 @@
 extends Node3D
 
+const Horezu = preload('res://horezu/layout.gd')
 const Journey = preload('res://journey.gd')
 const RegionSpace = preload('res://regions/region_space.gd')
 const Interior = preload('res://interior.gd')
@@ -14,6 +15,7 @@ const Landscape = preload('res://landscape.gd')
 const F = preload('res://form.gd')
 const Fighter = preload('res://fighter.gd')
 const Bestiary = preload('res://enemies.gd')
+const BossCombat = preload('res://duel.gd').PHYSICAL_BOSSES
 const AREA := Rect2i(-170,-124,461,153)
 const Legend = preload('res://legend.gd')
 var legend:=Legend.new()
@@ -38,6 +40,8 @@ var homecoming_art:=Node3D.new()
 var homecoming_rows: Array=[]
 var homecoming_stops: Dictionary={}
 var trail := AStarGrid2D.new()
+var trail_guardian := Vector3.INF
+var trail_grazing := false
 var route: Array[Vector3] = []
 var goal := ''
 var nearby := ''
@@ -58,6 +62,8 @@ var sprint := 100.0
 var winded := false
 var show_marker := false
 var guardian: Fighter
+# The duel's own body and weapon for this boss, held at rest: sword, buzdugan, or bare claws and heads.
+var guardian_body: Node3D
 var current_boss := -1
 var destination := Vector3.ZERO
 var conversation:=Conversation.new()
@@ -127,8 +133,10 @@ func build(journey: Journey) -> void:
 		F.taper(marker,p,b,.025,.025,'ffd67b',true)
 	F.round_part(marker,Vector3.ZERO,Vector3.ONE*.138,'fff3b6',true)
 	var saved := Vector3(journey.data.x,0,journey.data.z)
-	hero.position = ground.surface(saved) if ground.can_stand(saved) else Journey.START
+	hero.position = ground.surface(saved)
 	set_task(journey)
+	hero.position = valley_landing(saved)
+	_navigate(false)
 	_update_camera(1)
 
 func _add_person(id: String, p: Vector3, key: String = '') -> void:
@@ -200,9 +208,7 @@ func set_task(journey: Journey, bell_task: Dictionary = {}) -> void:
 	summer.restore(self,journey)
 	bronze.visible=journey.data.mountain<=2 or (journey.data.bronze==1 and journey.data.mountain>=7)
 	var grazing:bool=journey.data.bronze!=0 or journey.data.mountain<Journey.Mountain.STEPS.size()
-	if grazing!=ground.flock.visible:
-		ground.flock.visible=grazing
-		trail=AStarGrid2D.new()
+	ground.flock.visible=grazing
 	ground.mill_running=journey.celebrating() or q>1 or (q==1 and journey.data.arc>=2)
 	show_marker=not journey.tracked().is_empty()
 	marker.visible=show_marker and not portrait
@@ -247,6 +253,7 @@ func set_task(journey: Journey, bell_task: Dictionary = {}) -> void:
 		if guardian:
 			guardian.free()
 			guardian=null
+			guardian_body=null
 		current_boss=boss
 		if boss>=0:
 			guardian=Fighter.new()
@@ -255,7 +262,14 @@ func set_task(journey: Journey, bell_task: Dictionary = {}) -> void:
 			guardian.rotation.y=PI/2
 			guardian.build(true)
 			guardian.attacks_enabled=false
-			Bestiary.dress(guardian,boss,null)
+			Bestiary.dress(guardian,boss,null,not BossCombat.has(boss))
+			guardian_body=null
+			if BossCombat.has(boss):
+				guardian_body=BossCombat[boss].new()
+				guardian.add_child(guardian_body)
+				guardian_body.setup(guardian,null)
+				guardian.pose(0.0)
+				guardian_body.contact(0.0)
 	if bell_task.is_empty():
 		_set_goal(goal,show_marker)
 	else:
@@ -459,6 +473,7 @@ func _process(dt: float) -> void:
 		guardian.rotation.y=lerp_angle(guardian.rotation.y,atan2(offset.z,-offset.x),minf(1,dt*4))
 		guardian.guard_lift=move_toward(guardian.guard_lift,1 if offset.length()<4 else 0,dt*2)
 		guardian.pose(dt)
+		if guardian_body: guardian_body.contact(0.0)
 	if not active: return
 	if hunt.drawn and hunt.focused:
 		var foe:=hunt.target()
@@ -491,7 +506,8 @@ func _update_camera(dt: float) -> void:
 		return
 	var boom := Vector3(sin(yaw),0,cos(yaw))
 	var distance := zoom*cos(pitch)
-	# Retract immediately at walls, then ease back out. Tilt from above in tight corners.
+	var parish := not room and not region and p.x>=-Landscape.MAX_X and Horezu.LIMIT.grow(zoom).has_point(Vector2(p.x,p.z))
+	# Around the parish, keep the retracted lens on the checked sightline, not in the roof above it.
 	for i in range(1,ceili(distance*4)+1):
 		var sample:=p+boom*(i*.25)
 		if region:
@@ -506,6 +522,7 @@ func _update_camera(dt: float) -> void:
 			if ground.height(sample)+.28>sample.y or (sample.x<0 and Landscape.Uplands.obscures(sample)):
 				distance=maxf(.06,i*.25-.48)
 				break
+		else: sample.y+=(1.21 if parish else 1.18)+i*.25*tan(pitch)
 		# Near foliage is cut away by the shaders; don't crush the camera against the hero.
 		if sample.x>Landscape.MAX_X and i<=10 and not Landscape.WoodArt.blocked(sample): continue
 		if not (room.clear_view(sample) if room else ground.clear_view(sample)):
@@ -519,6 +536,7 @@ func _update_camera(dt: float) -> void:
 		height=maxf(1.21+boom_length*tan(pitch)+tight*1.35,ground.height(p+boom*boom_length)-p.y+.32)
 	if room: height=clampf(height,.65,room.height-.48)
 	if region: height=1.21+boom_length*tan(pitch)
+	if parish: height=1.21+boom_length*tan(pitch)
 	lens.position=p+boom*boom_length+Vector3.UP*height
 	lens.look_at(p+Vector3.UP*1.18-boom*lerpf(.72,.12,tight))
 	# Hide the body in close view across renderers. Regional walls keep the
@@ -533,7 +551,9 @@ func _physics_process(dt: float) -> void:
 		return
 	var dx := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	var dz := int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
-	var direction := Vector3(dx,0,dz).normalized().rotated(Vector3.UP,yaw)
+	var input := Vector2(dx,dz).limit_length()
+	if input==Vector2.ZERO: input=Input.get_vector('ui_left','ui_right','ui_up','ui_down')
+	var direction := Vector3(input.x,0,input.y).rotated(Vector3.UP,yaw)
 	var manual:=direction!=Vector3.ZERO
 	if direction!=Vector3.ZERO:
 		face_route=false
@@ -564,6 +584,27 @@ func _physics_process(dt: float) -> void:
 	if hero.walk(hero.position-before,dt): footstep.emit()
 	if before==hero.position and direction!=Vector3.ZERO: route.clear()
 	_navigate(true)
+
+func valley_landing(saved: Vector3) -> Vector3:
+	var p := ground.surface(saved)
+	if can_walk(p): return p
+	# Old saves can land inside new scenery in the parish or by the abbey.
+	var point := Vector2(p.x,p.z)
+	if not Horezu.LIMIT.has_point(point) and not Landscape.HighlandArt.covers_abbey_addition(point):
+		return Journey.START
+	var center := Vector2i((point*2).round())
+	var best := Journey.START
+	var nearest := INF
+	for x in range(-8,9):
+		for z in range(-8,9):
+			var cell := Vector2(center+Vector2i(x,z))*.5
+			var distance := point.distance_squared_to(cell)
+			if distance>=nearest or distance>16: continue
+			var candidate := ground.surface(Vector3(cell.x,0,cell.y))
+			if can_walk(candidate):
+				nearest=distance
+				best=candidate
+	return best
 
 func can_walk(p: Vector3) -> bool:
 	if region: return region.can_stand(p)
@@ -652,16 +693,24 @@ func plot(end: Vector3, follow:=false) -> bool:
 				var cell:=Vector2i(x,z)
 				var p:=Vector3(x*.5,0,z*.5)
 				if not ground.can_stand(p) or _clips_tree(p): trail.set_point_solid(cell)
-				elif x< -66 and not Landscape.Uplands.path_cells.has(cell): trail.set_point_weight_scale(cell,2.4)
+				if x< -66 and not Landscape.Uplands.path_cells.has(cell): trail.set_point_weight_scale(cell,2.4)
 				elif x>66 and not forest_paths.has(cell): trail.set_point_weight_scale(cell,1.9)
-	# NPCs can relocate after a quest. Refresh the few cells around their feet.
+		_weight_parish_roads()
+		trail_grazing=ground.flock.visible
+	if trail_grazing!=ground.flock.visible:
+		for sheep in Landscape.Flock.ANIMALS: _refresh_trail(ground.flock.position+sheep[0])
+		trail_grazing=ground.flock.visible
+	var boss_at := guardian.position if guardian else Vector3.INF
+	if boss_at!=trail_guardian:
+		if trail_guardian.is_finite(): _refresh_trail(trail_guardian)
+		if boss_at.is_finite(): _refresh_trail(boss_at)
+		trail_guardian=boss_at
+	# Refresh only the patches around actors whose position or visibility changed.
 	for actor in villagers.values():
-		if rebuild or not actor.has_meta('cell') or actor.get_meta('cell')!=actor.position or actor.get_meta('shown')!=actor.visible:
-			for p in [actor.get_meta('cell',actor.position),actor.position]:
-				for x in range(roundi(p.x*2)-2,roundi(p.x*2)+3):
-					for z in range(roundi(p.z*2)-2,roundi(p.z*2)+3):
-						var point:=Vector3(x*.5,0,z*.5)
-						trail.set_point_solid(Vector2i(x,z),not can_walk(point) or _clips_tree(point))
+		if rebuild or actor.get_meta('cell',Vector3.INF)!=actor.position or actor.get_meta('shown',false)!=actor.visible:
+			var previous: Vector3=actor.get_meta('cell',actor.position)
+			if previous!=actor.position: _refresh_trail(previous)
+			_refresh_trail(actor.position)
 			actor.set_meta('cell',actor.position)
 			actor.set_meta('shown',actor.visible)
 	var a := Vector2i(roundi(hero.position.x*2),roundi(hero.position.z*2))
@@ -671,8 +720,36 @@ func plot(end: Vector3, follow:=false) -> bool:
 	destination=end
 	var start:=_outside_cell(a,hero.position)
 	var finish:=_outside_cell(b,end)
+	if trail.is_point_solid(start) or trail.is_point_solid(finish): return false
 	for cell in trail.get_id_path(start,finish): route.append(Vector3(cell.x*.5,0,cell.y*.5))
 	return not route.is_empty()
+
+func _refresh_trail(p: Vector3) -> void:
+	var center := Vector2i(roundi(p.x*2),roundi(p.z*2))
+	for x in range(center.x-2,center.x+3):
+		for z in range(center.y-2,center.y+3):
+			var cell := Vector2i(x,z)
+			if AREA.has_point(cell):
+				var point := Vector3(x*.5,0,z*.5)
+				trail.set_point_solid(cell,not can_walk(point) or _clips_tree(point))
+
+func _weight_parish_roads() -> void:
+	var limit := Rect2i(Vector2i(Horezu.LIMIT.position*2),Vector2i((Horezu.LIMIT.size*2).ceil()))
+	for x in range(limit.position.x,limit.end.x):
+		for z in range(limit.position.y,limit.end.y):
+			trail.set_point_weight_scale(Vector2i(x,z),1.85)
+	for points: Array in [Horezu.ROAD,Horezu.COURT,Horezu.GRAVES,Journey.SHRINE_APPROACH,Journey.SHRINE_TRAIL]:
+		for i in range(1,points.size()):
+			var a: Vector2=points[i-1]
+			var b: Vector2=points[i]
+			var lo := Vector2i(((a.min(b)-Vector2.ONE)*2).floor())
+			var hi := Vector2i(((a.max(b)+Vector2.ONE)*2).ceil())
+			for x in range(lo.x,hi.x+1):
+				for z in range(lo.y,hi.y+1):
+					var cell := Vector2i(x,z)
+					var p := Vector2(cell)*.5
+					if limit.has_point(cell) and p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,a,b))<=.81:
+						trail.set_point_weight_scale(cell,1.0)
 
 # A curved trunk can clip the middle of a half-metre edge even with both endpoints clear.
 func _clips_tree(p:Vector3) -> bool:
@@ -719,16 +796,19 @@ func click(screen: Vector2) -> void:
 		var floor_hit=Plane(Vector3.UP,0).intersects_ray(lens.project_ray_origin(screen),lens.project_ray_normal(screen))
 		if floor_hit!=null: plot(floor_hit)
 		return
-	if marker.visible and not lens.is_position_behind(marker.position) and lens.unproject_position(marker.position).distance_to(screen)<32:
+	if marker.visible and not lens.is_position_behind(marker.position) and lens.unproject_position(marker.position).distance_to(screen)<32 and _parish_pin_visible(marker.position):
 		plot(Journey.SITES[goal])
 		return
 	var nearest: String=''
 	var radius:=43.0
 	for id in Journey.SITES:
-		var point: Vector3 = ground.surface(Journey.SITES[id])+Vector3.UP
+		var site: Vector3=Journey.SITES[id]
+		# The two new stops are ground targets, not floating world markers.
+		if site==Horezu.POTTERY or site==Horezu.WELL: continue
+		var point: Vector3 = ground.surface(site)+Vector3.UP
 		if lens.is_position_behind(point): continue
 		var distance:=lens.unproject_position(point).distance_to(screen)
-		if distance<radius:
+		if distance<radius and _parish_pin_visible(point):
 			radius=distance
 			nearest=id
 	if not nearest.is_empty():
@@ -739,6 +819,7 @@ func click(screen: Vector2) -> void:
 	var ray:=lens.project_ray_normal(screen)
 	for i in range(1,961):
 		var p:=origin+ray*(i*.25)
+		if Horezu.LIMIT.has_point(Vector2(p.x,p.z)) and not ground.clear_view(p): return
 		if p.y>ground.height(p): continue
 		var low:=p-ray*.25
 		for j in 7:
@@ -748,3 +829,11 @@ func click(screen: Vector2) -> void:
 		p.y=0
 		plot(p)
 		return
+
+func _parish_pin_visible(target: Vector3) -> bool:
+	if not Horezu.LIMIT.has_point(Vector2(target.x,target.z)): return true
+	var origin := lens.global_position
+	var samples := ceili(origin.distance_to(target)*4)
+	for i in range(1,samples+1):
+		if not ground.clear_view(origin.lerp(target,float(i)/samples)): return false
+	return true

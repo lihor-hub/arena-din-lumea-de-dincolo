@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Horezu = preload('res://horezu/layout.gd')
 const Bells = preload('res://regions/catalog.gd')
 const Mountain = preload('res://mountain_tale.gd')
 const Oath = preload('res://oath_tale.gd')
@@ -16,6 +17,7 @@ const Durable = preload('res://durable.gd')
 const SLOT := 'user://juramant.json'
 const DYES := {'hamlet':4,'market':5,'bailey':6}
 const SITES := {
+	'horezu_pottery':Horezu.POTTERY, 'horezu_well':Horezu.WELL,
 	'hamlet':Vector3(-26,0,1), 'market':Vector3(14,0,4), 'bailey':Vector3(14,0,-30),
 	'mill':Vector3(-19,0,1), 'spring':Vector3(20,0,-22), 'shrine':Vector3(-19,0,-31), 'watch':Vector3(17,0,-51),
 	'square':Vector3(0,0,6), 'toader':Vector3(-6,0,2), 'forge':Vector3(7,0,2),
@@ -29,6 +31,7 @@ const SITES := {
 	'dance':Vector3(98,0,-28), 'lake':Vector3(113,0,-48), 'roots':Vector3(131,0,-32), 'altar':Vector3(138,0,-54)
 }
 const PLACES := {
+	'horezu_pottery':'Atelierul olarului', 'horezu_well':'Fântâna de la livadă',
 	'hamlet':'Cătunul țesătoarelor', 'market':'Ulița târgului', 'bailey':'Curtea străjerilor',
 	'mill':'Moara din luncă', 'spring':'Izvorul Tămăduirii', 'shrine':'Troița din munte', 'watch':'Turnul de veghe',
 	'square':'Piața satului', 'toader':'Judele Toader', 'forge':'Fierăria lui Manea',
@@ -42,6 +45,9 @@ const PLACES := {
 	'dance':'Poiana Ielelor', 'lake':'Lacul Ielelor', 'roots':'Stejarul legământului', 'altar':'Altarul celor doi'
 }
 const START := Vector3(0,0,10)
+# Existing links that close the parish circuit and continue to the mountain.
+const SHRINE_APPROACH := [Vector2(-5.9,-24),Vector2(-10.2,-26),Vector2(-14.6,-29.4),Vector2(-17.1,-30.8),Vector2(SITES.shrine.x,SITES.shrine.z)]
+const SHRINE_TRAIL := [Vector2(SITES.shrine.x,SITES.shrine.z),Vector2(-26,-32.6),Vector2(-33,-33)]
 var data: Dictionary
 
 func _init() -> void:

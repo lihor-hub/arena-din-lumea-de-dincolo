@@ -66,6 +66,7 @@ var strike_cost := Vector2(17, 33)
 var protection := 0
 var guard_cost_scale := 1.0
 var attacks_enabled := true
+var pose_override: Callable
 var bow: Bow
 var bow_cooldown := 0.0
 var power: Dictionary = {}
@@ -546,6 +547,12 @@ func pose(dt: float) -> void:
 		hand = hand.lerp(Vector3(.38,1.53,.145),salute)
 		angle = lerpf(angle,78,salute)
 		lean -= .19*salute
+	if pose_override.is_valid():
+		var targets: Array = pose_override.call(hand,lean,dip,shift)
+		hand = targets[0]
+		lean = targets[1]
+		dip = targets[2]
+		shift = targets[3]
 	var guarded := guard_lift if state == 'guard' or state == 'ready' else 0.0
 	hand = hand.lerp(Vector3(.57,1.055,.145),guarded)
 	angle = lerpf(angle,77,guarded)

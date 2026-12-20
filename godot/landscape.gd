@@ -1,5 +1,8 @@
 extends Node3D
 
+const Horezu = preload('res://horezu/layout.gd')
+const ParishLand = preload('res://horezu/terrain.gd')
+const Parish = preload('res://horezu/architecture.gd')
 const Uplands = preload('res://uplands.gd')
 const Forest = preload('res://forest.gd')
 const WoodArt = preload('res://woodland_art.gd')
@@ -24,7 +27,8 @@ const PALETTES := ['455753', '57674a', '68744c', '707b57', '394b49', '7e8158']
 const SLATE := ['4e5365', '595c69', '424856', '505769', '5c626d']
 const TIMBER := '544333'
 const DARK := '353447'
-const RUTS := 389
+const RUTS := Vector2i(442,389)
+const ROAD_ORIGIN := Vector2(-42,MIN_Z)
 
 var _sites: Dictionary
 var _doors: Dictionary = {}
@@ -38,6 +42,7 @@ var _road_widths: PackedFloat32Array = []
 var _root: Node3D
 var _festival: Node3D
 var _celebrating := false
+var ground_paint: ShaderMaterial
 var brook: ShaderMaterial
 var sky_paint: ShaderMaterial
 var lamps: Array[Node3D]=[]
@@ -74,6 +79,8 @@ func build(sites: Dictionary) -> void:
 	_terrain()
 	_bridge()
 	_village()
+	Parish.build(self)
+	ParishLand.dress(self)
 	_settlements()
 	_landmarks()
 	_new_landmarks()
@@ -81,6 +88,7 @@ func build(sites: Dictionary) -> void:
 	_bell()
 	_zone_dressing()
 	_scatter()
+	ParishLand.dress_meadow_edge(self)
 	_flush(_root)
 	_festival_lights()
 	for node in _root.get_children():
@@ -140,7 +148,8 @@ func _near_site(p: Vector3, radius: float = CLEAR) -> bool:
 
 func clear_view(p: Vector3) -> bool:
 	if p.x>MAX_X and p.z<=-10: return not (Forest.obscures(p) or WoodArt.blocked(p))
-	if p.x<MIN_X: return not (Uplands.blocked(p) or HighlandArt.blocked(p))
+	if p.x<MIN_X: return not (Uplands.blocked(p) or HighlandArt.obscures(p,height))
+	if Parish.blocks_view(p): return false
 	var point := Vector2(p.x,p.z)
 	for obstacle in _occluders:
 		if obstacle.has_point(point): return false
@@ -399,6 +408,10 @@ func _road_network() -> void:
 			_road(points, branch[2])
 	_road([Vector2(-19,-31),Vector2(-26,-32.6),Vector2(-33,-33)],.91)
 	_road([Vector2(20,-22),Vector2(26,-22),Vector2(33,-24)],1.05)
+	for row in [[Horezu.ROAD,1.08],[Horezu.COURT,.77],[Horezu.GRAVES,.55]]:
+		var points: Array[Vector2] = []
+		points.assign(row[0])
+		_road(points,row[1])
 
 func _road(points: Array[Vector2], width: float) -> void:
 	var line := Curve2D.new()
@@ -415,22 +428,32 @@ func _road(points: Array[Vector2], width: float) -> void:
 			_road_widths.append(width)
 
 func _routes() -> ImageTexture:
-	var map := Image.create_empty(RUTS, RUTS, false, Image.FORMAT_RG8)
-	var origin := Vector2(MIN_X, MIN_Z)
-	var scale := Vector2(MAX_X-MIN_X, MAX_Z-MIN_Z) / RUTS
-	for i in _roads.size():
-		var s := _roads[i]
+	var map := Image.create_empty(RUTS.x,RUTS.y,false,Image.FORMAT_RG8)
+	var scale := (Vector2(MAX_X,MAX_Z)-ROAD_ORIGIN)/Vector2(RUTS)
+	var segments := _roads.duplicate()
+	var widths := _road_widths.duplicate()
+	# Continue the paint along the first bends of the existing upland trail.
+	# Keep these segments out of the valley scatter and navigation inputs.
+	var pass_trail: Array = Uplands.TRAILS[0]
+	for i in 2:
+		var a: Vector2 = pass_trail[i]
+		var b: Vector2 = pass_trail[i+1]
+		segments.append(Vector4(a.x,a.y,b.x,b.y))
+		widths.append(.91)
+	for i in segments.size():
+		var s := segments[i]
 		var a := Vector2(s.x,s.y)
 		var b := Vector2(s.z,s.w)
 		var d := b-a
-		var extent := Vector2.ONE*(_road_widths[i]+.23)
-		var start := Vector2i((a.min(b)-extent-origin)/scale)
-		var end := Vector2i((a.max(b)+extent-origin)/scale) + Vector2i.ONE
-		for y in range(maxi(start.y,0), mini(end.y,RUTS)):
-			for x in range(maxi(start.x,0), mini(end.x,RUTS)):
-				var p := origin + (Vector2(x,y)+Vector2.ONE*.5)*scale
+		var extent := Vector2.ONE*(widths[i]+.23)
+		var start := Vector2i((a.min(b)-extent-ROAD_ORIGIN)/scale)
+		var end := Vector2i((a.max(b)+extent-ROAD_ORIGIN)/scale)+Vector2i.ONE
+		for y in range(maxi(start.y,0),mini(end.y,RUTS.y)):
+			for x in range(maxi(start.x,0),mini(end.x,RUTS.x)):
+				var p := ROAD_ORIGIN+(Vector2(x,y)+Vector2.ONE*.5)*scale
 				var distance := p.distance_to(a+d*clampf((p-a).dot(d)/d.length_squared(),0,1))
-				var u := distance/extent.x
+				var width := extent.x-.16*(1.0-smoothstep(-41.0,MIN_X,p.x))
+				var u := distance/width
 				var coverage := clampf((1.0-u)*2.56,0,1)
 				var former := map.get_pixel(x,y)
 				if coverage > former.r or (coverage > .98 and u < former.g):
@@ -458,14 +481,16 @@ func _waterwidth(x: float) -> float:
 	return 1.65 + .24 * sin(x*.31)*sin(x*.145)
 
 func _terrain() -> void:
-	var paint := _shaded(GROUND)
-	paint.set_shader_parameter('routes', _routes())
+	ground_paint = _shaded(GROUND)
+	ground_paint.set_shader_parameter('routes',_routes())
+	ground_paint.set_shader_parameter('road_origin',ROAD_ORIGIN)
+	ground_paint.set_shader_parameter('road_span',Vector2(MAX_X,MAX_Z)-ROAD_ORIGIN)
 	if _sites.has('ruts'):
 		var p := _site('ruts')
-		paint.set_shader_parameter('clue_ruts', Vector2(p.x,p.z))
+		ground_paint.set_shader_parameter('clue_ruts',Vector2(p.x,p.z))
 	for flank in [-1, 1]:
 		var edge := -87.0 if flank < 0 else 41.0
-		_show(_river_strip(edge, flank, false), paint)
+		_show(_river_strip(edge,flank,false),ground_paint)
 	brook = _shaded(BROOK)
 	_show(_river_strip(0.0, 0, true), brook)
 
@@ -548,7 +573,7 @@ func _lamp(p: Vector3, light_on: bool) -> void:
 		_root.add_child(light)
 
 func _village() -> void:
-	for pair in [['toader','house'],['forge','forge'],['manor','manor'],['fort','fort'],['grave','church']]:
+	for pair in [['toader','house'],['forge','forge'],['manor','manor'],['fort','fort']]:
 		if not _sites.has(pair[0]):
 			continue
 		var p := _site(pair[0])+Vector3(0,0,-4.5)
@@ -1266,7 +1291,9 @@ func _scatter() -> void:
 			continue
 		var factor := _rng.randf_range(.19,.62)
 		var c: String = PALETTES[_rng.randi_range(0,PALETTES.size()-1)] if p.z > -40 else ['454a56','444a59','5b5e5e'][i%3]
-		_put('grass',p,Vector3(factor,factor*.80,factor),c,_rng.randf()*TAU)
+		var yaw := _rng.randf()*TAU
+		if not ParishLand.keep_regional_tuft(p,i): continue
+		_put('grass',p,Vector3(factor,factor*.80,factor),c,yaw)
 		if i%9==0 and p.z>-37:
 			for j in 3:
 				var d := Vector3(sin(j*2.4),0,cos(j*2.4))*(.08+j*.05)
@@ -1288,7 +1315,9 @@ func _scatter() -> void:
 				var tuft := p+Vector3(_rng.randf_range(-.21,.21),0,_rng.randf_range(-.22,.22))
 				var scale := _rng.randf_range(.29,.57)
 				var tint: String = PALETTES[(i+j)%PALETTES.size()] if p.z>-40 else '5b6065'
-				_put('grass',tuft,Vector3(scale,scale,scale),tint,_rng.randf()*TAU)
+				var yaw := _rng.randf()*TAU
+				if not ParishLand.keep_regional_tuft(tuft,i*6+j+3*int(side>0)): continue
+				_put('grass',tuft,Vector3(scale,scale,scale),tint,yaw)
 				if p.z > -29 and i%7 == 0:
 					var flower := tuft+Vector3.UP*scale*.72
 					_timber(tuft,flower,.011,'6b7853')

@@ -116,7 +116,7 @@ const STEPS := [
 		"at": "ravine", "chapter": CHAPTERS[2], "boss": 3,
 		"title": "Treci Prăpastia Focului",
 		"speaker": "Ilinca",
-		"words": "Aici sunt cei trei sori! Pe margine scrie că străjerul recunoaște numai curajul. Păstrează-ți suflul și retrage-te când ridică arma!",
+		"words": "Aici sunt cei trei sori! Pe margine scrie că străjerul recunoaște numai curajul. Păstrează-ți suflul și fă un pas înapoi când își trage un cap!",
 	},
 	{ # 15
 		"at": "gate", "chapter": CHAPTERS[3],

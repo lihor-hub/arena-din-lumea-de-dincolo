@@ -11,6 +11,8 @@ const Threads = preload('res://threads.gd')
 const Secrets = preload('res://secrets.gd')
 const Midsummer = preload('res://midsummer.gd')
 const Mountain = preload('res://mountain_tale.gd')
+const ParishLife = preload('res://horezu/life.gd')
+const Ride = preload('res://ride/campaign.gd')
 
 var seen := {}
 var lines: Array = []
@@ -90,6 +92,16 @@ func _initialize() -> void:
 
 	for id in Campaign.DYERS: add(Campaign.DYERS[id][0], Campaign.DYERS[id][1])
 	for id in Campaign.GREETINGS: add(Campaign.GREETING_VOICES.get(id, ''), Campaign.GREETINGS[id])
+	# Hurezu inspections are places read by the narrator, with the clay sign loose and set.
+	for id in ParishLife.INSPECTIONS:
+		for sign_set in [false, true]: add('', ParishLife.inspection_words(id, sign_set))
+	add('', ParishLife.PORCH_NOTE)
+	# Drumul de fân: Grigore speaks at the stable; the other stops are places.
+	# The spring opens its own page in either state instead of its stop text.
+	for stop in Ride.L.STOPS:
+		if stop != 'calare_izvor': add(Ride.stop_voice(Ride.L.STOPS[stop][1]), Ride.L.STOPS[stop][2])
+	add(Ride.stop_voice(Ride.L.STOPS.calare_izvor[1]), Ride.SPRING_CLEAR)
+	add(Ride.stop_voice(Ride.L.STOPS.calare_izvor[1]), Ride.SPRING_LEAVES)
 	preload('res://tests/region_voice_lines.gd').collect(add)
 	# Includes both decisions and the cross-character follow-ups.
 	Campaign.PersonalEncounters.collect_voice_lines(add)
