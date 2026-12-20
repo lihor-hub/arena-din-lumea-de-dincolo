@@ -151,9 +151,10 @@ func animate(displacement: Vector3, dt: float) -> void:
 	var turn := angle_difference(_phase_yaw,rotation.y)
 	_phase_yaw = rotation.y
 	var translating := dt > 0 and distance / dt > .052
-	var pivoting := absf(turn) > distance * 1.15
+	var backing := translating and flat.dot(basis.x) < -distance * .5
+	var pivoting := not backing and absf(turn) > distance * 1.15
 	var moving := translating or pivoting
-	var clip := 0 if pivoting and speed < .65 else ((2 if lead_left else 3) if gait == 2 else gait)
+	var clip := 0 if backing or (pivoting and speed < .65) else ((2 if lead_left else 3) if gait == 2 else gait)
 	var changed := clip != _clip
 	if changed:
 		_from_clip = _clip
@@ -161,14 +162,15 @@ func animate(displacement: Vector3, dt: float) -> void:
 		_clip = clip
 	var stride: float = PACE[mini(clip,2)] * PERIOD[mini(clip,2)]
 	if moving:
-		phase = fposmod(phase + maxf(distance / stride,absf(turn) / 1.68),1.0)
+		var step_phase := maxf(distance / stride,absf(turn) / 1.68)
+		phase = fposmod(phase + (-step_phase if backing else step_phase),1.0)
 	var stride_weight := (clampf(speed / 1.4,.15,1.0) if pivoting else 1.0) if moving else 0.0
 	if dt > 0.0:
 		_motion = move_toward(_motion,stride_weight,dt / FADE)
 		_blend = minf(1.0,_blend + dt / FADE)
 	_tilt()
 	_pose(dt)
-	_ground_hooves(moving,pivoting)
+	_ground_hooves(moving,pivoting,backing)
 
 func _process(dt: float) -> void:
 	if not skeleton or ridden or Time.get_ticks_msec() < _driven_until: return
@@ -181,7 +183,7 @@ func _grounded(p: Vector3) -> Vector3:
 		p.y = float(terrain.call(p)) + GROUND_BIAS + .001
 	return p
 
-func _ground_hooves(moving: bool, pivoting: bool) -> void:
+func _ground_hooves(moving: bool, pivoting: bool, backing := false) -> void:
 	if not terrain.is_valid(): return
 	var skeleton_world := global_transform * model.transform * _skeleton_frame
 	var world_skeleton := skeleton_world.affine_inverse()
@@ -200,10 +202,10 @@ func _ground_hooves(moving: bool, pivoting: bool) -> void:
 			target = plants[i]
 			contact_weight = 1.0
 		elif moving:
-			var swing := (leg - duty) / (1.0 - duty)
+			var swing := ((1.0 - leg) if backing else (leg - duty)) / (1.0 - duty)
 			var release := smoothstep(0.0,.48,swing)
 			target = plants[i].lerp(nominal,release)
-			if pivoting:
+			if pivoting or backing:
 				target.y = _grounded(target).y + sin(PI*swing)*.085
 			else:
 				target.y = maxf(nominal.y,_grounded(target).y)

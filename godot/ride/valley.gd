@@ -27,6 +27,9 @@ signal mount_reached(ready: bool)
 const MOUNT_REACH := 2.75
 const SADDLE_SIDE := 1.05
 var _window_focused := true
+var _turn_sign := 0.0
+var _escape_step := 0.0
+var _stall_time := 0.0
 
 func _init() -> void:
 	free_unbuilt(ground)
@@ -56,6 +59,9 @@ func reset_horse(row: Variant) -> void:
 	transfer_time = 0.0
 	mounted = false
 	manual_velocity = Vector3.ZERO
+	_turn_sign = 0.0
+	_escape_step = 0.0
+	_stall_time = 0.0
 	horse.visible = true
 	horse.reins([])
 	horse.position = ground.surface(L.HORSE_HOME)
@@ -100,15 +106,19 @@ func _physics_process(dt: float) -> void:
 	var dx := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	var dz := int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
 	var direction := Vector3(dx,0,dz).normalized().rotated(Vector3.UP,yaw)
+	var requested := 2 if Input.is_key_pressed(KEY_SHIFT) else (0 if Input.is_key_pressed(KEY_CTRL) else 1)
 	if not direction.is_zero_approx():
 		route.clear()
 		face_route = false
+		_stall_time = 0.0
 	elif not route.is_empty():
 		var p := hero.position*Vector3(1,0,1)
-		while not route.is_empty() and p.distance_to(route.front()) < .80:
+		while not route.is_empty() and p.distance_to(route.front()) < (.35 if route.size() > 1 else .80):
 			route.pop_front()
-		if not route.is_empty(): direction = p.direction_to(route.front())
-	var requested := 2 if Input.is_key_pressed(KEY_SHIFT) else (0 if Input.is_key_pressed(KEY_CTRL) else 1)
+		if not route.is_empty():
+			direction = p.direction_to(route.front())
+			if route.size() > 1 and p.distance_to(route[0]) < 3.0 and direction.dot(route[0].direction_to(route[1])) < .70:
+				requested = 0
 	ride_step(direction,requested,dt)
 	_navigate(false)
 
@@ -127,29 +137,124 @@ func _stop_mount() -> void:
 	horse.reset_pose()
 	if not portrait: rider.ride_pose(horse)
 
+func _can_turn_to(p: Vector3, yaw_a: float, target_yaw: float, dir_sign: float) -> bool:
+	var diff := angle_difference(yaw_a,target_yaw)
+	var sweep := absf(diff) if signf(diff) == dir_sign or absf(diff) < .05 else TAU - absf(diff)
+	var steps := maxi(1,ceili(sweep/.09))
+	for i in range(1,steps+1):
+		if not _horse_fits(p,wrapf(yaw_a+dir_sign*sweep*float(i)/steps,-PI,PI)): return false
+	return true
+
 func ride_step(direction: Vector3, requested: int, dt: float) -> void:
 	if not mounted or transfer_time > 0.0 or dt<=0: return
 	var before := horse.position
 	var yaw_before := horse.rotation.y
 	var heading_error := 0.0
+	var turned := false
+	var turn_limit := lerpf(2.36,1.32,smoothstep(.35,4.40,horse.speed))*dt
 	if not direction.is_zero_approx():
 		var target := atan2(-direction.z,direction.x)
 		heading_error = angle_difference(yaw_before,target)
-		var turn_limit := lerpf(2.36,1.32,smoothstep(.35,4.40,horse.speed))*dt
-		var heading := wrapf(yaw_before+clampf(heading_error,-turn_limit,turn_limit),-PI,PI)
-		if _horse_fits(before,heading): horse.rotation.y = heading
+		if absf(heading_error) < .22:
+			_turn_sign = 0.0
+			_escape_step = 0.0
+		var want_s := signf(heading_error) if absf(heading_error) > .01 else 1.0
+		var back_step := minf(Horse.PACE[0]*dt,.08)
+		if absf(heading_error) > 1.55 and horse.speed < .35:
+			if _can_turn_to(before,yaw_before,target,want_s):
+				_escape_step = 0.0
+				if _turn_sign != 0.0: _turn_sign = want_s
+			elif _can_turn_to(before,yaw_before,target,-want_s):
+				_escape_step = 0.0
+				_turn_sign = -want_s
+			elif _escape_step == 0.0:
+				var can_back := _horse_fits(ground.surface(before-horse.basis.x*back_step),yaw_before)
+				if can_back or not _horse_fits(before,wrapf(yaw_before+clampf(heading_error,-turn_limit,turn_limit),-PI,PI)):
+					_turn_sign = 0.0
+					_escape_step = -1.0
+		else:
+			_escape_step = 0.0
+		if _escape_step == 0.0:
+			var step := clampf(heading_error,-turn_limit,turn_limit) if _turn_sign == 0.0 else _turn_sign * turn_limit
+			var heading := wrapf(yaw_before+step,-PI,PI)
+			if _horse_fits(before,heading):
+				horse.rotation.y = heading
+				turned = absf(step) > 1e-4
+			elif absf(heading_error) > .25 and horse.speed < .35:
+				if _turn_sign == 0.0 and _can_turn_to(before,yaw_before,target,-want_s):
+					var alt_yaw := wrapf(yaw_before-want_s*turn_limit,-PI,PI)
+					if _horse_fits(before,alt_yaw):
+						_turn_sign = -want_s
+						horse.rotation.y = alt_yaw
+						turned = true
+				else:
+					_turn_sign = 0.0
+					if route.is_empty() and absf(heading_error) > 1.0 and not _horse_fits(ground.surface(before+horse.basis.x*back_step),yaw_before) \
+							and _horse_fits(ground.surface(before-horse.basis.x*back_step),yaw_before):
+						_escape_step = -1.0
+	else:
+		_turn_sign = 0.0
+		_escape_step = 0.0
 	if requested!=horse.gait and (horse.speed<.22 or horse.phase<.11):
 		horse.gait += signi(requested-horse.gait)
 		if horse.gait==2: horse.lead_left = heading_error >= 0
 	var pace: float = Horse.PACE[horse.gait]*(1.0-smoothstep(.22,1.30,absf(heading_error)))
-	if direction.is_zero_approx(): pace = 0.0
+	if direction.is_zero_approx() or _escape_step != 0.0: pace = 0.0
 	horse.speed = move_toward(horse.speed,pace,dt*(3.25 if pace>horse.speed else 5.2))
-	var candidate := ground.surface(before+horse.basis.x*horse.speed*dt)
-	if _horse_fits(candidate,horse.rotation.y):
-		horse.position = candidate
-	else:
-		horse.speed = 0
-		route.clear()
+	var escaped := false
+	if _escape_step != 0.0 and horse.speed < .35:
+		var back_dist := minf(Horse.PACE[0]*dt,.08)
+		for dy in [0.0, turn_limit, -turn_limit]:
+			var try_yaw := wrapf(yaw_before+dy,-PI,PI)
+			var dir_x := Vector3(cos(try_yaw),0,-sin(try_yaw))
+			var cand_esc := ground.surface(before+dir_x*_escape_step*back_dist)
+			if _horse_fits(cand_esc,try_yaw):
+				horse.gait = 0
+				horse.rotation.y = try_yaw
+				horse.position = cand_esc
+				escaped = true
+				if not route.is_empty():
+					_stall_time += dt
+					if _stall_time > 4.0:
+						route.clear()
+						_stall_time = 0.0
+				break
+		if not escaped:
+			if _escape_step < 0.0 and not route.is_empty():
+				var creep := ground.surface(before+horse.basis.x*back_dist)
+				if _horse_fits(creep,horse.rotation.y):
+					_escape_step = 1.0
+					horse.gait = 0
+					horse.position = creep
+					escaped = true
+					_stall_time += dt
+					if _stall_time > 4.0:
+						route.clear()
+						_stall_time = 0.0
+				else:
+					_escape_step = 0.0
+			else:
+				_escape_step = 0.0
+	if not escaped:
+		var candidate := ground.surface(before+horse.basis.x*horse.speed*dt)
+		if _horse_fits(candidate,horse.rotation.y):
+			horse.position = candidate
+			if horse.speed > .15 or turned:
+				_stall_time = 0.0
+			elif not route.is_empty():
+				_stall_time += dt
+				if _stall_time > 2.5:
+					route.clear()
+					_stall_time = 0.0
+		else:
+			horse.speed = 0
+			if route.is_empty():
+				_stall_time = 0.0
+			else:
+				_stall_time += dt
+				if _stall_time > (.45 if absf(heading_error) < .15 else 2.5):
+					route.clear()
+					_stall_time = 0.0
 	hero.position = horse.position
 	horse.animate(horse.position-before,dt)
 	rider.ride_pose(horse)
@@ -180,26 +285,47 @@ func can_walk(p: Vector3) -> bool:
 		if Vector2(local.x-clampf(local.x,-.74,.94),local.z).length() < .61: return false
 	return true
 
-func _side_clear(side: int) -> Vector3:
+func _side_clear(side: int, max_drop := .29) -> Vector3:
 	var side_point := ground.surface(horse.to_global(Vector3(.04,0,side*.88)))
-	if not can_walk(side_point) or absf(side_point.y-horse.position.y) > .29: return Vector3.INF
+	if not can_walk(side_point) or absf(side_point.y-horse.position.y) > max_drop: return Vector3.INF
 	# Use the foot envelope along the lateral exit without hitting the horse itself.
+	var prev_y := horse.position.y
 	for distance in [.32,.50,.68]:
 		var step := ground.surface(horse.to_global(Vector3(.04,0,side*distance)))
-		if not super.can_walk(step): return Vector3.INF
+		if not super.can_walk(step) or (max_drop > .29 and absf(step.y-prev_y) > .30): return Vector3.INF
+		prev_y = step.y
+	if max_drop > .29 and absf(side_point.y-prev_y) > .30: return Vector3.INF
 	return side_point
+
+func _mount_sides() -> Array[int]:
+	var sides: Array[int] = []
+	for side in [1,-1]:
+		if _side_clear(side) != Vector3.INF: sides.append(side)
+	if not sides.is_empty(): return sides
+	# On a steep continuous hillside (already-stuck or contour-parked horse), pick walkable flanks by gentler drop.
+	var sloped: Array = []
+	for side in [1,-1]:
+		var sp := _side_clear(side,.75)
+		if sp != Vector3.INF: sloped.append([absf(sp.y-horse.position.y),side])
+	sloped.sort_custom(func(a,b): return a[0] < b[0])
+	for row in sloped: sides.append(row[1])
+	return sides
 
 func interaction() -> String:
 	if transfer_time > 0.0: return ''
 	if mounted: return 'Coboară din șa'
 	if not mount_available or room or region or portrait or hunt.drawn: return ''
 	var p := horse.to_local(hero.position)
-	if absf(p.x) < .85 and absf(p.z) >= .59 and absf(p.z) <= 1.62 and absf(p.y) < .45:
-		var side_point := _side_clear(1 if p.z > 0 else -1)
-		if side_point != Vector3.INF:
-			for fraction in [.25,.50,.75]:
-				if not super.can_walk(hero.position.lerp(side_point,fraction)): return ''
-			return 'Urcă pe murg'
+	var side := 1 if p.z > 0 else -1
+	var side_point := _side_clear(side)
+	var y_limit := .45
+	if side_point == Vector3.INF and _side_clear(-side) == Vector3.INF:
+		side_point = _side_clear(side,.75)
+		y_limit = .85
+	if absf(p.x) < .85 and absf(p.z) >= .59 and absf(p.z) <= 1.62 and absf(p.y) < y_limit and side_point != Vector3.INF:
+		for fraction in [.25,.50,.75]:
+			if not super.can_walk(hero.position.lerp(side_point,fraction)): return ''
+		return 'Urcă pe murg'
 	return ''
 
 # One answer for both the on-screen prompt and E/Enter near the horse.
@@ -230,9 +356,7 @@ func mount_approach() -> Array[Vector3]:
 
 func _plan_approach() -> Array[Vector3]:
 	var local := horse.to_local(hero.position)
-	var sides: Array[int] = []
-	for side in [1,-1]:
-		if _side_clear(side) != Vector3.INF: sides.append(side)
+	var sides := _mount_sides()
 	if sides.is_empty(): return []
 	var tiers: Array = [[], []]
 	for side in sides:
@@ -315,6 +439,13 @@ func toggle_mount() -> bool:
 		if horse.speed > .20: return false
 		_transfer_ground = _side_clear(-1)
 		if _transfer_ground == Vector3.INF: _transfer_ground = _side_clear(1)
+		if _transfer_ground == Vector3.INF:
+			var best_dy := INF
+			for s in [-1,1]:
+				var sp := _side_clear(s,.75)
+				if sp != Vector3.INF and absf(sp.y-horse.position.y) < best_dy:
+					best_dy = absf(sp.y-horse.position.y)
+					_transfer_ground = sp
 		if _transfer_ground == Vector3.INF: return false
 	else:
 		if interaction().is_empty() or not _horse_fits(horse.position,horse.rotation.y): return false
@@ -322,6 +453,9 @@ func toggle_mount() -> bool:
 	_transfer_side = 1 if horse.to_local(_transfer_ground).z > 0.0 else -1
 	route.clear()
 	manual_velocity = Vector3.ZERO
+	_turn_sign = 0.0
+	_escape_step = 0.0
+	_stall_time = 0.0
 	running = false
 	face_route = false
 	horse.speed = 0.0
