@@ -89,41 +89,26 @@ CAST = {
     'Sima': (1.06, 137, 1.18, .98),
     'Clopotarul': (.91, 98, .88, 1.11),
 }
-ALIASES = {
-    'Luca, ucenicul': 'Luca', 'Dinu': 'Străjerul Dinu', 'Toader': 'Judele Toader',
-    'Manea': 'Fierarul Manea', 'Costea': 'Vătaful Costea', 'Petru, vânătorul': 'Vânătorul Petru',
-    'Paznicul stăvilarului': 'Lazăr', 'Omul fără nume': 'Achim',
-}
-NARRATION = {
-    'Foaia cea nouă', 'Luciul stâncii', 'Urma spre creastă', 'Oglinda de peste spintecătură',
-    'Clopotul satului', 'Obștea arămarilor', 'Sfatul pârgarilor', 'Clopotnița', 'Spălătoria bolniței',
-    'Odaia dinspre zid', 'Cumpăna stăvilarului', 'Cana Oanei', 'Însemnarea Ielelor', 'Pâcla de pe creastă',
-    'Adăpostul de pe creastă', 'Podul cu șipci roșii', 'Muchia oglinzilor', 'Cartea de botez',
-    'Placa de clopot', 'Solzul din pridvor', 'Piatra de hotar', 'Omul de pe poliță', 'Momâia din vânt',
-    'Galeria tăiată de vânt', 'Scândura cu nume', 'Sub clopotniță', 'Pomelnicul tăcut', 'Poarta mică',
-    'Leagănul din casa lui Dinu', 'Paturile bolniței', 'Pridvorul pictat', 'Tabla minerilor',
-    'Răbojul despicat', 'Ruptura din dig', 'Căruța oprită pe grind', 'Răbojul întreg', 'Vatra Oanei',
-    'De sub roată', 'La zidul Târgului', 'Șorțul lui Luca', 'Războiul de țesut', 'Paturile de lângă fereastră',
-    'Bolnița Sfântului Ilie', 'Condica bolniței', 'Tabla schimburilor', 'Fântâna întoarsă', 'Masa de la război',
-    'Stăvilarul uscat', 'Gârla', 'Clopotnița întoarsă', 'Ușile străjii', 'Fila Tărâmului', 'Clopotul Morții',
-    'Bolnița', 'Ușa casei lui Dinu', 'Poarta de Sus', 'Masa Sfatului', 'Ușa de spălătorie',
-    'Ulița de sub zid', 'Tinda clopotniței', 'Taraba cu plăcinte', 'Strana de miazănoapte', 'Târgușorul pânzarilor',
-    'Dosul icoanei', 'O scândură de masă', 'O panglică de botez', 'Vatra morii', 'Spărtura de la dig',
-    'Un ban pus în cumpănă', 'Cuiul de la osie', 'Un par de la mal', 'Toarta de la ușă',
-    'O fereastră de la bolniță', 'O filă de socoteli', 'Cuiul de sub prispă', 'Inelul văzut în luciu',
-    'Desenul de pe o strachină', 'Tablă de lângă un pat', 'Cuiul din poartă', 'Dâra din fântână',
-    'Cuptorul Smarandei', 'Funia de lângă uși',
-}
+ROLES = json.loads((Path(__file__).resolve().parents[1] / 'godot/sounds/voice-roles.json').read_text(encoding='utf8'))
+RENDER_VERSION = 2  # Bump when changing synthesis, processing or the wire format.
+SHARD_LIMIT = 12 * 1024 * 1024
 
 
 def profile(speaker):
-    return '' if speaker in NARRATION else ALIASES.get(speaker, speaker)
+    return ROLES.get(speaker, speaker)
+
+
+def clip_key(role, words):
+    return hashlib.sha256(f'{role}\x1f{words}'.encode('utf8')).hexdigest()
 
 
 def render(voice, speaker, words):
     tract, pitch, span, pace = CAST[speaker]
     cfg = SynthesisConfig(noise_scale=.5, noise_w_scale=.333, length_scale=pace)
-    audio = np.concatenate([c.audio_float_array for c in voice.synthesize(words, cfg)])
+    # Keep eSpeak punctuation but don't restart the model and peak-normalize
+    # independently at every sentence boundary in one displayed line.
+    sentences = [''.join(chunk) for chunk in voice.phonemize(words) if chunk]
+    audio = voice.phoneme_ids_to_audio(voice.phonemes_to_ids(list(' '.join(sentences))), cfg)
     rate = voice.config.sample_rate
     sound = pm.Sound(audio, rate)
     audio = pm.praat.call(sound, 'Change gender', 70, 350, tract, pitch, span, 1).values[0]
@@ -140,7 +125,7 @@ def render(voice, speaker, words):
     windows = np.pad(audio, (0, -len(audio) % step)).reshape(-1, step)
     mouth = np.clip(np.sqrt((windows**2).mean(axis=1)) * 40, 0, 9)
     envelope = ''.join(str(int(v)) for v in mouth)
-    # Keep the new dialogue small enough for the offline Web package; old clips copy unchanged.
+    # One wire rate keeps the offline Web package small and consistent.
     wire_rate = 16000
     audio = pm.Sound(audio, rate).resample(wire_rate).values[0]
     buf = io.BytesIO()
@@ -167,13 +152,18 @@ def shard_path(path, shard):
 
 def read_bank(path):
     with path.open('rb') as f:
-        index = json.loads(f.readline())
+        header = json.loads(f.readline())
         blobs = {0: f.read()}
-    for key, (offset, length, mouth, *part) in index.items():
-        shard = part[0] if part else 0
+    for key, (offset, length, mouth, shard) in header['clips'].items():
         if shard not in blobs:
-            blobs[shard] = shard_path(path, shard).read_bytes()
-        yield key, (blobs[shard][offset:offset+length], mouth)
+            with shard_path(path, shard).open('rb') as f:
+                if f.readline() != (header['id'] + '\n').encode():
+                    raise ValueError(f'Mixed voice bank: {path}, shard {shard}')
+                blobs[shard] = f.read()
+        audio = blobs[shard][offset:offset+length]
+        if offset < 0 or len(audio) != length or not audio.startswith(b'OggS'):
+            raise ValueError(f'Bad voice bank entry: {path}, {key}')
+        yield key, (audio, mouth)
 
 
 def index_lines(pairs):
@@ -182,10 +172,10 @@ def index_lines(pairs):
         role = profile(speaker)
         if role not in CAST:
             raise ValueError(f'Missing profile: {speaker}')
-        key = hashlib.sha256(words.encode()).hexdigest()
+        key = clip_key(role, words)
         pair = (role, words)
         if lines.setdefault(key, pair) != pair:
-            raise ValueError(f'Ambiguous subtitle ({lines[key][0]!r}, {role!r}): {words}')
+            raise ValueError(f'Clip key collision: {pair!r}')
     return lines
 
 
@@ -194,26 +184,41 @@ def main():
     cli.add_argument('model', type=Path)
     cli.add_argument('lines', type=Path)
     cli.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[1] / 'godot/sounds/ro.bank')
-    cli.add_argument('--reuse', type=Path, help='reuse exact subtitle clips from this bank (if their role is unchanged)')
+    cli.add_argument('--reuse', type=Path, help='reuse v2 clips with the same identity, text and synthesis recipe')
     cli.add_argument('--jobs', type=int, default=1)
     args = cli.parse_args()
     lines = index_lines(json.loads(args.lines.read_text(encoding='utf8')))
-    reuse = dict(read_bank(args.reuse)) if args.reuse else {}
+    recipe = [RENDER_VERSION, *[hashlib.sha256(p.read_bytes()).hexdigest()
+                               for p in (args.model, Path(str(args.model) + '.json'))]]
+    profiles = {role: list(spec) for role, spec in CAST.items()}
+    reuse = {}
+    if args.reuse:
+        with args.reuse.open('rb') as f:
+            old = json.loads(f.readline())
+        if old.get('format') != 2:
+            raise ValueError('Legacy voice bank has no identity or recipe metadata; omit --reuse')
+        if old['recipe'] == recipe:
+            reuse = {key: pair for key, pair in read_bank(args.reuse)
+                     if key in lines and old['profiles'].get(lines[key][0]) == profiles[lines[key][0]]}
     index = {}
     clips = [bytearray()]
     with ProcessPoolExecutor(args.jobs, initializer=init_voice, initargs=(args.model,)) as pool:
         generated = pool.map(render_line, (pair for key, pair in lines.items() if key not in reuse))
         for i, (key, (speaker, _)) in enumerate(lines.items(), 1):
             clip, mouth = reuse[key] if key in reuse else next(generated)
-            if len(clips[-1])+len(clip)>12*1024*1024:
+            if len(clips[-1])+len(clip)>SHARD_LIMIT:
                 clips.append(bytearray())
             index[key] = [len(clips[-1]), len(clip), mouth, len(clips)-1]
             clips[-1].extend(clip)
             print(i, speaker, len(mouth)/25, 'reused' if key in reuse else 'rendered', flush=True)
+    header = {'format': 2, 'recipe': recipe, 'profiles': profiles, 'clips': index}
+    generation = hashlib.sha256(json.dumps(header, sort_keys=True).encode())
+    for blob in clips:
+        generation.update(hashlib.sha256(blob).digest())
+    header['id'] = generation.hexdigest()
     for part in range(1,len(clips)):
-        shard_path(args.output, part).write_bytes(clips[part])
-    header = json.dumps(index, separators=(',', ':')).encode() + b'\n'
-    args.output.write_bytes(header + clips[0])
+        shard_path(args.output, part).write_bytes((header['id'] + '\n').encode() + clips[part])
+    args.output.write_bytes(json.dumps(header, separators=(',', ':')).encode() + b'\n' + clips[0])
 
 
 if __name__ == '__main__':

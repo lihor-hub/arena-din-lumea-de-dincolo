@@ -17,6 +17,9 @@ const Puzzles = preload('res://regions/beyond/story/puzzles.gd')
 const Homecoming = preload('res://regions/beyond/story/homecoming.gd')
 const Fixture = preload('res://regions/beyond/story/tests/fixture.gd')
 const Bells = Journey.Bells
+const Voice = preload('res://voice.gd')
+## Homecoming speakers with no staged body, mapped to the villager standing at their stop.
+const OFFSTAGE := {'Sanda':'hamlet'}
 var SLOT := 'user://test-beyond-story.json'
 const DT := 1.0/120.0
 const DRIVERS := 'res://regions/beyond/encounters/test_bout.gd'
@@ -529,7 +532,15 @@ func run():
 		if not check(game.mode=='dialogue' and game._region_ambient()==entry,'homecoming stop at %s speaks (%s)'%[entry.at,game.mode]):
 			if game.mode!='walk': push(KEY_ESCAPE)
 			continue
-		check(is_instance_valid(game.valley.conversation.actor),'speaking actor is on site at '+str(entry.at))
+		if entry.speaker in OFFSTAGE:
+			# Sanda has no body; Dochia, who stands at the hamlet, must not mouth her lines.
+			var bystander: Node3D=game.valley.villagers.get(OFFSTAGE[entry.speaker])
+			check(game.valley.conversation.actor==null and game.voice.actor==null and not bystander.speaking,
+				'%s speaks at %s without borrowing a bystander'%[entry.speaker,entry.at])
+			check(game.voice.stream!=null and game.voice.index.has(Voice.clip_key(entry.speaker,entry.words)),
+				'%s keeps her own recorded voice at %s'%[entry.speaker,entry.at])
+		else:
+			check(is_instance_valid(game.valley.conversation.actor),'speaking actor is on site at '+str(entry.at))
 		if entry.at=='mill' and end=='table':
 			check(game.valley.conversation.actor==game.valley.villagers.mill and Bells.available(game.story.data,'valley.winter'),'Safta speaks at the mill before the workshop is finished')
 		if entry.at in ['mill','ruts']: await capture('homecoming-'+entry.at)

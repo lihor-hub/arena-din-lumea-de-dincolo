@@ -3,11 +3,13 @@ extends RefCounted
 const Shot = preload('res://acting/shot.gd')
 const HeroPerformance = preload('res://acting/hero_performance.gd')
 const Folk = preload('res://folk.gd')
-const NAMES := {'Mărioara':'child','Sanda':'hamlet','Costea':'costea','Bătrânul clopotar':'villager','Fierarul Manea':'forge','Ilinca':'ilinca','Judele Toader':'toader','Boierul Radu':'manor','Voievodul Mircea':'fort',
+const Voice = preload('res://voice.gd')
+const NAMES := {'Mărioara':'child','Bătrânul clopotar':'villager','Fierarul Manea':'forge','Ilinca':'ilinca','Judele Toader':'toader','Boierul Radu':'manor','Voievodul Mircea':'fort',
 	'Morărița Safta':'mill','Vraciul Neagu':'spring','Păstorița Ana':'shrine','Străjerul Dinu':'watch',
 	'Ciobănița Stana':'sheep','Pustnicul Onufrie':'hermit','Stareța Irina':'abbey',
-	'Vătaful Costea':'costea','Grăjdarul conacului':'villager',
-	'Manea':'forge','Toader':'toader','Dinu':'sanziana_father','Sânziana':'bells_sanziana','Vânătorul Petru':'lodge'}
+	'Vătaful Costea':'costea','Grăjdarul conacului':'villager','Sânziana':'bells_sanziana','Vânătorul Petru':'lodge',
+	'Dochia, țesătoarea':'hamlet','Sima, negustorul':'market','Oprea, străjerul':'bailey',
+	'Ileana Ielelor':'dance','Luca':'luca','Ionuț, ucenicul morii':'ionut'}
 
 var actor: Node3D
 var _partner: Folk
@@ -24,17 +26,27 @@ var _marker_visible := true
 var _world_active := false
 var _partner_yaw := 0.0
 
-func begin(world, speaker: String, site: String, named_only := false) -> void:
-	if speaker.is_empty() or (not world.region and speaker in ['Fârtatul','Nefârtatul']):
+func begin(world, speaker: String, site: String) -> void:
+	var role := Voice.role(speaker)
+	if role.is_empty():
 		finish(world)
 		return
-	var key: String = NAMES.get(speaker,'' if named_only else site)
-	if speaker=='Ileana Ielelor': key='dance'
-	if speaker.begins_with('Luca'): key='luca'
-	if speaker.begins_with('Ionuț'): key='ionut'
-	var candidate: Node3D = world.residents.get(speaker) if world.room else world.villagers.get(key)
-	if world.region: candidate = world.region.people.get(speaker)
-	elif not world.room and speaker=='Mihai' and 'legend' in world: candidate = world.legend.mihai
+	var candidate: Node3D
+	if world.region or world.room:
+		var cast: Dictionary=world.region.people if world.region else world.residents
+		candidate=cast.get(speaker)
+		if not candidate:
+			for caption in cast:
+				if Voice.role(caption)==role:
+					candidate=cast[caption]
+					break
+	elif role=='Mihai' and 'legend' in world:
+		candidate=world.legend.mihai
+	else:
+		# An offstage person or a sign never borrows the actor stationed at the site.
+		var key: String=NAMES.get(role,'')
+		if role=='Străjerul Dinu' and site=='ruts': key='sanziana_father'
+		candidate=world.villagers.get(key)
 	begin_actor(world,candidate)
 
 # Personal pages can pass the actual cast member even when their caption is an alias.

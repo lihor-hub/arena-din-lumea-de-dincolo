@@ -242,19 +242,25 @@ python art/sanziene.py
 python art/woodsong.py
 ```
 
-Pentru a regenera replicile după modificări în text, folosește un mediu Python separat, din rădăcina depozitului, după importul proiectului. Descarcă `ro_RO-mihai-medium.onnx` și `ro_RO-mihai-medium.onnx.json` din [Piper — Mihai](https://huggingface.co/rhasspy/piper-voices/tree/main/ro/ro_RO/mihai/medium) într-un director local, de exemplu `/tmp/voci`. [Fișa modelului](https://huggingface.co/rhasspy/piper-voices/blob/main/ro/ro_RO/mihai/medium/MODEL_CARD) indică un set de date CC0. Modelul și programele de sinteză nu sunt distribuite cu jocul.
+Pentru a regenera replicile, folosește un mediu Python separat, din rădăcina depozitului, după importul proiectului. Descarcă `ro_RO-mihai-medium.onnx` și `ro_RO-mihai-medium.onnx.json` din [Piper — Mihai](https://huggingface.co/rhasspy/piper-voices/tree/main/ro/ro_RO/mihai/medium). [Depozitul vocilor](https://huggingface.co/rhasspy/piper-voices) declară MIT, iar [fișa Mihai](https://huggingface.co/rhasspy/piper-voices/blob/main/ro/ro_RO/mihai/medium/MODEL_CARD) declară setul de date CC0. Este un singur model românesc; jocul redă profiluri fictive, fără voci imitate după persoane reale. Modelul și programele de sinteză nu sunt distribuite cu jocul.
 
 ```sh
 python -m pip install piper-tts==1.9.2 praat-parselmouth==0.4.7 numpy soundfile
-godot --headless --path godot -s tests/voice_lines.gd -- /tmp/replici.json
-mkdir -p /tmp/banca-ro
-python art/voices.py /tmp/voci/ro_RO-mihai-medium.onnx /tmp/replici.json \
-  --reuse godot/sounds/ro.bank --jobs 4 --output /tmp/banca-ro/ro.bank
-cp /tmp/banca-ro/ro*.bank godot/sounds/
-godot --headless --path godot -s tests/voice_test.gd -- /tmp/replici.json
+# $STAGE trebuie să fie un director privat; $MODEL este calea către modelul ONNX.
+mkdir -p "$STAGE/banca-ro" "$STAGE/dovezi"
+godot --headless --path godot -s tests/voice_lines.gd -- "$STAGE/replici.json"
+python art/voices.py "$MODEL" "$STAGE/replici.json" \
+  --reuse godot/sounds/ro.bank --jobs 4 --output "$STAGE/banca-ro/ro.bank"
+python art/test_voices.py "$STAGE/replici.json" "$STAGE/banca-ro/ro.bank"
+# Instalează toate părțile împreună; șterge numai părțile numerotate rămase de la setul vechi.
+cp "$STAGE/banca-ro/"ro*.bank godot/sounds/
+godot --headless --path godot -s tests/voice_test.gd -- "$STAGE/replici.json"
+godot --headless --path godot --max-fps 75 tests/voice_capture.tscn -- "$STAGE/dovezi"
 ```
 
-Cheia fiecărei înregistrări este amprenta SHA-256 a subtitrării finale, după aplicarea alegerilor. Enumerarea regională folosește constructorii de pagini ai jocului; când o replică începe să citească o alegere nouă, adaugă și dimensiunea în enumerator. Nu folosi același text pentru două personaje diferite fără a extinde cheia. Folosește `--reuse` numai pentru texte al căror glas nu s-a schimbat; omite opțiunea dacă ai schimbat profilurile. Copiază toate părțile din aceeași generare și nu păstra părți numerotate vechi care nu mai apar în setul nou.
+Cheia băncii v2 include identitatea canonică și subtitrarea finală, după aplicarea alegerilor. Pune aliasurile aceluiași personaj în `sounds/voice-roles.json`, nu în profiluri separate. Personaje diferite pot rosti același text. Pentru o voce nouă adaugă un profil în `art/voices.py`; pentru o pagină narată folosește vocea goală (`voice_speaker: ''` când eticheta afișată trebuie păstrată). Enumerarea regională folosește constructorii de pagini ai jocului; când o replică citește o alegere nouă, adaugă și dimensiunea în enumerator. Ascultă începutul, trecerea dintre propoziții și finalul în joc; frecvențele și amplitudinea nu înlocuiesc audiția.
+
+`--reuse` acceptă numai bănci v2 și compară modelul, versiunea rețetei și profilul personajului. La prima migrare din v1 omite opțiunea: v1 nu poate dovedi identitatea sau rețeta clipului. Dacă schimbi sinteza ori prelucrarea, mărește `RENDER_VERSION`. Toate părțile trebuie instalate din aceeași generare; jocul refuză o parte nepotrivită și păstrează subtitrările. Cheile din salvări și alegerile existente rămân neschimbate.
 
 Corpul eroului folosește un schelet cu 13 oase și deformare prin ponderi, modelat în Blender. `rig.gd` urmărește pozițiile calculate pentru mers și duel. Capul eroului are trei forme pentru clipit, privire și sprâncene. `visage.gd` construiește chipurile sătenilor, iar `tailor.gd` le îmbracă articulațiile cu mâneci, cămăși, mâini și port popular. Adversarii și sătenii păstrează componente articulate separat. `uplands.gd` adaugă la vest o regiune de 52 × 52 m. Aceeași funcție de înălțime așază tălpile, clădirile și personajele pe pantă. Potecile au prioritate la calcularea traseului. Culmile îndepărtate și terasele de la est rămân decor. Unitatea scenei este metrul. În arenă, +X este direcția de atac a eroului, +Y în sus și +Z spre cameră. Păstrează numele componentelor din `art/costumes.py` și verifică poziția vârfului după orice modificare a lamei. Contactele se calculează pe traiectoriile animate la 120 de pași pe secundă. Pânza și ceața sunt decorative.
 

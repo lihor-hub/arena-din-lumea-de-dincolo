@@ -8,12 +8,7 @@ const GlassFacts = preload('res://regions/glass/story/facts.gd')
 const STATE := 'personal_encounters'
 const RANGE := 2.8
 
-# Human-readable labels in the original subtitles stay intact. Aliases share a save key.
-const ALIASES := {
-	'Vătaful Costea':'costea', 'Toader':'toader', 'Manea':'manea',
-	'Luca, ucenicul':'luca', 'Dinu':'dinu', 'Vânătorul Petru':'petru',
-	'Omul fără nume':'achim', 'Paznicul stăvilarului':'lazar',
-}
+const Voice = preload('res://voice.gd')
 
 const OUTDOORS := {
 	'child':'marioara', 'forge':'manea', 'toader':'toader', 'villager':'clopotar_vale',
@@ -89,9 +84,7 @@ static func nearby(world, journey) -> Array[Dictionary]:
 	for key in cast:
 		var actor: Node3D = cast[key]
 		if not actor.visible: continue
-		var id: String = ALIASES.get(key, '') if by_speaker else OUTDOORS.get(key, '')
-		if by_speaker and id.is_empty():
-			id = SPEAKERS.get(key, '')
+		var id: String = SPEAKERS.get(Voice.role(key), '') if by_speaker else OUTDOORS.get(key, '')
 		if key == 'villager' and journey.task().get('speaker') == 'Grăjdarul conacului':
 			id = 'grajdar'
 		if id.is_empty(): continue
@@ -175,26 +168,21 @@ static func _offer(out: Array[Dictionary], world, point: Vector3, page: Dictiona
 static func _speakers() -> Dictionary:
 	var names := {}
 	for id in catalog():
-		names[entry(id)[0]] = id
+		names[Voice.role(entry(id)[0])] = id
 	return names
 
 static var SPEAKERS := _speakers()
 
 static func collect_voice_lines(add: Callable) -> void:
-	var names := {}
 	for id in catalog():
-		names[id] = [entry(id)[0]]
-	for speaker in ALIASES:
-		names[ALIASES[speaker]].append(speaker)
-	for id in names:
 		var row := entry(id)
-		for speaker in names[id]:
-			add.call(speaker, row[2])
-			add.call(speaker, row[3][1])
-			add.call(speaker, row[4][1])
-			if CALLBACKS.has(id):
-				add.call(speaker, CALLBACKS[id][1])
-				add.call(speaker, CALLBACKS[id][2])
+		var speaker: String = row[0]
+		add.call(speaker, row[2])
+		add.call(speaker, row[3][1])
+		add.call(speaker, row[4][1])
+		if CALLBACKS.has(id):
+			add.call(speaker, CALLBACKS[id][1])
+			add.call(speaker, CALLBACKS[id][2])
 
 static func dress_children(world) -> void:
 	# Two red stitches on Mărioara's hem, a pale green boot tie for Mihai,

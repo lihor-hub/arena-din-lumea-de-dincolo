@@ -150,7 +150,7 @@ func _run() -> void:
 	world.conversation.begin_hero(world,adult)
 	hero_performance = world.conversation._hero
 	_check(world.conversation.actor==hero_performance and not game.voice.playing,"Hero shot alone starts no audio")
-	game.voice.prepare(child_line.words,world.conversation.actor,false)
+	game.voice.prepare(child_line.speaker,child_line.words,world.conversation.actor,false)
 	var hero_peak := 0.0
 	for frame in 100:
 		await process_frame
@@ -218,8 +218,8 @@ func _run() -> void:
 	world.conversation.begin_actor(world,page_mihai.actor)
 	_framing(mihai,"Mihai")
 	var mihai_words: String = Personal.entry('mihai')[2]
-	if game.voice.index.has(mihai_words.sha256_text()):
-		game.voice.prepare(mihai_words,world.conversation.actor,false)
+	if game.voice.index.has(game.voice.clip_key('Mihai',mihai_words)):
+		game.voice.prepare('Mihai',mihai_words,world.conversation.actor,false)
 		await _voiced_motion(mihai,"Mihai")
 	else:
 		print("Mihai: installed voice bank predates this encounter")

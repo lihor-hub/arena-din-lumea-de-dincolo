@@ -1,6 +1,6 @@
 extends SceneTree
 ## Lists every spoken [speaker, words] pair the campaign can display, all adapted variants included.
-## Keep speaker aliases here so the bank builder can verify that shared subtitles use the same voice.
+## The bank canonicalizes display aliases and distinguishes identical subtitles by speaker.
 ## Usage: godot --headless --path godot --script tests/voice_lines.gd -- /path/out.json
 ## Empty speaker = narration (unpersoned places, observations). Omen captions are left out.
 
@@ -12,23 +12,12 @@ const Secrets = preload('res://secrets.gd')
 const Midsummer = preload('res://midsummer.gd')
 const Mountain = preload('res://mountain_tale.gd')
 
-# Greetings voiced by a person; every other greeting is narration.
-const GREETING_VOICES := {
-	'toader': 'Judele Toader',
-	'hermit': 'Pustnicul Onufrie',
-	'abbey': 'Stareța Irina',
-	'ilinca': 'Ilinca',
-}
-# Speaker labels that name a place or sign, not a person.
-const UNPERSONED := ['La răscruce', 'Urmele din piață', 'Troița din munte']
-
 var seen := {}
 var lines: Array = []
 
 
 func add(speaker: String, words: String) -> void:
 	if words.strip_edges().is_empty(): return
-	if speaker in UNPERSONED: speaker = ''
 	var key := speaker + '\u0001' + words
 	if seen.has(key): return
 	seen[key] = true
@@ -97,10 +86,10 @@ func _initialize() -> void:
 		for room in Secrets.ROOMS:
 			for item in Secrets.ROOMS[room]:
 				var p: Dictionary = Secrets.inspect(room, item, state)
-				add('' if p.title == 'Ce s-a întâmplat cu răbojul?' else p.speaker, p.words)
+				add(p.get('voice_speaker',p.speaker), p.words)
 
 	for id in Campaign.DYERS: add(Campaign.DYERS[id][0], Campaign.DYERS[id][1])
-	for id in Campaign.GREETINGS: add(GREETING_VOICES.get(id, ''), Campaign.GREETINGS[id])
+	for id in Campaign.GREETINGS: add(Campaign.GREETING_VOICES.get(id, ''), Campaign.GREETINGS[id])
 	preload('res://tests/region_voice_lines.gd').collect(add)
 	# Includes both decisions and the cross-character follow-ups.
 	Campaign.PersonalEncounters.collect_voice_lines(add)

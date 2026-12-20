@@ -63,6 +63,7 @@ static func inspect(room: String, item: String, state: Dictionary) -> Dictionary
 			step.choices = DECISION.duplicate()
 		elif found == CLUES.size():
 			step.title = 'Ce s-a întâmplat cu răbojul?'
+			step.voice_speaker = ''
 			step.words = 'Grigore își șterge cerneala de pe degete. Lemn subțiat, ceară cu rumeguș, o rindea plătită cu grâu, iar jumătatea conacului curată. Ce s-a întâmplat?'
 			step.choices = RIDDLE.duplicate()
 			step.evidence = 'tally'

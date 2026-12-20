@@ -73,6 +73,9 @@ const GREETINGS := {
 	'plume':'Trei pene aurii se clatină pe piatră, deși vântul s-a oprit.',
 	'ford':'O voce se aude sub luciul apei. Rostul ei îl știe Ilinca.'
 }
+# Other greetings describe the site in third person; no bystander reads them.
+const GREETING_VOICES := {'toader':'Judele Toader','hermit':'Pustnicul Onufrie',
+	'abbey':'Stareța Irina','ilinca':'Ilinca'}
 signal bell_resolved(id: String, answer: int)
 signal floor_entered(region_id: String, floor_id: String, landing: String)
 
@@ -678,7 +681,8 @@ func _interact() -> void:
 	elif id=='forge':
 		_inventory(true)
 	else:
-		_dialogue({'speaker':Journey.PLACES[id],'words':GREETINGS[id]},false)
+		_dialogue({'speaker':Journey.PLACES[id],'words':GREETINGS[id],
+			'voice_speaker':GREETING_VOICES.get(id,'')},false)
 
 func _personal_prompt() -> void:
 	personal_button=ui.button('',810,84,448,_open_personal,false,40)
@@ -733,7 +737,8 @@ func _personal_scene(page: Dictionary, follow_index := 0, message := '') -> void
 			_personal_scene.bind(page,follow_index+1),true))
 	ui.button('Esc · Înapoi',181,646,200,_close_personal,false,31)
 	if not message.is_empty(): ui.text(message,395,646,697,31,17,ui.GOLD)
-	if voice.index.has(words.sha256_text()): _read_aloud(words)
+	# The save key identifies the person even when this scene uses a different caption.
+	_read_aloud(row[0],words)
 
 func _choose_personal(page: Dictionary, answer: int) -> void:
 	var before := story.data.duplicate(true)
@@ -773,7 +778,8 @@ func _dialogue(step:Dictionary, main:=true, bell_id: String='', next:=Callable()
 	mountain_page=step.get('chapter','')=='Fagul despicat'
 	forest_page=step.get('chapter','')=='Codrul care șoptește'
 	oath_page=step.get('chapter','')=='Fier și sânge'
-	valley.conversation.begin(valley,step.speaker,valley.nearby,not score_page.is_empty())
+	var speaker: String=step.get('voice_speaker',step.speaker)
+	valley.conversation.begin(valley,speaker,valley.nearby)
 	if valley.conversation.actor:
 		ui.box(-8,-10,1296,44,Color('0e0a17'))
 		ui.box(-8,694,1296,40,Color('0e0a17'))
@@ -814,7 +820,7 @@ func _dialogue(step:Dictionary, main:=true, bell_id: String='', next:=Callable()
 		ui.button('Nu încă',642,602,450,_walk)
 	else:
 		ui.button('Continuă   ·   Enter',181,602,911,_advance,true)
-	_read_aloud(words)
+	_read_aloud(speaker,words)
 
 func _open_proof(step: Dictionary, resolved := Callable(), closed := Callable()) -> void:
 	_screen('proof')
@@ -822,22 +828,23 @@ func _open_proof(step: Dictionary, resolved := Callable(), closed := Callable())
 	proof_board=ProofBoard.new()
 	var accept := resolved if resolved.is_valid() else _advance.bind(step.correct)
 	var leave := closed if closed.is_valid() else _walk
-	proof_board.build(ui,step,accept,leave,_speak_proof.bind(step.words))
-	valley.conversation.begin(valley,step.speaker,valley.nearby)
+	var speaker: String=step.get('voice_speaker',step.speaker)
+	proof_board.build(ui,step,accept,leave,_speak_proof.bind(speaker,step.words))
+	valley.conversation.begin(valley,speaker,valley.nearby)
 
-func _speak_proof(words: String) -> void:
+func _speak_proof(speaker: String,words: String) -> void:
 	if muted: return
 	if voice.stream: voice.replay()
-	elif voice.index.has(words.sha256_text()): voice.prepare(words,valley.conversation.actor,false)
+	else: voice.prepare(speaker,words,valley.conversation.actor,false)
 
-func _read_aloud(words:String) -> void:
-	voice.prepare(words,valley.conversation.actor,muted)
+func _read_aloud(speaker: String,words: String) -> void:
+	voice.prepare(speaker,words,valley.conversation.actor,muted)
 	if voice.stream:
 		replay_button=ui.button('R   ·   Repetă',908,333,188,_repeat,false,44)
 		replay_button.disabled=muted
 
 func _read_board_intro(page: Dictionary) -> void:
-	voice.prepare(page.words,null,muted)
+	voice.prepare(page.get('voice_speaker',page.get('speaker','')),page.words,null,muted)
 	if voice.stream:
 		replay_button=ui.button('R · Repetă',222,638,155,_repeat,false,42)
 		replay_button.disabled=muted
@@ -1139,7 +1146,8 @@ func _inspect() -> void:
 		_open_proof(step,_record.bind(Secrets.RIDDLE_CORRECT),_room)
 		return
 	_screen('inspect')
-	valley.conversation.begin(valley,step.speaker,valley.room_id)
+	var speaker: String=step.get('voice_speaker',step.speaker)
+	valley.conversation.begin(valley,speaker,valley.room_id)
 	ui.box(143,389,994,294)
 	ui.text(step.title+'    ·    '+step.speaker,181,405,910,48,28,ui.GOLD,true)
 	ui.text(step.words,181,457,915,131,22,ui.BONE,true)
@@ -1147,7 +1155,7 @@ func _inspect() -> void:
 	if choice_page:
 		for i in 2: ui.button(str(i+1)+'   '+step.choices[i],181+i*461,602,451,_record.bind(i),i==0)
 	else: ui.button('Continuă   ·   Enter',181,602,911,_record,true)
-	_read_aloud(step.words)
+	_read_aloud(speaker,step.words)
 
 func _record(answer:=-1) -> void:
 	var state:Dictionary=story.data.secrets
@@ -1366,7 +1374,7 @@ func _ending(index := 0) -> void:
 		ui.text(Tale.THIRD_TOLL,247,420,786,82,20,ui.BONE,true,true)
 		ui.button('A treia bătaie · Continuă povestea',247,514,786,_start_bells,true,52)
 		if ending_page==0:
-			voice.prepare(Tale.THIRD_TOLL,null,muted)
+			voice.prepare('',Tale.THIRD_TOLL,null,muted)
 			if voice.stream:
 				replay_button=ui.button('R · Repetă vestea',655,576,378,_repeat)
 				replay_button.disabled=muted

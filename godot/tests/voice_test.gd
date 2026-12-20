@@ -17,19 +17,33 @@ func check_bank(voice:AudioStreamPlayer,path:String) -> void:
 		check(false,'expected a non-empty voice_lines.gd manifest')
 		return
 	var seen:={}
+	var tried_mixed_shard := false
 	var bad_envelope:=RegEx.create_from_string('[^0-9]')
 	for pair in lines:
-		var words:String=pair[1]
-		var key:=words.sha256_text()
-		if seen.has(key): continue # Several speaker labels can share the same clip.
+		var speaker: String=pair[0]
+		var words: String=pair[1]
+		var key: String=voice.clip_key(speaker,words)
+		if seen.has(key): continue # Display aliases for the same person share a clip.
 		seen[key]=true
-		voice.prepare(words,null,true)
+		voice.prepare(speaker,words,null,true)
 		check(not voice.playing and voice.stream!=null and voice.stream.get_length()>0
 			and not voice.envelope.is_empty() and bad_envelope.search(voice.envelope)==null
 			and absf(voice.stream.get_length()-voice.envelope.length()/25.0)<.06,
 			'missing or invalid muted clip or envelope: '+words)
-	check(voice.index.size()==seen.size(),'bank and unique subtitle count')
-	print('Unique subtitles checked: ',seen.size())
+		if not tried_mixed_shard and voice.index.has(key) and voice.index[key][3]>0:
+			var generation: String=voice.bank_id
+			voice.bank_id='wrong generation'
+			voice.prepare(speaker,words,null,false)
+			check(voice.stream==null and not voice.playing,'mixed bank shard fails closed to subtitles')
+			voice.bank_id=generation
+			tried_mixed_shard=true
+	check(tried_mixed_shard,'tested a separate shard')
+	check(voice.index.size()==seen.size(),'bank and unique voice+subtitle count')
+	check(voice.clip_key('Ana','Bine.')==voice.clip_key('Păstorița Ana','Bine.')
+		and voice.clip_key('Ana','Bine.')!=voice.clip_key('Ilinca','Bine.'),'same words: aliases coalesce, different people never do')
+	check(voice.clip_key('Clopotarul','Bine.')!=voice.clip_key('Bătrânul clopotar','Bine.')
+		and voice.clip_key('Sima','Bine.')!=voice.clip_key('Sima, negustorul','Bine.'),'distinct characters with similar names')
+	print('Unique speaker/subtitle pairs checked: ',seen.size())
 
 func check_personal(game:Game) -> void:
 	var voice:=game.voice
@@ -101,8 +115,11 @@ func run() -> void:
 	voice.seek(voice.stream.get_length()-.15)
 	await create_timer(.65).timeout
 	check(not voice.playing and not voice.actor.speaking and game.mode=='dialogue','speech ends without advancing the page')
-	game._repeat()
-	check(voice.playing and voice.actor.speaking,'replay')
+	var replay := InputEventKey.new()
+	replay.keycode=KEY_R
+	replay.pressed=true
+	game._unhandled_key_input(replay)
+	check(voice.playing and voice.actor.speaking,'R replays')
 	game._walk()
 	check(not voice.playing,'leave dialogue')
 	var id:='valley.lucahome'

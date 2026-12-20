@@ -4,6 +4,16 @@ const Game = preload('res://campaign.gd')
 const Personal = Game.PersonalEncounters
 const Journey = Game.Journey
 const SLOT := 'user://test-personal-encounters.json'
+const Voice = preload('res://voice.gd')
+## Written out independently of voice-roles.json: every caption, alias or full name, must reach
+## the one save record of the person it names. Sanda and Dochia are different people.
+const RECORDS := {
+	'Vătaful Costea':'costea', 'Costea':'costea', 'Judele Toader':'toader', 'Toader':'toader',
+	'Fierarul Manea':'manea', 'Manea':'manea', 'Luca, ucenicul':'luca', 'Luca':'luca',
+	'Străjerul Dinu':'dinu', 'Dinu':'dinu', 'Vânătorul Petru':'petru',
+	'Omul fără nume':'achim', 'Paznicul stăvilarului':'lazar',
+	'Sanda':'sanda', 'Dochia, țesătoarea':'dochia',
+}
 
 var game := Game.new()
 var failures := 0
@@ -100,9 +110,12 @@ func validate_content() -> void:
 		preload('res://regions/beyond/people/profiles.gd').CAST,
 	]:
 		for speaker in profiles:
-			check(Personal.SPEAKERS.has(speaker) or Personal.ALIASES.has(speaker),'staged cast coverage '+speaker)
-	check(Personal.ALIASES['Omul fără nume']=='achim' and Personal.ALIASES['Paznicul stăvilarului']=='lazar',
-		'regional aliases preserve one record')
+			check(Personal.SPEAKERS.has(Voice.role(speaker)),'staged cast coverage '+speaker)
+	for caption in RECORDS:
+		check(Personal.SPEAKERS.get(Voice.role(caption),'')==RECORDS[caption],
+			'caption %s keeps the %s record'%[caption,RECORDS[caption]])
+	check(Voice.role('Sanda')=='Sanda' and Voice.role('Dochia, țesătoarea')!=Voice.role('Sanda'),
+		'Sanda keeps her own voice identity')
 	var malformed := {Personal.STATE:'broken'}
 	check(Personal.answer(malformed,'marioara')==-1 and Personal.record(malformed,'marioara',1),
 		'malformed optional record falls back safely')
@@ -157,6 +170,41 @@ func valley_test() -> void:
 	press(KEY_ENTER)
 	check(displays(Personal.CALLBACKS.sanda[2]),'Sanda reflects the choice made with Mărioara')
 	press(KEY_ESCAPE)
+
+## The person on screen is the speaker, never whoever happens to stand at the site.
+func speaker_test() -> void:
+	var valley := game.valley
+	var talk = valley.conversation
+	var dochia: Node3D=valley.villagers.hamlet
+	move_to(dochia.position+Vector3(0,0,1.3))
+	talk.begin(valley,'Dochia, țesătoarea','hamlet')
+	check(talk.actor==dochia,'Dochia speaks for herself at the hamlet')
+	talk.finish(valley)
+	talk.begin(valley,'Sanda','hamlet')
+	check(talk.actor==null and not dochia.speaking,'offstage Sanda never borrows Dochia at the hamlet')
+	talk.finish(valley)
+	# Dinu is one person in two places: at his post, and at the crossroads as Sânziana's father.
+	var father: Node3D=valley.villagers.sanziana_father
+	var post: Node3D=valley.villagers.watch
+	check(father!=post,'the crossroads and the watch stage separate bodies')
+	var shown := father.visible
+	father.visible=true
+	move_to(father.position+Vector3(0,0,1.3))
+	for caption in ['Dinu','Străjerul Dinu']:
+		talk.begin(valley,caption,'ruts')
+		check(talk.actor==father,caption+' at the crossroads is Sânziana\'s father')
+		talk.finish(valley)
+	father.visible=false
+	talk.begin(valley,'Dinu','ruts')
+	check(talk.actor==null,'a hidden father is not replaced by anyone at the crossroads')
+	talk.finish(valley)
+	father.visible=shown
+	move_to(post.position+Vector3(0,0,1.3))
+	for caption in ['Străjerul Dinu','Dinu']:
+		talk.begin(valley,caption,'watch')
+		check(talk.actor==post,caption+' at the watch is the watchman')
+		talk.finish(valley)
+	check(Voice.clip_key('Dinu','x')==Voice.clip_key('Străjerul Dinu','x'),'both Dinu captions share one voice')
 
 func room_test() -> void:
 	var valley := game.valley
@@ -239,6 +287,7 @@ func run() -> void:
 	game.valley.set_physics_process(false)
 	validate_content()
 	await valley_test()
+	speaker_test()
 	room_test()
 	trace_test()
 	regional_test()

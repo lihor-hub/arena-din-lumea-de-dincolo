@@ -1,9 +1,11 @@
 extends AudioStreamPlayer
 
-# Only the selected Ogg clip is held in memory. The subtitle itself is its key.
+# Only the selected Ogg clip is held in memory. Caption aliases never pick a different voice.
 const BANK := 'res://sounds/ro.bank'
+static var roles: Variant = JSON.parse_string(FileAccess.get_file_as_string('res://sounds/voice-roles.json'))
 var bank:FileAccess
 var index:Dictionary={}
+var bank_id: String
 var start:=0
 var envelope:=''
 var actor:Node3D
@@ -14,23 +16,34 @@ func _ready() -> void:
 	bank=FileAccess.open(BANK,FileAccess.READ)
 	if bank:
 		var header=JSON.parse_string(bank.get_line())
-		if header is Dictionary: index=header
-		start=bank.get_position()
-	if index.is_empty(): push_warning('Lipsește pachetul de voci. Subtitrările rămân active.')
+		if header is Dictionary and header.get('format')==2:
+			index=header.clips
+			bank_id=header.id
+			start=bank.get_position()
+	if index.is_empty(): push_warning('Pachetul de voci lipsește sau este incompatibil. Subtitrările rămân active.')
 
-func prepare(words:String,person:Node3D,muted:bool) -> void:
+static func role(speaker: String) -> String:
+	return roles.get(speaker,speaker) if roles is Dictionary else speaker
+
+static func clip_key(speaker: String, words: String) -> String:
+	return (role(speaker)+'\u001f'+words).sha256_text()
+
+func prepare(speaker: String,words: String,person: Node3D,muted: bool) -> void:
 	clear()
-	var entry:Array=index.get(words.sha256_text(),[])
+	var entry:Array=index.get(clip_key(speaker,words),[])
 	if entry.is_empty():
 		push_warning('Replică fără înregistrare: '+words.left(40))
 		return
-	var part := int(entry[3]) if entry.size()>3 else 0
+	var part := int(entry[3])
 	var source := bank if part==0 else FileAccess.open('res://sounds/ro-%d.bank'%part,FileAccess.READ)
-	if not source:
-		push_warning('Lipsește partea %d din pachetul de voci.'%part)
+	if not source or (part!=0 and source.get_buffer(65).get_string_from_ascii()!=(bank_id+'\n')):
+		push_warning('Parte lipsă sau incompatibilă în pachetul de voci: %d.'%part)
 		return
-	source.seek((start if part==0 else 0)+int(entry[0]))
-	stream=AudioStreamOggVorbis.load_from_buffer(source.get_buffer(int(entry[1])))
+	var offset := (start if part==0 else source.get_position())+int(entry[0])
+	var length := int(entry[1])
+	if offset<0 or length<=0 or offset+length>source.get_length(): return
+	source.seek(offset)
+	stream=AudioStreamOggVorbis.load_from_buffer(source.get_buffer(length))
 	if not stream: return
 	envelope=entry[2]
 	actor=person
@@ -39,6 +52,7 @@ func prepare(words:String,person:Node3D,muted:bool) -> void:
 
 func replay() -> void:
 	if not stream: return
+	stop()
 	if is_instance_valid(actor): actor.speak(true)
 	play()
 
