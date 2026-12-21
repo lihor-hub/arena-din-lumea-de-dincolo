@@ -64,6 +64,12 @@ static func write(path: String, text: String) -> bool:
 		if not last_write_ok: push_warning('Jurnalul salvării nu a putut fi scris: '+path)
 	return last_write_ok
 
+## How exposed the last write is to a reload. 0: the journal has it (always, on native). 1: the journal refused it, so
+## only the slower IndexedDB copy is left. 2: there is no IndexedDB either, so user:// lives only in memory.
+## The engine checks IndexedDB once, at startup; a later IndexedDB failure still reads as 1.
+static func risk() -> int:
+	return 0 if last_write_ok else 1 if OS.is_userfs_persistent() else 2
+
 static func exists(path: String) -> bool:
 	return FileAccess.file_exists(path) or not read(path).is_empty()
 

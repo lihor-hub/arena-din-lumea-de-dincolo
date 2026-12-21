@@ -44,6 +44,7 @@ func run() -> void:
 	# Native: no journal and no revision field; the file is read as before.
 	Durable.backend=null
 	check(not Durable.active(),'native build has no journal')
+	check(Durable.risk()==0,'native saves carry no browser risk')
 	var native := hero()
 	check(native.save(Journey.START,A) and not FileAccess.get_file_as_string(A).contains('"rev"'),'native save format unchanged')
 	check(load_slot(A)!=null and not load_slot(A).data.has('rev'),'native resume reads the file')

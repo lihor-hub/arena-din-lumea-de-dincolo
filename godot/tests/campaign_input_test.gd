@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Campaign = preload('res://campaign.tscn')
+const Durable = preload('res://durable.gd')
 const SLOT := 'user://test-campaign-input.json'
 var failures := 0
 
@@ -47,6 +48,19 @@ func run() -> void:
 	await process_frame
 	press(KEY_ENTER)
 	check(game.mode=='walk' and FileAccess.file_exists(SLOT),'Enter starts a playable save')
+	# Native never clears this flag; clearing it here stands for a browser journal that refused the save.
+	Durable.last_write_ok=false
+	check(game._save() and game.ui.message.text.contains('Așteaptă câteva secunde'),'a refused save copy asks the player to wait')
+	game.ui.toast('alt mesaj')
+	check(game._save() and game.ui.message.text=='alt mesaj','the wait warning is shown once')
+	press(KEY_ESCAPE)
+	var claims: Array=game.ui.page.get_children().filter(func(n): return n is Label).map(func(n): return n.text)
+	check('AȘTEAPTĂ PUȚIN ÎNAINTE SĂ ÎNCHIZI PAGINA' in claims and not 'PROGRES SALVAT' in claims,'pause keeps the warning instead of claiming a save')
+	Durable.last_write_ok=true
+	press(KEY_ENTER)
+	press(KEY_ESCAPE)
+	check(game.ui.page.get_children().any(func(n): return n is Label and n.text=='PROGRES SALVAT'),'pause confirms a normal save')
+	press(KEY_ENTER)
 	await process_frame
 	var start: Vector3=game.valley.hero.position
 	key(KEY_W,true)

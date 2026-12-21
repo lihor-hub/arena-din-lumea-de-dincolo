@@ -132,6 +132,7 @@ var investigating:=''
 var personal_button: Button
 var personal_actions: Array[Button] = []
 var ignore_primary_release := false
+var warned_risk := 0
 var web_canvas: JavaScriptObject
 
 func _ready() -> void:
@@ -416,6 +417,11 @@ func _save() -> bool:
 	if story.save(position,slot):
 		last_save=position
 		has_save=true
+		# Once per kind of failure, or the four-second autosave would repeat it.
+		if Durable.risk()>warned_risk and mode in ['walk','room']:
+			warned_risk=Durable.risk()
+			ui.toast('Copia rapidă a salvării a eșuat. Așteaptă câteva secunde înainte să închizi pagina.' if warned_risk==1 else 'Browserul blochează salvarea. Progresul se pierde la închiderea paginii.')
+			ui.toast_left=6.0
 		return true
 	if mode in ['walk','room']: ui.toast('Nu am putut salva. Verifică spațiul disponibil.')
 	return false
@@ -1361,7 +1367,7 @@ func _resume_exploration() -> void:
 func _pause() -> void:
 	_screen('pause')
 	var saved := _save()
-	ui.open_panel('Popas','Progres salvat' if saved else 'Nu am putut salva')
+	ui.open_panel('Popas','Nu am putut salva' if not saved else ['Progres salvat','Așteaptă puțin înainte să închizi pagina','Nesalvat · browserul blochează datele'][Durable.risk()])
 	ui.button('Continuă',91,194,456,_resume_exploration,true)
 	ui.button('Cum se joacă',91,265,456,_help)
 	ui.button('Sunet   ·   '+('oprit' if muted else 'pornit'),91,336,456,_toggle_sound)
