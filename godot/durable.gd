@@ -38,6 +38,11 @@ static func entry(path: String) -> Dictionary:
 static func read(path: String) -> String:
 	return entry(path).get('text','')
 
+## JavaScriptBridge.eval returns a JS boolean as int 1/0 (Godot 4.5), or null if the script throws. Comparing that
+## int with `true` stops the function: with a script error in debug exports, silently in release exports.
+static func flag(value: Variant) -> bool:
+	return typeof(value) in [TYPE_BOOL,TYPE_INT] and int(value)==1
+
 ## Returns true only if the browser reads back exactly the entry just stored.
 static func write(path: String, text: String) -> bool:
 	var now := Time.get_unix_time_from_system()
@@ -55,7 +60,7 @@ static func write(path: String, text: String) -> bool:
 		last_write_ok=true
 	elif OS.has_feature('web'):
 		var ok: Variant = JavaScriptBridge.eval('(function(k,t){try{localStorage.setItem(k,t);return localStorage.getItem(k)===t}catch(e){return false}})(%s,%s)'%[JSON.stringify(PREFIX+path),JSON.stringify(raw)],true)
-		last_write_ok=ok==true
+		last_write_ok=flag(ok)
 		if not last_write_ok: push_warning('Jurnalul salvării nu a putut fi scris: '+path)
 	return last_write_ok
 

@@ -49,6 +49,11 @@ func run() -> void:
 	check(load_slot(A)!=null and not load_slot(A).data.has('rev'),'native resume reads the file')
 	var old_text := FileAccess.get_file_as_string(A)
 
+	# JavaScriptBridge.eval hands back JS booleans as int 1/0 and a throwing script as null.
+	check(Durable.flag(1)==true and Durable.flag(true)==true,'browser success flag accepted as int or bool')
+	for refused in [0,false,null,'',1.0,'true',-1]:
+		check(Durable.flag(refused)==false,'browser failure flag refused: '+type_string(typeof(refused))+' '+str(refused))
+
 	Durable.backend={}
 	check(load_slot(A)!=null and load_slot(A).data.name=='n0','old save without revision or journal loads on Web')
 	var j := load_slot(A)
