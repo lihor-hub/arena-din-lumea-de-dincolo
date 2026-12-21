@@ -153,6 +153,7 @@ func _ready() -> void:
 	_apply_mute()
 	add_child(valley)
 	valley.build(story)
+	valley.mute_life(muted)
 	valley.ground.add_child(parish_life)
 	parish_life.build()
 	PersonalEncounters.dress_children(valley)
@@ -1403,6 +1404,7 @@ func _apply_mute() -> void:
 	audio.mute(muted)
 	revel.mute(muted)
 	region_score.mute(muted)
+	if valley: valley.mute_life(muted)
 	if is_instance_valid(replay_button): replay_button.disabled=muted
 	if muted: voice.silence()
 	else: voice.replay()

@@ -143,6 +143,13 @@ func build(journey: Journey) -> void:
 	_navigate(false)
 	_update_camera(1)
 
+## Ambient work advances only in free exploration; it never runs under a scene or a talk.
+func life_enabled() -> bool:
+	return active and not (portrait or room or region or summer.active or conversation.actor or hunt.drawn)
+
+func mute_life(off: bool) -> void:
+	if living: living.mute(off)
+
 func _add_person(id: String, p: Vector3, key: String = '') -> void:
 	var actor := Folk.new()
 	add_child(actor)
@@ -454,7 +461,7 @@ func _position_marker() -> void:
 
 func _process(dt: float) -> void:
 	seconds+=dt
-	living.step(dt,hero.position,lens.position,active and not (portrait or room or region or summer.active or conversation.actor or hunt.drawn))
+	living.step(dt,hero.position,lens.position,life_enabled())
 	if summer.active: return
 	if region:
 		if portrait: hero.walk(Vector3.ZERO,dt)
@@ -623,6 +630,7 @@ func can_walk(p: Vector3) -> bool:
 	if not ground.can_stand(p): return false
 	p.y=ground.height(p)
 	if guardian and guardian.position.distance_squared_to(p)<.56: return false
+	if living and living.blocks(p): return false
 	for actor in villagers.values():
 		if actor.visible and p.distance_squared_to(actor.position)<.44: return false
 	return true

@@ -4,6 +4,7 @@ const L = preload('res://ride/layout.gd')
 const F = preload('res://form.gd')
 const Stablehand = preload('res://ride/stablehand.gd')
 const Flock = preload('res://flock.gd')
+const Chores = preload('res://living/stable_chores.gd')
 const Stable = preload('res://ride/assets/grajd.glb')
 const SPRING := Vector2(87.2, 96)
 # Offsets and size factors for three ewes and one lamb. Feet follow local grade.
@@ -15,6 +16,7 @@ const STOCK := [
 ]
 
 var villager := Stablehand.new()
+var chores := Chores.new()
 var flock := Node3D.new()
 var _country: Node3D
 var _heads: MultiMesh
@@ -46,6 +48,12 @@ func build(country: Node3D) -> void:
 	villager.position = country.surface(L.STOPS.calare_grajd[0])
 	villager.rotation.y = PI
 	_block(L.flat(villager.position), Vector2(.46,.40), 0, 1.78)
+	# His sweeping and feed corner; the presence test is set by the ride world.
+	add_child(chores)
+	chores.floor_height = func(q: Vector2) -> float: return country.height(q) + .026
+	chores.build(villager, Callable())
+	for footprint in chores.footprints():
+		_block(footprint[0], Vector2.ONE*footprint[1]*2.0, 0, 1.4)
 	_build_pen()
 	_build_stops()
 	for q in [Vector2(1.4,16),Vector2(27.5,16)]:
@@ -57,6 +65,7 @@ func build(country: Node3D) -> void:
 func set_near(near: bool) -> void:
 	_near = near
 	villager.process_mode = Node.PROCESS_MODE_INHERIT if near else Node.PROCESS_MODE_DISABLED
+	chores.process_mode = villager.process_mode
 	set_process(_near and _pasture_visible)
 
 func _stable_block(offset: Vector2, dimensions: Vector2, low: float, high: float) -> void:

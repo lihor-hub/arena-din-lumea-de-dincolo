@@ -54,6 +54,16 @@ func build(journey: Journey) -> void:
 	horse.build()
 	ride_ground.country.add_child(spring)
 	spring.build(ground)
+	ride_ground.country.farm.chores.horse_present = murg_parked
+
+## Murg is standing, unridden, by the stable (its real position, not the hero's).
+func murg_parked() -> bool:
+	if mounted or transfer_time > 0.0 or not horse.visible or horse.speed > .05: return false
+	return L.flat(horse.position).distance_to(L.STABLE) < ride_ground.country.farm.chores.PRESENT
+
+func mute_life(off: bool) -> void:
+	super.mute_life(off)
+	ride_ground.country.farm.chores.mute(off)
 
 func reset_horse(row: Variant) -> void:
 	transfer_time = 0.0
@@ -85,6 +95,7 @@ func _process(dt: float) -> void:
 	var country := ride_ground.country
 	var p := hero.position if not room and not region else Vector3.ZERO
 	country.update_stream(p)
+	if life_enabled(): country.farm.chores.advance(dt,p)
 	if L.flat(p).distance_to(L.STABLE)<11.0:
 		var actor := country.farm.villager
 		var towards := p-actor.position
